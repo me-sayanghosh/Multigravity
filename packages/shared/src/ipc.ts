@@ -172,12 +172,16 @@ export interface AppSettings {
   keepAwake: boolean;
   customAgyPath: string | null;
   trustedFolders: string[];
+  remoteRelayUrl?: string | null;
+  remoteDirectHost?: string | null;
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   keepAwake: false,
   customAgyPath: null,
   trustedFolders: [],
+  remoteRelayUrl: null,
+  remoteDirectHost: null,
 };
 
 export interface EngineHealthStatus {

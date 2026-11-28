@@ -92,6 +92,7 @@ export function registerAppIpcHandlers(
   }));
   ipc.handle(IPC_CHANNELS.REMOTE_CONNECT, async (_e, relayUrl: string) => {
     await core.remoteBridge.connect(relayUrl);
+    core.updateSettings({ remoteRelayUrl: relayUrl });
     return {
       connected: core.remoteBridge.isConnected(),
       relayUrl: core.remoteBridge.getRelayUrl(),
@@ -100,6 +101,7 @@ export function registerAppIpcHandlers(
   });
   ipc.handle(IPC_CHANNELS.REMOTE_DISCONNECT, async () => {
     await core.remoteBridge.stop();
+    core.updateSettings({ remoteRelayUrl: null });
     return {
       connected: core.remoteBridge.isConnected(),
       relayUrl: core.remoteBridge.getRelayUrl(),
@@ -108,6 +110,7 @@ export function registerAppIpcHandlers(
   });
   ipc.handle(IPC_CHANNELS.REMOTE_DIRECT_START, async (_e, bindHost: string, port?: number) => {
     await core.remoteBridge.startDirectTransport(bindHost, port);
+    core.updateSettings({ remoteDirectHost: bindHost });
     return {
       connected: core.remoteBridge.isConnected(),
       relayUrl: core.remoteBridge.getRelayUrl(),
@@ -116,6 +119,7 @@ export function registerAppIpcHandlers(
   });
   ipc.handle(IPC_CHANNELS.REMOTE_DIRECT_STOP, async () => {
     await core.remoteBridge.stopDirectTransport();
+    core.updateSettings({ remoteDirectHost: null });
     return {
       connected: core.remoteBridge.isConnected(),
       relayUrl: core.remoteBridge.getRelayUrl(),

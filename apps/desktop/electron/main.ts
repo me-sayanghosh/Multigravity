@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification, powerSaveBlocker } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Notification, powerSaveBlocker } from 'electron';
 import electronUpdater from 'electron-updater';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,10 +84,38 @@ app.whenReady().then(async () => {
         mainWindow.focus();
       }
     },
+    confirmRemoteCommand: async ({ deviceId, accountId, prompt, reasons }) => {
+      const device = appCore?.pairedDevices.getById(deviceId);
+      const account = appCore?.accounts.getById(accountId);
+      const detail = [
+        `Device: ${device?.label ?? deviceId}`,
+        `Account: ${account?.label ?? accountId}`,
+        `Risk flags: ${reasons.join(', ')}`,
+        '',
+        `Prompt preview: ${prompt.slice(0, 280)}`,
+      ].join('\n');
+      const opts = {
+        type: 'warning' as const,
+        buttons: ['Deny', 'Allow Remote Command'],
+        defaultId: 0,
+        cancelId: 0,
+        title: 'Confirm Remote Command Execution',
+        message: 'A remote mobile device requested a sensitive or destructive command.',
+        detail,
+      };
+      const res =
+        mainWindow && !mainWindow.isDestroyed()
+          ? await dialog.showMessageBox(mainWindow, opts)
+          : await dialog.showMessageBox(opts);
+      return res.response === 1;
+    },
   });
 
   unsubscribeBus = registerAppIpcHandlers(ipcMain, appCore, () => mainWindow);
   mainWindow = createMainWindow();
+  if (process.env['MG_SMOKE_BOOT'] !== '1' && process.env['MG_HEADLESS'] !== '1') {
+    void appCore.restoreRemoteConnections();
+  }
 
   if (process.env['MG_SMOKE_BOOT'] === '1') {
     const loadDone = new Promise<void>((resolve) => {

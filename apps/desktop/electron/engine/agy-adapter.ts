@@ -528,7 +528,44 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         });
       },
       stop: async () => {
-        child.kill('SIGTERM');
+        try {
+          child.stdin.write(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              method: 'session/cancel',
+              params: { sessionId },
+            }) + '\n'
+          );
+        } catch {
+          // ignore if stdin already closed
+        }
+        try {
+          child.kill('SIGTERM');
+        } catch {
+          return;
+        }
+        if (child.exitCode === null && !child.killed) {
+          return;
+        }
+        await new Promise<void>((resolve) => {
+          if (child.exitCode !== null) {
+            resolve();
+            return;
+          }
+          const killTimer = setTimeout(() => {
+            try {
+              child.kill('SIGKILL');
+            } catch {
+              // process already exited
+            }
+            resolve();
+          }, 1500);
+          killTimer.unref?.();
+          child.once('close', () => {
+            clearTimeout(killTimer);
+            resolve();
+          });
+        });
       },
     };
   }

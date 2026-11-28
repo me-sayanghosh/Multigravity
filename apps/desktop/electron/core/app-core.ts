@@ -63,6 +63,12 @@ export interface AppCoreOptions {
   updaterDriver?: AutoUpdaterDriver;
   notificationDriver?: NotificationDriver;
   onNotificationFocus?: (accountId: string, taskId: string) => void;
+  confirmRemoteCommand?: (req: {
+    deviceId: string;
+    accountId: string;
+    prompt: string;
+    reasons: string[];
+  }) => Promise<boolean>;
   killFn?: KillProcessFn;
 }
 
@@ -120,6 +126,7 @@ export class AppCore {
       core: this,
       pairedDevices: this.pairedDevices,
       db: this.conn.db,
+      confirmRemoteCommand: options.confirmRemoteCommand,
     });
     this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
@@ -566,6 +573,25 @@ export class AppCore {
       createdTasks.push(task);
     }
     return createdTasks;
+  }
+
+  async restoreRemoteConnections(): Promise<void> {
+    const current = this.settings.getSettings();
+    if (current.remoteDirectHost) {
+      await this.remoteBridge.startDirectTransport(current.remoteDirectHost).catch((err) => {
+        this.logger.warn('remote', 'Failed to restore direct private remote transport', {
+          host: current.remoteDirectHost,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+    }
+    if (current.remoteRelayUrl) {
+      await this.remoteBridge.connect(current.remoteRelayUrl).catch((err) => {
+        this.logger.warn('remote', 'Failed to restore relay connection on startup', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+    }
   }
 
   async shutdown(): Promise<void> {

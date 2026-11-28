@@ -238,4 +238,36 @@ describe('RemoteBridge outbound E2EE bridge (Step 093)', () => {
 
     mobileWs.close();
   });
+
+  it('persists and restores relay/direct settings on startup across AppCore restarts', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-remote-restore-'));
+    const relay = await startTestRelay();
+
+    const core1 = new AppCore({
+      dataDir,
+      adapter: new MockEngineAdapter(),
+      confirmRemoteCommand: async () => false,
+    });
+    cleanups.push(async () => {
+      await core1.shutdown();
+      await relay.close();
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    });
+
+    core1.updateSettings({
+      remoteRelayUrl: relay.url,
+      remoteDirectHost: '127.0.0.1',
+    });
+    await core1.restoreRemoteConnections();
+    expect(core1.remoteBridge.isConnected()).toBe(true);
+    expect(core1.remoteBridge.getRelayUrl()).toBe(relay.url);
+    expect(core1.remoteBridge.getDirectEndpoint()).toContain('ws://127.0.0.1:');
+
+    await core1.shutdown();
+
+    const core2 = new AppCore({ dataDir, adapter: new MockEngineAdapter() });
+    cleanups.push(() => core2.shutdown());
+    expect(core2.getSettings().remoteRelayUrl).toBe(relay.url);
+    expect(core2.getSettings().remoteDirectHost).toBe('127.0.0.1');
+  });
 });

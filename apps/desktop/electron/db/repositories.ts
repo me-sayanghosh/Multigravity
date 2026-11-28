@@ -512,6 +512,9 @@ export class SettingsRepository {
         trustedFolders: Array.isArray(parsed.trustedFolders)
           ? parsed.trustedFolders.filter((x): x is string => typeof x === 'string')
           : [],
+        remoteRelayUrl: typeof parsed.remoteRelayUrl === 'string' ? parsed.remoteRelayUrl : null,
+        remoteDirectHost:
+          typeof parsed.remoteDirectHost === 'string' ? parsed.remoteDirectHost : null,
       };
     } catch {
       return { ...DEFAULT_APP_SETTINGS };
