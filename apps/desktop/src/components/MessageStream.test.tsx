@@ -1,0 +1,37 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { Message } from '@multigravity/shared';
+import { MessageStream, splitCodeBlocks } from './MessageStream';
+
+describe('MessageStream (FR6)', () => {
+  it('splits fenced code blocks safely without raw HTML injection', () => {
+    const segs = splitCodeBlocks('Here is code:\n```ts\nconst a = 1;\n```\nDone.');
+    expect(segs).toHaveLength(3);
+    expect(segs[1]).toEqual({ kind: 'code', lang: 'ts', body: 'const a = 1;\n' });
+  });
+
+  it('renders collapsible tool calls, code blocks, and filter toolbar', () => {
+    const msgs: Message[] = [
+      {
+        id: 'm1',
+        taskId: 't1',
+        role: 'assistant',
+        content: 'Updated:\n```ts\nexport const ok = true;\n```',
+        timestamp: 1,
+      },
+      {
+        id: 'm2',
+        taskId: 't1',
+        role: 'tool',
+        content: 'npm test\nAll passed',
+        timestamp: 2,
+      },
+    ];
+
+    const html = renderToStaticMarkup(<MessageStream accountLabel="Work Pro" messages={msgs} />);
+    expect(html).toContain('Filter logs...');
+    expect(html).toContain('<details');
+    expect(html).toContain('npm test');
+    expect(html).toContain('export const ok = true;');
+  });
+});

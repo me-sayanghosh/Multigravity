@@ -10,6 +10,7 @@ import type {
 } from '@multigravity/shared';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 import { FolderChips, type DraftFolderAttachment } from './FolderChips';
+import { MessageStream } from './MessageStream';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { StatusBadge } from './StatusBadge';
 
@@ -138,20 +139,7 @@ export function TaskView({
         onRespond={(id, approved, edited) => onRespondToApproval?.(id, approved, edited)}
       />
 
-      <div className="mg-stream" role="log" aria-live="polite" aria-label="Agent output">
-        {messages.length === 0 ? (
-          <div className="mg-stream-empty">
-            Send a prompt below to start an agent task on <strong>{account.label}</strong>.
-          </div>
-        ) : (
-          messages.map((msg) => (
-            <article key={msg.id} className={`mg-msg mg-msg--${msg.role}`}>
-              <header className="mg-msg-role">{msg.role.toUpperCase()}</header>
-              <pre className="mg-msg-content">{msg.content}</pre>
-            </article>
-          ))
-        )}
-      </div>
+      <MessageStream accountLabel={account.label} messages={messages} />
 
       <form className="mg-composer" onSubmit={handleSubmit}>
         <FolderChips
