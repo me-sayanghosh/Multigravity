@@ -123,7 +123,7 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
           [event.task.accountId]:
             state.activeTaskByAccount[event.task.accountId] === undefined
               ? event.task.id
-              : state.activeTaskByAccount[event.task.accountId],
+              : (state.activeTaskByAccount[event.task.accountId] ?? null),
         },
       };
     }
