@@ -271,7 +271,7 @@
   - _Verify:_ Zero critical a11y violations across all screens.
 - [x] **Step 116** — Run full performance & accuracy benchmark suite (`< 5s` cold start, `< 100ms` UI under 6 agents, `< 10%` token meter error, `< 2s` remote stream, `< 5s` remote prompt).
   - _Verify:_ All 6 PRD success metrics & NFR targets verified in `docs/BENCHMARK_REPORT.md`.
-- [ ] **Step 117** — Write `README.md`, `docs/USER_GUIDE.md`, and `docs/SECURITY.md`.
+- [x] **Step 117** — Write `README.md`, `docs/USER_GUIDE.md`, and `docs/SECURITY.md`.
   - _Verify:_ Docs accurately match implemented CLI commands, paths, and UI flows.
 - [ ] **Step 118** — Run full workspace build, lint, typecheck, and test verification (`desktop`, `relay`, `pwa`, `shared`, `crypto`).
   - _Verify:_ 100% pass rate with zero skipped/relaxed checks.
