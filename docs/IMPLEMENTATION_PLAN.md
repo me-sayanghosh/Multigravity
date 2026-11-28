@@ -218,7 +218,7 @@
   - _Verify:_ Integration suite passes.
 - [x] **Step 092** — Implement `PairedDeviceRepository` (`paired_devices` table) in desktop App Core (FR15, FR20).
   - _Verify:_ CRUD and revocation persistence tests pass.
-- [ ] **Step 093** — Implement `RemoteBridge` outbound WebSocket client in desktop main process (no inbound ports), bridging `AppEventBus` <-> encrypted relay messages (FR15–FR18).
+- [x] **Step 093** — Implement `RemoteBridge` outbound WebSocket client in desktop main process (no inbound ports), bridging `AppEventBus` <-> encrypted relay messages (FR15–FR18).
   - _Verify:_ Bridge unit tests verify outbound-only connection and E2EE framing.
 - [ ] **Step 094** — Enforce remote security policy in `RemoteBridge` (block account add/remove/re-auth, out-of-root reads, device pairing, security edits, skip-approvals; add optional desktop confirmation for destructive/out-of-root commands).
   - _Verify:_ Security policy tests verify all forbidden remote RPCs are rejected server-side.

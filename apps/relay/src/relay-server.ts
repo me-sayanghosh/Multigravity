@@ -33,6 +33,7 @@ export interface RelayWireCipherFrame {
   nonce: string;
   ciphertext: string;
   tag: string;
+  senderPub?: string;
 }
 
 export interface RelayServerOptions {
@@ -517,6 +518,7 @@ export class RelayServer {
       nonce: frame.nonce,
       ciphertext: frame.ciphertext,
       tag: frame.tag,
+      ...(typeof frame.senderPub === 'string' ? { senderPub: frame.senderPub } : {}),
     });
   }
 

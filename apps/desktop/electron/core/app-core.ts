@@ -42,6 +42,7 @@ import { RedactedLogger } from './logger.js';
 import { NotificationService, type NotificationDriver } from './notification-service.js';
 import { PidRegistry, type KillProcessFn } from './orphan-cleanup.js';
 import { PowerManager, type PowerSaveBlockerDriver } from './power-manager.js';
+import { RemoteBridge } from './remote-bridge.js';
 import { AccountTaskQueueService } from './task-queue.js';
 import { TokenMeterService } from './token-meter.js';
 import { AppUpdaterManager, type AutoUpdaterDriver } from './updater.js';
@@ -77,6 +78,7 @@ export class AppCore {
   readonly logger: RedactedLogger;
   readonly notifications: NotificationService;
   readonly powerManager: PowerManager;
+  readonly remoteBridge: RemoteBridge;
   readonly taskQueue: AccountTaskQueueService;
   readonly tokenMeter: TokenMeterService;
   readonly updater: AppUpdaterManager;
@@ -105,6 +107,11 @@ export class AppCore {
     this.settings = new SettingsRepository(this.conn.db);
     this.usage = new UsageRepository(this.conn.db);
     this.pairedDevices = new PairedDeviceRepository(this.conn.db);
+    this.remoteBridge = new RemoteBridge({
+      core: this,
+      pairedDevices: this.pairedDevices,
+      db: this.conn.db,
+    });
     this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.pidRegistry = new PidRegistry(options.dataDir);
@@ -497,6 +504,7 @@ export class AppCore {
   }
 
   async shutdown(): Promise<void> {
+    await this.remoteBridge.stop();
     this.powerManager.dispose();
     await this.supervisor.stopAll();
     this.conn.close();
