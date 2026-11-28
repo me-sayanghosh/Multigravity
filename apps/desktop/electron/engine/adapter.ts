@@ -1,0 +1,62 @@
+import type {
+  ApprovalRequestPayload,
+  EffortLevel,
+  EngineHealthStatus,
+  ModelDescriptor,
+} from '@multigravity/shared';
+
+export interface EngineUsageSnapshot {
+  tokensIn: number;
+  tokensOut: number;
+  thinkingTokens: number;
+  cacheReadTokens: number;
+  totalTokens: number;
+}
+
+export type EngineEvent =
+  | { type: 'session_ready'; conversationId: string }
+  | { type: 'text_delta'; delta: string }
+  | {
+      type: 'tool_call';
+      toolCallId: string;
+      title: string;
+      status: 'running' | 'done' | 'failed';
+      output?: string;
+    }
+  | { type: 'permission_request'; request: Omit<ApprovalRequestPayload, 'accountId' | 'taskId'> }
+  | { type: 'usage'; usage: EngineUsageSnapshot }
+  | { type: 'turn_done'; stopReason: string; usage?: EngineUsageSnapshot }
+  | { type: 'quota_hit'; message: string }
+  | { type: 'auth_required'; message: string }
+  | { type: 'error'; code: string; message: string }
+  | { type: 'exit'; code: number | null; signal: string | null };
+
+export interface EngineSessionOptions {
+  accountId: string;
+  taskId: string;
+  profileFolder: string;
+  cwd: string;
+  additionalDirectories?: string[];
+  model: string;
+  effort: EffortLevel;
+  conversationId?: string | null;
+}
+
+export interface EngineSessionHandle {
+  readonly sessionId: string;
+  sendPrompt(prompt: string): Promise<void>;
+  respondToPermission(requestId: string, approved: boolean): Promise<void>;
+  setModelAndEffort(model: string, effort: EffortLevel): Promise<void>;
+  stop(): Promise<void>;
+  onEvent(listener: (event: EngineEvent) => void): () => void;
+}
+
+export interface IAgentEngineAdapter {
+  readonly name: string;
+  checkHealth(): Promise<EngineHealthStatus>;
+  authenticateInteractive(
+    profileFolder: string
+  ): Promise<{ authenticated: boolean; email?: string }>;
+  listModels(profileFolder: string): Promise<ModelDescriptor[]>;
+  startSession(options: EngineSessionOptions): Promise<EngineSessionHandle>;
+}
