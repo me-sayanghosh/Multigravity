@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Play, Square } from 'lucide-react';
-import type { Account, Message, Task } from '@multigravity/shared';
+import type { Account, EffortLevel, Message, ModelDescriptor, Task } from '@multigravity/shared';
+import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { StatusBadge } from './StatusBadge';
 
 interface TaskViewProps {
@@ -8,8 +9,9 @@ interface TaskViewProps {
   tasks: Task[];
   activeTaskId: string | null;
   messages: Message[];
+  models?: ModelDescriptor[];
   onSelectTask: (taskId: string) => void;
-  onCreateAndSend: (prompt: string) => Promise<void> | void;
+  onCreateAndSend: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
   onSendPrompt: (taskId: string, prompt: string) => Promise<void> | void;
   onStopTask: (taskId: string) => Promise<void> | void;
 }
@@ -19,12 +21,15 @@ export function TaskView({
   tasks,
   activeTaskId,
   messages,
+  models = [],
   onSelectTask,
   onCreateAndSend,
   onSendPrompt,
   onStopTask,
 }: TaskViewProps) {
   const [draft, setDraft] = useState('');
+  const [selectedModel, setSelectedModel] = useState('gemini-4-hydrogen');
+  const [selectedEffort, setSelectedEffort] = useState<EffortLevel>('medium');
   const [submitting, setSubmitting] = useState(false);
 
   const activeTask = tasks.find((t) => t.id === activeTaskId) ?? tasks[0] ?? null;
@@ -38,7 +43,7 @@ export function TaskView({
       if (activeTask) {
         await onSendPrompt(activeTask.id, trimmed);
       } else {
-        await onCreateAndSend(trimmed);
+        await onCreateAndSend(trimmed, selectedModel, selectedEffort);
       }
       setDraft('');
     } finally {
@@ -109,6 +114,16 @@ export function TaskView({
       </div>
 
       <form className="mg-composer" onSubmit={handleSubmit}>
+        <ModelAndEffortPicker
+          models={models}
+          selectedModelId={activeTask?.model ?? selectedModel}
+          selectedEffort={activeTask?.effort ?? selectedEffort}
+          disabled={Boolean(activeTask)}
+          onChange={(modelId, effort) => {
+            setSelectedModel(modelId);
+            setSelectedEffort(effort);
+          }}
+        />
         <textarea
           aria-label="Prompt input"
           className="mg-textarea"

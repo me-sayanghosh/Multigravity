@@ -6,6 +6,7 @@ import type {
   BootStatePayload,
   EngineHealthStatus,
   Message,
+  ModelDescriptor,
   Task,
 } from '@multigravity/shared';
 
@@ -18,6 +19,7 @@ export interface MultiGravityState {
   accountsById: Record<string, Account>;
   tasksByAccount: Record<string, Task[]>;
   messagesByTask: Record<string, Message[]>;
+  modelsByAccount: Record<string, ModelDescriptor[]>;
   approvalsById: Record<string, ApprovalRequestPayload>;
   activeAccountId: string | null;
   activeTaskByAccount: Record<string, string | null>;
@@ -29,6 +31,7 @@ export interface MultiGravityState {
   selectTask: (accountId: string, taskId: string) => void;
   setActiveScreen: (screen: ActiveScreen) => void;
   setMessagesForTask: (taskId: string, messages: Message[]) => void;
+  setModelsForAccount: (accountId: string, models: ModelDescriptor[]) => void;
   reset: () => void;
 }
 
@@ -39,6 +42,7 @@ const initialData = {
   accountsById: {} as Record<string, Account>,
   tasksByAccount: {} as Record<string, Task[]>,
   messagesByTask: {} as Record<string, Message[]>,
+  modelsByAccount: {} as Record<string, ModelDescriptor[]>,
   approvalsById: {} as Record<string, ApprovalRequestPayload>,
   activeAccountId: null as string | null,
   activeTaskByAccount: {} as Record<string, string | null>,
@@ -222,6 +226,11 @@ export const useAppStore = create<MultiGravityState>((set) => ({
   setMessagesForTask: (taskId, messages) =>
     set((state) => ({
       messagesByTask: { ...state.messagesByTask, [taskId]: messages },
+    })),
+
+  setModelsForAccount: (accountId, models) =>
+    set((state) => ({
+      modelsByAccount: { ...state.modelsByAccount, [accountId]: models },
     })),
 
   reset: () => set({ ...initialData }),

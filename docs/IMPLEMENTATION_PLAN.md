@@ -107,7 +107,7 @@
   - _Verify:_ Component tests cover empty state, CLI-missing wizard, and 6-account limit.
 - [x] **Step 039** — Implement per-account `ModelCatalogService` (`agy models` / ACP capability query) hiding/greying out models unavailable on the account's plan.
   - _Verify:_ Tests verify plan-restricted models are disabled/hidden per account.
-- [ ] **Step 040** — Build `ModelAndEffortPicker` UI (Gemini 4 Hydrogen `Low/Medium/High/Extra->xhigh`, adjustable Gemini `Low/Medium/High`, fixed Orchestrator `Carbon`/`Argon` disabled with reason, new-task `Medium` default) (FR4).
+- [x] **Step 040** — Build `ModelAndEffortPicker` UI (Gemini 4 Hydrogen `Low/Medium/High/Extra->xhigh`, adjustable Gemini `Low/Medium/High`, fixed Orchestrator `Carbon`/`Argon` disabled with reason, new-task `Medium` default) (FR4).
   - _Verify:_ Component tests verify all 3 model types and default `Medium`.
 - [ ] **Step 041** — Implement `WorkspaceRootRepository` and Electron folder-picker IPC for attaching multiple folders (`editable` vs `read-only`) per task (FR7).
   - _Verify:_ Repo & IPC tests verify multi-root attachment and mode persistence.

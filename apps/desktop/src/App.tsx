@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { APP_NAME, type Account } from '@multigravity/shared';
+import { APP_NAME, type Account, type EffortLevel } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
 import { AppShell } from './components/AppShell';
@@ -17,6 +17,7 @@ export function App() {
   const accountsById = useAppStore((s) => s.accountsById);
   const tasksByAccount = useAppStore((s) => s.tasksByAccount);
   const messagesByTask = useAppStore((s) => s.messagesByTask);
+  const modelsByAccount = useAppStore((s) => s.modelsByAccount);
   const activeAccountId = useAppStore((s) => s.activeAccountId);
   const activeTaskByAccount = useAppStore((s) => s.activeTaskByAccount);
   const activeScreen = useAppStore((s) => s.activeScreen);
@@ -24,6 +25,7 @@ export function App() {
   const selectTask = useAppStore((s) => s.selectTask);
   const setActiveScreen = useAppStore((s) => s.setActiveScreen);
   const setMessagesForTask = useAppStore((s) => s.setMessagesForTask);
+  const setModelsForAccount = useAppStore((s) => s.setModelsForAccount);
 
   const accounts = accountOrder
     .map((id) => accountsById[id])
@@ -34,6 +36,21 @@ export function App() {
     ? (activeTaskByAccount[activeAccount.id] ?? activeTasks[0]?.id ?? null)
     : null;
   const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
+  const activeModels = activeAccount ? (modelsByAccount[activeAccount.id] ?? []) : [];
+
+  useEffect(() => {
+    const bridge = window.multigravity;
+    if (!bridge || !activeAccountId) return;
+    if (modelsByAccount[activeAccountId]) return;
+    void bridge
+      .getAccountModels(activeAccountId)
+      .then((models) => {
+        setModelsForAccount(activeAccountId, models);
+      })
+      .catch(() => {
+        // ignore if account not authenticated yet
+      });
+  }, [activeAccountId, modelsByAccount, setModelsForAccount]);
 
   useEffect(() => {
     const bridge = window.multigravity;
@@ -44,14 +61,14 @@ export function App() {
     });
   }, [activeTaskId, messagesByTask, setMessagesForTask]);
 
-  const handleCreateAndSend = async (prompt: string) => {
+  const handleCreateAndSend = async (prompt: string, model: string, effort: EffortLevel) => {
     const bridge = window.multigravity;
     if (!bridge || !activeAccount) return;
     const task = await bridge.createTask({
       accountId: activeAccount.id,
       title: prompt.slice(0, 48),
-      model: 'gemini-4-hydrogen',
-      effort: 'medium',
+      model,
+      effort,
       folders: [],
     });
     selectTask(activeAccount.id, task.id);
@@ -119,6 +136,7 @@ export function App() {
           tasks={activeTasks}
           activeTaskId={activeTaskId}
           messages={activeMessages}
+          models={activeModels}
           onSelectTask={(taskId) => selectTask(activeAccount.id, taskId)}
           onCreateAndSend={handleCreateAndSend}
           onSendPrompt={handleSendPrompt}
