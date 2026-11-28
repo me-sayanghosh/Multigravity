@@ -273,7 +273,7 @@
   - _Verify:_ All 6 PRD success metrics & NFR targets verified in `docs/BENCHMARK_REPORT.md`.
 - [x] **Step 117** — Write `README.md`, `docs/USER_GUIDE.md`, and `docs/SECURITY.md`.
   - _Verify:_ Docs accurately match implemented CLI commands, paths, and UI flows.
-- [ ] **Step 118** — Run full workspace build, lint, typecheck, and test verification (`desktop`, `relay`, `pwa`, `shared`, `crypto`).
+- [x] **Step 118** — Run full workspace build, lint, typecheck, and test verification (`desktop`, `relay`, `pwa`, `shared`, `crypto`).
   - _Verify:_ 100% pass rate with zero skipped/relaxed checks.
 - [ ] **Step 119** — Verify final production packaging smoke tests (macOS `.app`/`.dmg`, PWA bundle, Relay server).
   - _Verify:_ Packaged artifacts boot and pass smoke checks.
