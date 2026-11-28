@@ -84,6 +84,7 @@ export class PwaRelayClient {
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private inboundQueue: Promise<void> = Promise.resolve();
 
   private status: RelayClientStatus = {
     socketState: 'disconnected',
@@ -284,7 +285,9 @@ export class PwaRelayClient {
           : rawData instanceof ArrayBuffer
             ? new TextDecoder().decode(rawData)
             : String(rawData ?? '');
-      void this.handleWireMessage(text);
+      this.inboundQueue = this.inboundQueue
+        .then(() => this.handleWireMessage(text))
+        .catch(() => {});
     });
 
     ws.addEventListener('error', () => {

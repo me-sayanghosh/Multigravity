@@ -133,6 +133,8 @@ export class RemoteBridge {
   private readonly onlineMobileIds = new Set<string>();
   private readonly dispatchedPushKeys = new Set<string>();
   private directTransport: DirectPrivateTransport | null = null;
+  private broadcastQueue: Promise<void> = Promise.resolve();
+  private sendQueue: Promise<void> = Promise.resolve();
   private confirmRemoteCommand?: (req: {
     deviceId: string;
     accountId: string;
@@ -242,7 +244,9 @@ export class RemoteBridge {
     this.relayUrl = relayUrl;
     if (!this.unsubscribeBus) {
       this.unsubscribeBus = this.core.bus.subscribe((event) => {
-        void this.broadcastAppEvent(event);
+        this.broadcastQueue = this.broadcastQueue
+          .then(() => this.broadcastAppEvent(event))
+          .catch(() => {});
       });
     }
     await this.openOutboundSocket(relayUrl);
@@ -286,7 +290,9 @@ export class RemoteBridge {
     const identity = await this.ensureIdentity();
     if (!this.unsubscribeBus) {
       this.unsubscribeBus = this.core.bus.subscribe((event) => {
-        void this.broadcastAppEvent(event);
+        this.broadcastQueue = this.broadcastQueue
+          .then(() => this.broadcastAppEvent(event))
+          .catch(() => {});
       });
     }
     const transport = new DirectPrivateTransport({
@@ -956,31 +962,35 @@ export class RemoteBridge {
   }
 
   private async sendEncryptedToDevice(deviceId: string, payload: unknown): Promise<void> {
-    const directReady = this.directTransport?.hasClient(deviceId) ?? false;
-    const relayReady = this.ws?.readyState === WebSocket.OPEN;
-    if (!directReady && !relayReady) return;
-    const stored = this.pairedDevices.getById(deviceId);
-    if (!stored || !this.pairedDevices.isActive(deviceId)) return;
+    const task = this.sendQueue.then(async () => {
+      const directReady = this.directTransport?.hasClient(deviceId) ?? false;
+      const relayReady = this.ws?.readyState === WebSocket.OPEN;
+      if (!directReady && !relayReady) return;
+      const stored = this.pairedDevices.getById(deviceId);
+      if (!stored || !this.pairedDevices.isActive(deviceId)) return;
 
-    const identity = await this.ensureIdentity();
-    const session = await this.getOrCreateSession(deviceId, stored.publicKey);
-    session.outSeq += 1;
+      const identity = await this.ensureIdentity();
+      const session = await this.getOrCreateSession(deviceId, stored.publicKey);
+      session.outSeq += 1;
 
-    const envelope = await encryptJson({
-      key: session.keys.d2mKey,
-      roomId: identity.roomId,
-      fromDeviceId: identity.desktopId,
-      toDeviceId: deviceId,
-      direction: 'd2m',
-      seq: session.outSeq,
-      payload,
+      const envelope = await encryptJson({
+        key: session.keys.d2mKey,
+        roomId: identity.roomId,
+        fromDeviceId: identity.desktopId,
+        toDeviceId: deviceId,
+        direction: 'd2m',
+        seq: session.outSeq,
+        payload,
+      });
+
+      if (directReady && this.directTransport?.sendToClient(deviceId, envelope)) {
+        return;
+      }
+      if (relayReady && this.ws) {
+        this.ws.send(JSON.stringify(envelope));
+      }
     });
-
-    if (directReady && this.directTransport?.sendToClient(deviceId, envelope)) {
-      return;
-    }
-    if (relayReady && this.ws) {
-      this.ws.send(JSON.stringify(envelope));
-    }
+    this.sendQueue = task.catch(() => {});
+    return task;
   }
 }
