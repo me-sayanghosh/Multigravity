@@ -44,6 +44,7 @@ export interface EngineSessionOptions {
 
 export interface EngineSessionHandle {
   readonly sessionId: string;
+  readonly pid?: number;
   sendPrompt(prompt: string): Promise<void>;
   respondToPermission(requestId: string, approved: boolean): Promise<void>;
   setModelAndEffort(model: string, effort: EffortLevel): Promise<void>;

@@ -169,7 +169,7 @@
   - _Verify:_ Benchmark report passes all targets.
 - [x] **Step 070** — Fix defects and polish edge cases uncovered in E2E & NFR testing.
   - _Verify:_ Full suite passes cleanly after fixes.
-- [ ] **Step 071** — Implement startup orphan cleanup for stale `agy` child processes and abandoned temporary worktrees after crashes.
+- [x] **Step 071** — Implement startup orphan cleanup for stale `agy` child processes and abandoned temporary worktrees after crashes.
   - _Verify:_ Recovery unit test cleans orphan PIDs/worktrees safely.
 - [ ] **Step 072** — Implement per-task ignore-pattern editor & workspace trust confirmation dialog.
   - _Verify:_ Component & persistence tests pass.

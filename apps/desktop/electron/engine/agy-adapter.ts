@@ -471,6 +471,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
 
     return {
       sessionId,
+      pid: child.pid,
       onEvent(listener) {
         listeners.add(listener);
         return () => listeners.delete(listener);

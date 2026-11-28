@@ -1,4 +1,5 @@
 import type { EffortLevel } from '@multigravity/shared';
+import type { PidRegistry } from '../core/orphan-cleanup.js';
 import type {
   EngineEvent,
   EngineSessionHandle,
@@ -23,7 +24,10 @@ export class EngineProcessSupervisor {
   private readonly slots = new Map<string, ActiveSlot>();
   private readonly listeners = new Set<(payload: SupervisedEngineEvent) => void>();
 
-  constructor(private readonly adapter: IAgentEngineAdapter) {}
+  constructor(
+    private readonly adapter: IAgentEngineAdapter,
+    private readonly pidRegistry?: PidRegistry
+  ) {}
 
   onEvent(listener: (payload: SupervisedEngineEvent) => void): () => void {
     this.listeners.add(listener);
@@ -59,9 +63,18 @@ export class EngineProcessSupervisor {
     }
 
     const handle = await this.adapter.startSession(options);
+    if (handle.pid) {
+      this.pidRegistry?.register({
+        pid: handle.pid,
+        accountId: options.accountId,
+        taskId: options.taskId,
+        startedAt: Date.now(),
+      });
+    }
     const unsubscribe = handle.onEvent((event) => {
       this.emit({ accountId: options.accountId, taskId: options.taskId, event });
       if (event.type === 'exit') {
+        if (handle.pid) this.pidRegistry?.unregister(handle.pid);
         const cur = this.slots.get(options.accountId);
         if (cur && cur.handle === handle) {
           cur.unsubscribe();
@@ -113,6 +126,7 @@ export class EngineProcessSupervisor {
     try {
       await slot.handle.stop();
     } finally {
+      if (slot.handle.pid) this.pidRegistry?.unregister(slot.handle.pid);
       slot.unsubscribe();
     }
   }

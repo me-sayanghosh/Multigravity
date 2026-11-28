@@ -33,6 +33,7 @@ import { AccountStateMachine } from './account-state-machine.js';
 import { ApprovalManager } from './approval-manager.js';
 import { AppEventBus } from './event-bus.js';
 import { RedactedLogger } from './logger.js';
+import { PidRegistry, type KillProcessFn } from './orphan-cleanup.js';
 import { PowerManager, type PowerSaveBlockerDriver } from './power-manager.js';
 import { AppUpdaterManager, type AutoUpdaterDriver } from './updater.js';
 
@@ -43,6 +44,7 @@ export interface AppCoreOptions {
   adapter: IAgentEngineAdapter;
   powerDriver?: PowerSaveBlockerDriver;
   updaterDriver?: AutoUpdaterDriver;
+  killFn?: KillProcessFn;
 }
 
 export class AppCore {
@@ -55,6 +57,7 @@ export class AppCore {
   readonly settings: SettingsRepository;
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
+  readonly pidRegistry: PidRegistry;
   readonly bus: AppEventBus;
   readonly logger: RedactedLogger;
   readonly powerManager: PowerManager;
@@ -83,15 +86,27 @@ export class AppCore {
     this.settings = new SettingsRepository(this.conn.db);
     this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
+    this.pidRegistry = new PidRegistry(options.dataDir);
     this.bus = new AppEventBus();
     this.logger = new RedactedLogger(options.dataDir);
     this.powerManager = new PowerManager(options.powerDriver);
     this.powerManager.setKeepAwakeEnabled(this.settings.getSettings().keepAwake);
     this.updater = new AppUpdaterManager(this.appVersion, this.bus, options.updaterDriver);
-    this.supervisor = new EngineProcessSupervisor(this.adapter);
+    this.supervisor = new EngineProcessSupervisor(this.adapter, this.pidRegistry);
     this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
     this.approvals = new ApprovalManager();
-    this.logger.info('app-core', 'Initialized AppCore', { appVersion: this.appVersion });
+
+    const cleanedPids = this.pidRegistry.cleanupOrphans(options.killFn);
+    const activeShortTaskIds = new Set(
+      this.tasks.listAll().map((t) => t.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12) || 'task')
+    );
+    const cleanedWorktrees = this.worktrees.pruneStaleDirectories(activeShortTaskIds);
+
+    this.logger.info('app-core', 'Initialized AppCore', {
+      appVersion: this.appVersion,
+      cleanedPidsCount: cleanedPids.length,
+      cleanedWorktreesCount: cleanedWorktrees.length,
+    });
 
     this.bus.subscribe((event) => {
       if (event.type === 'task:updated') {
