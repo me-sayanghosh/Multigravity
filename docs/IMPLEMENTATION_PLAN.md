@@ -31,7 +31,7 @@
   - *Verify:* Probe output archived in `docs/CLI_PROBE.md`.
 - [x] **Step 006** — Build profile-isolation spike script (`scripts/spike-profile-isolation.mjs`) testing per-account `HOME` / `XDG_CONFIG_HOME` / Keychain vs `user-data` isolation.
   - *Verify:* Script spawns two isolated `agy` environments without colliding config files.
-- [ ] **Step 007** — Verify simultaneous authenticated sessions across 2+ isolated profiles with zero sign-outs when switching/running concurrently.
+- [x] **Step 007** — Verify simultaneous authenticated sessions across 2+ isolated profiles with zero sign-outs when switching/running concurrently.
   - *Verify:* Both accounts execute a test prompt concurrently and return distinct responses.
 - [x] **Step 008** — Verify `agy models` per account and parse model availability + effort tiers (`Hydrogen` Low/Medium/High/Extra->`xhigh`, fixed Orchestrator `Carbon`/`Argon`).
   - *Verify:* Parser script extracts per-account model JSON accurately.
