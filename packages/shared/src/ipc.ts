@@ -1,0 +1,134 @@
+import type {
+  Account,
+  AccountStatus,
+  ChangeSet,
+  EffortLevel,
+  Message,
+  Task,
+  UsageRecord,
+  WorkspaceRootMode,
+} from './entities.js';
+import type { ModelDescriptor } from './models.js';
+
+export const IPC_CHANNELS = {
+  PING: 'mg:ping',
+  APP_BOOT_STATE: 'mg:app:boot-state',
+  ACCOUNTS_LIST: 'mg:accounts:list',
+  ACCOUNTS_ADD: 'mg:accounts:add',
+  ACCOUNTS_RENAME: 'mg:accounts:rename',
+  ACCOUNTS_REMOVE: 'mg:accounts:remove',
+  ACCOUNTS_REAUTH: 'mg:accounts:reauth',
+  ACCOUNTS_MODELS: 'mg:accounts:models',
+  TASKS_LIST: 'mg:tasks:list',
+  TASKS_CREATE: 'mg:tasks:create',
+  TASKS_SEND_PROMPT: 'mg:tasks:send-prompt',
+  TASKS_STOP: 'mg:tasks:stop',
+  MESSAGES_LIST: 'mg:messages:list',
+  FOLDERS_PICK: 'mg:folders:pick',
+  APPROVAL_RESPOND: 'mg:approval:respond',
+  DIFF_GET: 'mg:diff:get',
+  DIFF_REVIEW: 'mg:diff:review',
+  APP_EVENT: 'mg:event',
+} as const;
+
+export interface EngineHealthStatus {
+  installed: boolean;
+  binaryPath: string | null;
+  version: string | null;
+  pinnedVersion: string;
+  compatible: boolean;
+  errorMessage?: string;
+}
+
+export interface CreateTaskInput {
+  accountId: string;
+  title: string;
+  model: string;
+  effort: EffortLevel;
+  folders: Array<{
+    folderPath: string;
+    mode: WorkspaceRootMode;
+    ignorePatterns?: string[];
+  }>;
+}
+
+export interface ApprovalRequestPayload {
+  id: string;
+  accountId: string;
+  taskId: string;
+  title: string;
+  kind: 'execute' | 'write' | 'delete' | 'outside_root' | 'other';
+  riskLevel: 'medium' | 'high';
+  commandOrPath: string;
+  createdAt: number;
+}
+
+export type AppEvent =
+  | { type: 'account:updated'; account: Account }
+  | { type: 'account:status'; accountId: string; status: AccountStatus; timestamp: number }
+  | { type: 'account:removed'; accountId: string }
+  | { type: 'task:updated'; task: Task }
+  | { type: 'message:added'; accountId: string; message: Message }
+  | {
+      type: 'message:delta';
+      accountId: string;
+      taskId: string;
+      messageId: string;
+      delta: string;
+      timestamp: number;
+    }
+  | { type: 'approval:requested'; approval: ApprovalRequestPayload }
+  | {
+      type: 'approval:resolved';
+      approvalId: string;
+      accountId: string;
+      taskId: string;
+      approved: boolean;
+    }
+  | { type: 'changeset:updated'; changeSet: ChangeSet }
+  | { type: 'usage:recorded'; usage: UsageRecord }
+  | {
+      type: 'engine:error';
+      accountId: string;
+      taskId: string | null;
+      code: string;
+      message: string;
+    };
+
+export interface BootStatePayload {
+  appName: string;
+  version: string;
+  engineHealth: EngineHealthStatus;
+  accounts: Account[];
+  tasks: Task[];
+  pendingApprovals: ApprovalRequestPayload[];
+}
+
+export interface MultiGravityBridge {
+  ping(): Promise<{ ok: true; timestamp: number }>;
+  getBootState(): Promise<BootStatePayload>;
+  listAccounts(): Promise<Account[]>;
+  addAccount(label: string): Promise<Account>;
+  renameAccount(accountId: string, label: string): Promise<Account>;
+  removeAccount(accountId: string): Promise<{ ok: true }>;
+  reauthAccount(accountId: string): Promise<Account>;
+  getAccountModels(accountId: string): Promise<ModelDescriptor[]>;
+  listTasks(accountId?: string): Promise<Task[]>;
+  createTask(input: CreateTaskInput): Promise<Task>;
+  sendPrompt(taskId: string, prompt: string): Promise<{ ok: true }>;
+  stopTask(taskId: string): Promise<{ ok: true }>;
+  listMessages(taskId: string): Promise<Message[]>;
+  pickFolders(): Promise<string[]>;
+  respondToApproval(
+    approvalId: string,
+    approved: boolean,
+    editedCommand?: string
+  ): Promise<{ ok: true }>;
+  getTaskDiff(taskId: string): Promise<ChangeSet | null>;
+  reviewTaskDiff(
+    changeSetId: string,
+    decision: 'approved' | 'rejected' | 'changes_requested',
+    comment?: string
+  ): Promise<ChangeSet>;
+  onEvent(listener: (event: AppEvent) => void): () => void;
+}

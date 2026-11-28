@@ -56,7 +56,7 @@
   - _Verify:_ Type unit tests / schema validation tests pass.
 - [x] **Step 016** — Define model & effort catalog types (`low | medium | high | xhigh`, fixed-config orchestrators, default `medium` helper) in `packages/shared`.
   - _Verify:_ `vitest` validates effort mapping (`Extra` <-> `xhigh`) and disabled-state metadata.
-- [ ] **Step 017** — Define typed IPC channel contracts & Event Bus payload types in `packages/shared`.
+- [x] **Step 017** — Define typed IPC channel contracts & Event Bus payload types in `packages/shared`.
   - _Verify:_ Shared IPC contract compiles cleanly across main, preload, and renderer.
 - [ ] **Step 018** — Scaffold Electron main process, Vite + React + TypeScript renderer, and `contextBridge` preload in `apps/desktop`.
   - _Verify:_ Electron dev window boots and renders React shell with IPC ping/pong passing.
