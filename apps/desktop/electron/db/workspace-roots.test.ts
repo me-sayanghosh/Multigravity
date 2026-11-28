@@ -31,10 +31,16 @@ describe('WorkspaceRootRepository (FR7)', () => {
 
       core.workspaceRoots.updateMode(roots[1]!.id, 'editable');
       core.workspaceRoots.updateWorktree(roots[0]!.id, '/wt/task-1', 'mg/task-1');
+      core.workspaceRoots.updateIgnorePatterns(task.id, '/repo/docs', [
+        'dist',
+        '*.log',
+        'coverage',
+      ]);
 
       const updated = core.workspaceRoots.listByTask(task.id);
       expect(updated[0]?.worktreePath).toBe('/wt/task-1');
       expect(updated[1]?.mode).toBe('editable');
+      expect(updated[1]?.ignorePatterns).toEqual(['dist', '*.log', 'coverage']);
     } finally {
       await core.shutdown();
       fs.rmSync(dataDir, { recursive: true, force: true });

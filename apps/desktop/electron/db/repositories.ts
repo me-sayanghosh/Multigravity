@@ -361,6 +361,19 @@ export class WorkspaceRootRepository {
     this.db.prepare('UPDATE workspace_roots SET mode = ? WHERE id = ?').run(mode, id);
   }
 
+  updateIgnorePatterns(
+    taskId: string,
+    folderPath: string,
+    ignorePatterns: string[]
+  ): WorkspaceRoot[] {
+    this.db
+      .prepare(
+        'UPDATE workspace_roots SET ignore_patterns_json = ? WHERE task_id = ? AND folder_path = ?'
+      )
+      .run(JSON.stringify(ignorePatterns), taskId, folderPath);
+    return this.listByTask(taskId);
+  }
+
   remove(id: string): void {
     this.db.prepare('DELETE FROM workspace_roots WHERE id = ?').run(id);
   }
@@ -454,6 +467,9 @@ export class SettingsRepository {
       return {
         keepAwake: Boolean(parsed.keepAwake),
         customAgyPath: typeof parsed.customAgyPath === 'string' ? parsed.customAgyPath : null,
+        trustedFolders: Array.isArray(parsed.trustedFolders)
+          ? parsed.trustedFolders.filter((x): x is string => typeof x === 'string')
+          : [],
       };
     } catch {
       return { ...DEFAULT_APP_SETTINGS };

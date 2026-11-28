@@ -63,6 +63,11 @@ export function registerAppIpcHandlers(
     core.workspaceRoots.listByTask(taskId)
   );
   ipc.handle(
+    IPC_CHANNELS.FOLDERS_UPDATE_IGNORE,
+    (_e, taskId: string, folderPath: string, ignorePatterns: string[]) =>
+      core.workspaceRoots.updateIgnorePatterns(taskId, folderPath, ignorePatterns)
+  );
+  ipc.handle(
     IPC_CHANNELS.FOLDERS_SCAN,
     (_e, folders: Array<{ folderPath: string; ignorePatterns?: string[] }>) =>
       Promise.all(folders.map((f) => scanFolderStats(f.folderPath, f.ignorePatterns)))

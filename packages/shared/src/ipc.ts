@@ -28,6 +28,7 @@ export const IPC_CHANNELS = {
   FOLDERS_PICK: 'mg:folders:pick',
   FOLDERS_SCAN: 'mg:folders:scan',
   FOLDERS_LIST_BY_TASK: 'mg:folders:list-by-task',
+  FOLDERS_UPDATE_IGNORE: 'mg:folders:update-ignore',
   APPROVAL_RESPOND: 'mg:approval:respond',
   DIFF_GET: 'mg:diff:get',
   DIFF_REVIEW: 'mg:diff:review',
@@ -55,11 +56,13 @@ export interface UpdateStatePayload {
 export interface AppSettings {
   keepAwake: boolean;
   customAgyPath: string | null;
+  trustedFolders: string[];
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   keepAwake: false,
   customAgyPath: null,
+  trustedFolders: [],
 };
 
 export interface EngineHealthStatus {
@@ -173,6 +176,11 @@ export interface MultiGravityBridge {
     folders: Array<{ folderPath: string; ignorePatterns?: string[] }>
   ): Promise<FolderScanResult[]>;
   listTaskFolders(taskId: string): Promise<WorkspaceRoot[]>;
+  updateTaskFolderIgnore(
+    taskId: string,
+    folderPath: string,
+    ignorePatterns: string[]
+  ): Promise<WorkspaceRoot[]>;
   respondToApproval(
     approvalId: string,
     approved: boolean,

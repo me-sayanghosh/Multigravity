@@ -82,22 +82,21 @@ export function FolderChips({
                     {folder.scan.fileCount} files · {formatSize(folder.scan.totalBytes)}
                   </span>
                 )}
-                {!locked && (
-                  <button
-                    type="button"
-                    className="mg-chip-btn"
-                    onClick={() => {
-                      if (editingIgnoreFor === folder.folderPath) {
-                        setEditingIgnoreFor(null);
-                      } else {
-                        setEditingIgnoreFor(folder.folderPath);
-                        setIgnoreDraft(folder.ignorePatterns.join(', '));
-                      }
-                    }}
-                  >
-                    Ignore ({folder.ignorePatterns.length})
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="mg-chip-btn"
+                  aria-label={`Edit ignore patterns for ${baseName}`}
+                  onClick={() => {
+                    if (editingIgnoreFor === folder.folderPath) {
+                      setEditingIgnoreFor(null);
+                    } else {
+                      setEditingIgnoreFor(folder.folderPath);
+                      setIgnoreDraft(folder.ignorePatterns.join(', '));
+                    }
+                  }}
+                >
+                  Ignore ({folder.ignorePatterns.length})
+                </button>
                 {!locked && (
                   <button
                     type="button"

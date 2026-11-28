@@ -8,6 +8,10 @@ import { EngineCompatibilityModal } from './components/EngineCompatibilityModal'
 import type { DraftFolderAttachment } from './components/FolderChips';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
+import {
+  WorkspaceTrustDialog,
+  type PendingTrustCandidate,
+} from './components/WorkspaceTrustDialog';
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
 import { useAppStore } from './store/appStore';
 import { useBridgeEvents } from './store/useBridgeEvents';
@@ -40,6 +44,10 @@ export function App() {
     {}
   );
   const [foldersByTask, setFoldersByTask] = useState<Record<string, DraftFolderAttachment[]>>({});
+  const [pendingTrust, setPendingTrust] = useState<{
+    accountId: string;
+    candidates: PendingTrustCandidate[];
+  } | null>(null);
   const [compatDismissed, setCompatDismissed] = useState(false);
 
   const accounts = accountOrder
@@ -98,6 +106,26 @@ export function App() {
     }
   }, [activeTaskId, messagesByTask, foldersByTask, setMessagesForTask]);
 
+  const attachDraftFolders = (
+    accountId: string,
+    items: PendingTrustCandidate[],
+    mode: 'editable' | 'read_only'
+  ) => {
+    setFoldersByAccount((prev) => {
+      const existing = prev[accountId] ?? [];
+      const existingPaths = new Set(existing.map((f) => f.folderPath));
+      const added: DraftFolderAttachment[] = items
+        .filter((item) => !existingPaths.has(item.folderPath))
+        .map((item) => ({
+          folderPath: item.folderPath,
+          mode,
+          ignorePatterns: ['node_modules', 'dist', 'build', '.git'],
+          scan: item.scan,
+        }));
+      return { ...prev, [accountId]: [...existing, ...added] };
+    });
+  };
+
   const handlePickFolders = async () => {
     const bridge = window.multigravity;
     if (!bridge || !activeAccount) return;
@@ -105,19 +133,22 @@ export function App() {
     if (picked.length === 0) return;
     const scans = await bridge.scanFolders(picked.map((folderPath) => ({ folderPath })));
     const scanMap = new Map(scans.map((s) => [s.folderPath, s]));
-    setFoldersByAccount((prev) => {
-      const existing = prev[activeAccount.id] ?? [];
-      const existingPaths = new Set(existing.map((f) => f.folderPath));
-      const added: DraftFolderAttachment[] = picked
-        .filter((p) => !existingPaths.has(p))
-        .map((folderPath) => ({
-          folderPath,
-          mode: 'editable',
-          ignorePatterns: ['node_modules', 'dist', 'build', '.git'],
-          scan: scanMap.get(folderPath),
-        }));
-      return { ...prev, [activeAccount.id]: [...existing, ...added] };
-    });
+    const trustedSet = new Set(settings.trustedFolders ?? []);
+
+    const trustedCandidates: PendingTrustCandidate[] = [];
+    const untrustedCandidates: PendingTrustCandidate[] = [];
+    for (const folderPath of picked) {
+      const entry = { folderPath, scan: scanMap.get(folderPath) };
+      if (trustedSet.has(folderPath)) trustedCandidates.push(entry);
+      else untrustedCandidates.push(entry);
+    }
+
+    if (trustedCandidates.length > 0) {
+      attachDraftFolders(activeAccount.id, trustedCandidates, 'editable');
+    }
+    if (untrustedCandidates.length > 0) {
+      setPendingTrust({ accountId: activeAccount.id, candidates: untrustedCandidates });
+    }
   };
 
   const handleToggleFolderMode = (folderPath: string) => {
@@ -134,6 +165,21 @@ export function App() {
 
   const handleUpdateFolderIgnore = (folderPath: string, patterns: string[]) => {
     if (!activeAccount) return;
+    if (activeTaskId) {
+      void window.multigravity
+        ?.updateTaskFolderIgnore(activeTaskId, folderPath, patterns)
+        .then((roots) => {
+          setFoldersByTask((prev) => ({
+            ...prev,
+            [activeTaskId]: roots.map((r) => ({
+              folderPath: r.folderPath,
+              mode: r.mode,
+              ignorePatterns: r.ignorePatterns,
+            })),
+          }));
+        });
+      return;
+    }
     setFoldersByAccount((prev) => ({
       ...prev,
       [activeAccount.id]: (prev[activeAccount.id] ?? []).map((f) =>
@@ -329,6 +375,24 @@ export function App() {
         onOpenAccounts={() => {
           setCompatDismissed(true);
           setActiveScreen('accounts');
+        }}
+      />
+      <WorkspaceTrustDialog
+        candidates={pendingTrust?.candidates ?? []}
+        onCancel={() => setPendingTrust(null)}
+        onConfirm={(mode, rememberTrust) => {
+          if (!pendingTrust) return;
+          attachDraftFolders(pendingTrust.accountId, pendingTrust.candidates, mode);
+          if (rememberTrust) {
+            const nextTrusted = Array.from(
+              new Set([
+                ...(settings.trustedFolders ?? []),
+                ...pendingTrust.candidates.map((c) => c.folderPath),
+              ])
+            );
+            void window.multigravity?.updateSettings({ trustedFolders: nextTrusted });
+          }
+          setPendingTrust(null);
         }}
       />
     </AppShell>

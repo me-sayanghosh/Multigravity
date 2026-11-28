@@ -48,8 +48,10 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
       // Switch to Work Pro from rail
       await page.locator('.mg-account-item', { hasText: 'Work Pro' }).click();
 
-      // FR4/FR9: Attach folder via mocked picker
+      // FR4/FR9: Attach folder via mocked picker + confirm Workspace Trust dialog
       await page.getByRole('button', { name: 'Attach Folders' }).click();
+      await expect(page.getByText('Trust Workspace Folder?')).toBeVisible();
+      await page.getByRole('button', { name: 'Trust & Attach' }).click();
       await expect(page.locator('.mg-folder-name')).toHaveText('repo');
       await expect(
         page.getByRole('button', { name: /Toggle mode for repo, currently editable/i })

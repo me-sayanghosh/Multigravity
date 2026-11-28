@@ -171,7 +171,7 @@
   - _Verify:_ Full suite passes cleanly after fixes.
 - [x] **Step 071** — Implement startup orphan cleanup for stale `agy` child processes and abandoned temporary worktrees after crashes.
   - _Verify:_ Recovery unit test cleans orphan PIDs/worktrees safely.
-- [ ] **Step 072** — Implement per-task ignore-pattern editor & workspace trust confirmation dialog.
+- [x] **Step 072** — Implement per-task ignore-pattern editor & workspace trust confirmation dialog.
   - _Verify:_ Component & persistence tests pass.
 - [ ] **Step 073** — Add keyboard shortcut cheatsheet modal (`Cmd+/`) and focus restoration after modal dismissal.
   - _Verify:_ Component tests verify modal focus trap and restoration.
