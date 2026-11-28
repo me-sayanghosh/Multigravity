@@ -78,7 +78,7 @@
   - _Verify:_ Crash test kills Engine A and asserts Engine B continues streaming uninterrupted.
 - [x] **Step 027** — Implement NDJSON / ACP stream parser translating CLI stdout/stderr into typed `EngineEvent`s.
   - _Verify:_ Fixture tests parse `init`, `step_update` deltas, `tool_call`, `permission_request`, `result`, and `quota_hit`.
-- [ ] **Step 028** — Implement `AppEventBus` and `AccountStateMachine` driving live status transitions (`idle`, `running`, `waiting_approval`, `done`, `quota_hit`, `error`).
+- [x] **Step 028** — Implement `AppEventBus` and `AccountStateMachine` driving live status transitions (`idle`, `running`, `waiting_approval`, `done`, `quota_hit`, `error`).
   - _Verify:_ State machine unit tests cover all valid transitions and timestamps.
 - [ ] **Step 029** — Implement Zustand store in React renderer keyed by `accountId` with throttled/batched IPC event subscription.
   - _Verify:_ Store unit tests verify switching `activeAccountId` preserves background streams.
