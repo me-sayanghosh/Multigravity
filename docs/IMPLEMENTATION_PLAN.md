@@ -246,7 +246,7 @@
   - _Verify:_ Full E2E remote control suite passes.
 - [x] **Step 106** — Add Relay deployment assets (`Dockerfile`, `fly.toml` / Cloud Run config, `docs/RELAY_HOSTING.md`).
   - _Verify:_ Docker build and healthcheck pass.
-- [ ] **Step 107** — Conduct P1 Remote Control security audit (E2EE, passkey/PIN, revocation, desktop-confirmation rule, offline/last-seen).
+- [x] **Step 107** — Conduct P1 Remote Control security audit (E2EE, passkey/PIN, revocation, desktop-confirmation rule, offline/last-seen).
   - _Verify:_ Audit checklist `docs/SECURITY_AUDIT_P1.md` passes.
 - [ ] **Step 108** — Run full P1 regression suite across `desktop`, `relay`, `pwa`, `shared`, `crypto`.
   - _Verify:_ All P1 tests, lint, typecheck, and builds pass.
