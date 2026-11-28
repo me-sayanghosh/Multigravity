@@ -77,8 +77,15 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
 
       await page.getByRole('button', { name: 'Review Diff' }).click();
       await expect(page.getByText('Diff Review: Implement feature flag')).toBeVisible();
-      await expect(page.getByText('index.ts')).toBeVisible();
-      await expect(page.getByText('export const value = 2;')).toBeVisible();
+      await expect(
+        page.locator('.mg-diff-file-path', { hasText: 'index.ts' }).first()
+      ).toBeVisible();
+      await expect(page.locator('.monaco-diff-editor')).toBeVisible();
+      await page.getByRole('button', { name: 'Inline' }).click();
+      await expect(page.locator('.mg-diff-pane')).toHaveAttribute('data-diff-mode', 'inline');
+      await page.getByRole('button', { name: 'Side-by-Side' }).click();
+      await expect(page.locator('.mg-diff-pane')).toHaveAttribute('data-diff-mode', 'side-by-side');
+      await expect(page.getByText(/value\s*=\s*2/)).toBeVisible();
 
       await page.getByRole('button', { name: 'Approve & Apply' }).click();
       await expect(page.locator('.mg-diff-view')).toContainText('approved');

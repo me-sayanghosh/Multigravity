@@ -1,10 +1,15 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ChangeSet } from '@multigravity/shared';
-import { DiffReview, parsePatchToSideBySide } from './DiffReview';
+import {
+  DiffReview,
+  inferMonacoLanguage,
+  parsePatchToSideBySide,
+  reconstructBeforeAfterFromPatch,
+} from './DiffReview';
 
 describe('DiffReview (FR8)', () => {
-  it('parses unified patch into side-by-side before/after rows', () => {
+  it('parses unified patch into side-by-side before/after rows and reconstructs Monaco strings', () => {
     const patch = [
       'diff --git a/app.ts b/app.ts',
       '--- a/app.ts',
@@ -26,9 +31,16 @@ describe('DiffReview (FR8)', () => {
       rightType: 'add',
     });
     expect(rows[1]).toMatchObject({ leftType: 'context', rightType: 'context' });
+
+    const { original, modified } = reconstructBeforeAfterFromPatch(patch);
+    expect(original).toBe('const x = 1;\nexport { x };');
+    expect(modified).toBe('const x = 2;\nexport { x };');
+    expect(inferMonacoLanguage('src/app.tsx')).toBe('typescript');
+    expect(inferMonacoLanguage('package.json')).toBe('json');
+    expect(inferMonacoLanguage('README.md')).toBe('markdown');
   });
 
-  it('renders file list, side-by-side diff, and approve/reject/request-changes controls', () => {
+  it('renders file list, layout toggles, diff content, and approve/reject/request-changes controls', () => {
     const changeSet: ChangeSet = {
       id: 'cs-1',
       taskId: 't-1',
@@ -58,6 +70,8 @@ describe('DiffReview (FR8)', () => {
     );
 
     expect(html).toContain('src/app.ts');
+    expect(html).toContain('Side-by-Side');
+    expect(html).toContain('Inline');
     expect(html).toContain('const oldVal = 1;');
     expect(html).toContain('const newVal = 2;');
     expect(html).toContain('Approve &amp; Apply');

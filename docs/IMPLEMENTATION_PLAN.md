@@ -206,7 +206,7 @@
   - _Verify:_ Queue state machine tests verify strict per-account FIFO execution.
 - [x] **Step 086** — Build `TaskQueuePanel` UI inside `TaskView` and `OverviewScreen` (FR14).
   - _Verify:_ Component tests cover queuing, reordering, and canceling pending tasks.
-- [ ] **Step 087** — Upgrade `DiffReview` to **Monaco Diff Editor** (`@monaco-editor/react` diff mode) with side-by-side/inline toggle (P1 Tech Stack).
+- [x] **Step 087** — Upgrade `DiffReview` to **Monaco Diff Editor** (`@monaco-editor/react` diff mode) with side-by-side/inline toggle (P1 Tech Stack).
   - _Verify:_ Diff view renders Monaco diff cleanly in Electron renderer.
 - [ ] **Step 088** — Specify Remote Control E2EE protocol (`docs/REMOTE_PROTOCOL.md`: X25519 ECDH, AES-256-GCM, sequence nonces, device revocation, relay wire schema).
   - _Verify:_ Protocol spec covers threat model and every remote action/event.

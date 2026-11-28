@@ -1,5 +1,15 @@
-import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, FileDiff, MessageSquare, RefreshCw, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { DiffEditor } from '@monaco-editor/react';
+import {
+  ArrowLeft,
+  Check,
+  Columns2,
+  FileDiff,
+  MessageSquare,
+  RefreshCw,
+  Rows2,
+  X,
+} from 'lucide-react';
 import type { ChangeSet } from '@multigravity/shared';
 
 export interface DiffSideRow {
@@ -76,6 +86,74 @@ export function parsePatchToSideBySide(patchText: string): DiffSideRow[] {
   return rows;
 }
 
+export function reconstructBeforeAfterFromPatch(patchText: string): {
+  original: string;
+  modified: string;
+} {
+  if (!patchText) return { original: '', modified: '' };
+  const originalLines: string[] = [];
+  const modifiedLines: string[] = [];
+  let inHunk = false;
+  let hunkCount = 0;
+
+  for (const line of patchText.split('\n')) {
+    if (/^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/.test(line)) {
+      if (inHunk && hunkCount > 0) {
+        originalLines.push('');
+        modifiedLines.push('');
+      }
+      inHunk = true;
+      hunkCount += 1;
+      continue;
+    }
+    if (!inHunk) continue;
+    if (line.startsWith('-')) {
+      originalLines.push(line.slice(1));
+    } else if (line.startsWith('+')) {
+      modifiedLines.push(line.slice(1));
+    } else if (line.startsWith(' ')) {
+      const text = line.slice(1);
+      originalLines.push(text);
+      modifiedLines.push(text);
+    }
+  }
+
+  return {
+    original: originalLines.join('\n'),
+    modified: modifiedLines.join('\n'),
+  };
+}
+
+const EXTENSION_LANGUAGE_MAP: Record<string, string> = {
+  ts: 'typescript',
+  tsx: 'typescript',
+  mts: 'typescript',
+  cts: 'typescript',
+  js: 'javascript',
+  jsx: 'javascript',
+  mjs: 'javascript',
+  cjs: 'javascript',
+  json: 'json',
+  css: 'css',
+  scss: 'scss',
+  html: 'html',
+  md: 'markdown',
+  py: 'python',
+  rs: 'rust',
+  go: 'go',
+  yml: 'yaml',
+  yaml: 'yaml',
+  sql: 'sql',
+  sh: 'shell',
+  zsh: 'shell',
+};
+
+export function inferMonacoLanguage(filePath: string | null): string {
+  if (!filePath) return 'plaintext';
+  const ext = filePath.split('.').pop()?.toLowerCase() ?? '';
+  return EXTENSION_LANGUAGE_MAP[ext] ?? 'plaintext';
+}
+
 interface DiffReviewProps {
   taskTitle: string;
   changeSet: ChangeSet | null;
@@ -91,15 +169,39 @@ interface DiffReviewProps {
 export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }: DiffReviewProps) {
   const files = changeSet?.files ?? [];
   const [selectedPath, setSelectedPath] = useState<string | null>(files[0]?.path ?? null);
+  const [viewMode, setViewMode] = useState<'side-by-side' | 'inline'>('side-by-side');
+  const [monacoReady, setMonacoReady] = useState(false);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    void import('../lib/monacoSetup')
+      .then((mod) => {
+        mod.initMonaco();
+        if (active) setMonacoReady(true);
+      })
+      .catch(() => {
+        // Fallback table remains visible if Monaco initialization fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const activePath = files.find((f) => f.path === selectedPath)?.path ?? files[0]?.path ?? null;
 
-  const sideRows = useMemo(() => {
-    if (!changeSet || !activePath) return [];
+  const { sideRows, originalText, modifiedText } = useMemo(() => {
+    if (!changeSet || !activePath) {
+      return { sideRows: [] as DiffSideRow[], originalText: '', modifiedText: '' };
+    }
     const patch = extractFilePatch(changeSet.diff, activePath);
-    return parsePatchToSideBySide(patch);
+    const { original, modified } = reconstructBeforeAfterFromPatch(patch);
+    return {
+      sideRows: parsePatchToSideBySide(patch),
+      originalText: original,
+      modifiedText: modified,
+    };
   }, [changeSet, activePath]);
 
   const submitDecision = async (decision: 'approved' | 'rejected' | 'changes_requested') => {
@@ -164,37 +266,101 @@ export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }
             ))}
           </aside>
 
-          <div className="mg-diff-pane" role="region" aria-label="Side-by-side diff">
-            <table className="mg-diff-table">
-              <thead>
-                <tr>
-                  <th scope="col" colSpan={2}>
-                    Before
-                  </th>
-                  <th scope="col" colSpan={2}>
-                    After
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sideRows.map((row, idx) => (
-                  <tr key={idx}>
-                    <td className={`mg-diff-num mg-diff-cell--${row.leftType}`}>
-                      {row.leftType === 'del' ? `-${row.leftNum ?? ''}` : (row.leftNum ?? '')}
-                    </td>
-                    <td className={`mg-diff-code mg-diff-cell--${row.leftType}`}>
-                      <code>{row.leftText}</code>
-                    </td>
-                    <td className={`mg-diff-num mg-diff-cell--${row.rightType}`}>
-                      {row.rightType === 'add' ? `+${row.rightNum ?? ''}` : (row.rightNum ?? '')}
-                    </td>
-                    <td className={`mg-diff-code mg-diff-cell--${row.rightType}`}>
-                      <code>{row.rightText}</code>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div
+            className="mg-diff-pane"
+            role="region"
+            aria-label={viewMode === 'side-by-side' ? 'Side-by-side diff' : 'Inline diff'}
+            data-diff-mode={viewMode}
+          >
+            <div className="mg-diff-toolbar">
+              <span className="mg-diff-file-path">{activePath ?? 'No file selected'}</span>
+              <div className="mg-segmented" role="group" aria-label="Diff layout">
+                <button
+                  type="button"
+                  className={`mg-seg-btn ${viewMode === 'side-by-side' ? 'mg-seg-btn--active' : ''}`}
+                  aria-pressed={viewMode === 'side-by-side'}
+                  onClick={() => setViewMode('side-by-side')}
+                >
+                  <Columns2 size={13} aria-hidden="true" />
+                  <span>Side-by-Side</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mg-seg-btn ${viewMode === 'inline' ? 'mg-seg-btn--active' : ''}`}
+                  aria-pressed={viewMode === 'inline'}
+                  onClick={() => setViewMode('inline')}
+                >
+                  <Rows2 size={13} aria-hidden="true" />
+                  <span>Inline</span>
+                </button>
+              </div>
+            </div>
+
+            {(() => {
+              const fallbackTable = (
+                <div style={{ overflow: 'auto', flex: 1 }}>
+                  <table className="mg-diff-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" colSpan={2}>
+                          Before
+                        </th>
+                        <th scope="col" colSpan={2}>
+                          After
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sideRows.map((row, idx) => (
+                        <tr key={idx}>
+                          <td className={`mg-diff-num mg-diff-cell--${row.leftType}`}>
+                            {row.leftType === 'del' ? `-${row.leftNum ?? ''}` : (row.leftNum ?? '')}
+                          </td>
+                          <td className={`mg-diff-code mg-diff-cell--${row.leftType}`}>
+                            <code>{row.leftText}</code>
+                          </td>
+                          <td className={`mg-diff-num mg-diff-cell--${row.rightType}`}>
+                            {row.rightType === 'add'
+                              ? `+${row.rightNum ?? ''}`
+                              : (row.rightNum ?? '')}
+                          </td>
+                          <td className={`mg-diff-code mg-diff-cell--${row.rightType}`}>
+                            <code>{row.rightText}</code>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+
+              if (!monacoReady) {
+                return fallbackTable;
+              }
+
+              return (
+                <div className="mg-diff-monaco">
+                  <DiffEditor
+                    height="100%"
+                    original={originalText}
+                    modified={modifiedText}
+                    language={inferMonacoLanguage(activePath)}
+                    theme="vs-dark"
+                    loading={fallbackTable}
+                    keepCurrentOriginalModel
+                    keepCurrentModifiedModel
+                    options={{
+                      readOnly: true,
+                      renderSideBySide: viewMode === 'side-by-side',
+                      minimap: { enabled: false },
+                      scrollBeyondLastLine: false,
+                      automaticLayout: true,
+                      fontSize: 12,
+                    }}
+                  />
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
