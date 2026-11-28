@@ -1,0 +1,41 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Node & Builds
+node_modules/
+dist/
+dist-electron/
+build/
+out/
+release/
+*.tsbuildinfo
+
+# Logs & Runtime Data
+logs/
+*.log
+npm-debug.log*
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+.multigravity/
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.cer
+
+# Test & Coverage
+coverage/
+playwright-report/
+test-results/
