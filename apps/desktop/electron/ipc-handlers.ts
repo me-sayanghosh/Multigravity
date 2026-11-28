@@ -81,6 +81,9 @@ export function registerAppIpcHandlers(
     ) => core.reviewTaskDiff(changeSetId, decision, comment)
   );
   ipc.handle(IPC_CHANNELS.FOLDERS_PICK, async () => {
+    if (process.env['MG_E2E_MOCK'] === '1' && process.env['MG_E2E_PICKED_FOLDER']) {
+      return [process.env['MG_E2E_PICKED_FOLDER']];
+    }
     const win = getMainWindow();
     const res = win
       ? await dialog.showOpenDialog(win, { properties: ['openDirectory', 'multiSelections'] })

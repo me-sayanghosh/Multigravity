@@ -5,6 +5,7 @@ import path from 'node:path';
 import { APP_NAME } from '@multigravity/shared';
 import { AppCore } from './core/app-core.js';
 import { AgyCliAdapter } from './engine/agy-adapter.js';
+import { MockEngineAdapter } from './engine/mock-adapter.js';
 import { registerAppIpcHandlers } from './ipc-handlers.js';
 
 let mainWindow: BrowserWindow | null = null;
@@ -28,7 +29,7 @@ function createMainWindow(): BrowserWindow {
     },
   });
 
-  if (process.env['MG_SMOKE_BOOT'] !== '1') {
+  if (process.env['MG_SMOKE_BOOT'] !== '1' && process.env['MG_HEADLESS'] !== '1') {
     win.once('ready-to-show', () => {
       win.show();
     });
@@ -51,10 +52,15 @@ const bootStartMs = Date.now();
 
 app.whenReady().then(async () => {
   const dataDir = process.env['MG_DATA_DIR'] || app.getPath('userData');
+  const useMock = !app.isPackaged && process.env['MG_E2E_MOCK'] === '1';
+  const adapter = useMock ? new MockEngineAdapter() : new AgyCliAdapter();
+  if (useMock && adapter instanceof MockEngineAdapter && process.env['MG_E2E_PERMISSION'] === '1') {
+    adapter.requirePermissionOnPrompt = true;
+  }
   appCore = new AppCore({
     dataDir,
     appVersion: app.getVersion(),
-    adapter: new AgyCliAdapter(),
+    adapter,
     powerDriver: {
       start: (type) => powerSaveBlocker.start(type),
       stop: (id) => {
