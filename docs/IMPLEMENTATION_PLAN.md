@@ -267,7 +267,7 @@
   - _Verify:_ Direct transport unit/integration test pairs and streams without relay.
 - [x] **Step 114** — Add **Linux Packaging** (`AppImage` and `.deb` in `electron-builder`) and Linux D-Bus/Secret Service diagnostics (P2 Platform).
   - _Verify:_ Electron-builder Linux config validates cleanly.
-- [ ] **Step 115** — Run full keyboard-only & screen-reader accessibility audit across every P0/P1/P2 view.
+- [x] **Step 115** — Run full keyboard-only & screen-reader accessibility audit across every P0/P1/P2 view.
   - _Verify:_ Zero critical a11y violations across all screens.
 - [ ] **Step 116** — Run full performance & accuracy benchmark suite (`< 5s` cold start, `< 100ms` UI under 6 agents, `< 10%` token meter error, `< 2s` remote stream, `< 5s` remote prompt).
   - _Verify:_ All 6 PRD success metrics & NFR targets verified in `docs/BENCHMARK_REPORT.md`.

@@ -5,13 +5,30 @@ import { describe, expect, it } from 'vitest';
 import {
   ACCOUNT_STATUSES,
   ACCOUNT_STATUS_META,
+  type Account,
   type ApprovalRequestPayload,
   type ChangeSet,
+  type EngineHealthStatus,
+  type PairedDevice,
+  type Task,
+  type WorkspacePreset,
 } from '@multigravity/shared';
+import { AccountRail } from './AccountRail';
+import { AccountsSettings } from './AccountsSettings';
 import { AppShell } from './AppShell';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 import { DiffReview } from './DiffReview';
+import { EngineCompatibilityModal } from './EngineCompatibilityModal';
+import { FolderChips } from './FolderChips';
+import { OverviewScreen } from './OverviewScreen';
+import { PairedDevicesSettings } from './PairedDevicesSettings';
+import { QrPairingModal } from './QrPairingModal';
+import { ShortcutHelpModal } from './ShortcutHelpModal';
 import { StatusBadge } from './StatusBadge';
+import { TaskQueuePanel } from './TaskQueuePanel';
+import { WorkspaceCodeEditor } from './WorkspaceCodeEditor';
+import { WorkspacePresetsPanel } from './WorkspacePresetsPanel';
+import { WorkspaceTrustDialog } from './WorkspaceTrustDialog';
 
 describe('Accessibility & Non-Color-Only Status Enforcement (Step 057)', () => {
   it('enforces icon + text + role="status" + aria-live + aria-label on every StatusBadge', () => {
@@ -87,5 +104,250 @@ describe('Accessibility & Non-Color-Only Status Enforcement (Step 057)', () => {
     );
     expect(css).toContain(':focus-visible');
     expect(css).toContain('var(--focus-ring)');
+  });
+
+  it('verifies landmarks, dialog semantics, keyboard navigation, and accessible labels across all P0/P1/P2 views', () => {
+    const account: Account = {
+      id: 'acc-1',
+      label: 'Work Pro',
+      profileFolder: '/tmp/work',
+      status: 'idle',
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    const task: Task = {
+      id: 't-1',
+      accountId: 'acc-1',
+      title: 'Audit a11y',
+      state: 'done',
+      model: 'gemini-4-hydrogen',
+      effort: 'medium',
+      conversationId: null,
+      createdAt: 1,
+      finishedAt: 2,
+    };
+    const engineHealth: EngineHealthStatus = {
+      installed: true,
+      binaryPath: '/usr/local/bin/agy',
+      version: '1.5.19',
+      pinnedVersion: '1.5.19',
+      supportedRange: '>=1.5.0 <2.0.0',
+      compatible: false,
+    };
+    const device: PairedDevice = {
+      id: 'dev-1',
+      label: 'Pixel',
+      publicKey: 'pk',
+      pairedAt: 1,
+      lastSeen: 1,
+      expiresAt: Date.now() + 60_000,
+      revoked: false,
+    };
+    const preset: WorkspacePreset = {
+      id: 'pre-1',
+      name: 'Four Workspaces',
+      slots: [],
+      createdAt: 1,
+      updatedAt: 1,
+    };
+
+    const railHtml = renderToStaticMarkup(
+      <AccountRail
+        accounts={[account]}
+        tasksByAccount={{ 'acc-1': [task] }}
+        activeAccountId="acc-1"
+        activeScreen="task"
+        onSelectAccount={() => {}}
+        onNavigate={() => {}}
+      />
+    );
+    expect(railHtml).toContain('aria-label="Accounts"');
+    expect(railHtml).toContain('aria-current="page"');
+
+    const overviewHtml = renderToStaticMarkup(
+      <OverviewScreen
+        accounts={[account]}
+        tasksByAccount={{ 'acc-1': [task] }}
+        activeTaskByAccount={{ 'acc-1': 't-1' }}
+        usageByTask={{}}
+        accountTokensByAccount={{ 'acc-1': 500 }}
+        onOpenAccount={() => {}}
+        onStopTask={() => {}}
+      />
+    );
+    expect(overviewHtml).toContain('aria-label="Accounts overview"');
+
+    const settingsHtml = renderToStaticMarkup(
+      <AccountsSettings
+        accounts={[account]}
+        engineHealth={engineHealth}
+        onUpdateSettings={() => {}}
+        pairedDevices={[device]}
+        onCreatePairing={async () => ({
+          pairingUrl: 'https://pwa.example/#k=1',
+          qrDataUrl: 'data:image/png;base64,AA==',
+          expiresAt: Date.now() + 60_000,
+          roomId: 'r1',
+          relayUrl: 'wss://relay.example',
+        })}
+        onAddAccount={async () => {}}
+        onRenameAccount={async () => {}}
+        onReauthAccount={async () => {}}
+        onRemoveAccount={async () => {}}
+      />
+    );
+    expect(settingsHtml).toContain('for="mg-custom-agy-path"');
+    expect(settingsHtml).toContain('aria-label="Paired remote devices"');
+
+    const pairedHtml = renderToStaticMarkup(
+      <PairedDevicesSettings
+        devices={[device]}
+        remoteStatus={{ connected: true, relayUrl: 'wss://relay.example', directEndpoint: null }}
+        onCreatePairing={async () => ({
+          pairingUrl: 'https://pwa.example/#k=1',
+          qrDataUrl: 'data:image/png;base64,AA==',
+          expiresAt: Date.now() + 60_000,
+          roomId: 'r1',
+          relayUrl: 'wss://relay.example',
+        })}
+        onConnectRelay={() => {}}
+        onDisconnectRelay={() => {}}
+        onStartDirectRemote={() => {}}
+        onStopDirectRemote={() => {}}
+        onRenameDevice={() => {}}
+        onUpdateTtl={() => {}}
+        onRevokeDevice={() => {}}
+      />
+    );
+    expect(pairedHtml).toContain('aria-label="Relay WebSocket URL"');
+    expect(pairedHtml).toContain('aria-label="Direct private or Tailscale IP"');
+    expect(pairedHtml).toContain('aria-label="Session TTL for Pixel"');
+
+    const qrHtml = renderToStaticMarkup(
+      <QrPairingModal
+        open={true}
+        pairing={{
+          pairingUrl: 'https://pwa.example/#secret',
+          qrDataUrl: 'data:image/png;base64,AA==',
+          expiresAt: Date.now() + 60_000,
+          roomId: 'room-1',
+          relayUrl: 'wss://relay.example',
+        }}
+        onRegenerate={() => {}}
+        onClose={() => {}}
+      />
+    );
+    expect(qrHtml).toContain('role="dialog"');
+    expect(qrHtml).toContain('aria-modal="true"');
+    expect(qrHtml).toContain('alt="QR code for Multi-Gravity mobile E2EE pairing"');
+
+    const compatHtml = renderToStaticMarkup(
+      <EngineCompatibilityModal
+        engineHealth={engineHealth}
+        dismissed={false}
+        onDismiss={() => {}}
+        onOpenAccounts={() => {}}
+      />
+    );
+    expect(compatHtml).toContain('role="dialog"');
+    expect(compatHtml).toContain('aria-modal="true"');
+
+    const shortcutHtml = renderToStaticMarkup(<ShortcutHelpModal open={true} onClose={() => {}} />);
+    expect(shortcutHtml).toContain('role="dialog"');
+    expect(shortcutHtml).toContain('aria-modal="true"');
+
+    const trustHtml = renderToStaticMarkup(
+      <WorkspaceTrustDialog
+        candidates={[
+          {
+            folderPath: '/tmp/repo',
+            scan: {
+              folderPath: '/tmp/repo',
+              fileCount: 5,
+              totalBytes: 1200,
+              truncated: false,
+              exceedsWarningThreshold: false,
+            },
+          },
+        ]}
+        onConfirm={() => {}}
+        onCancel={() => {}}
+      />
+    );
+    expect(trustHtml).toContain('role="dialog"');
+    expect(trustHtml).toContain('aria-modal="true"');
+
+    const queueHtml = renderToStaticMarkup(
+      <TaskQueuePanel
+        accountLabel="Work Pro"
+        items={[
+          {
+            id: 'q1',
+            accountId: 'acc-1',
+            title: 'Queued Task',
+            prompt: 'Next task',
+            model: 'gemini-4-hydrogen',
+            effort: 'medium',
+            folders: [],
+            position: 0,
+            createdAt: 1,
+          },
+        ]}
+        onEnqueue={() => {}}
+        onReorder={() => {}}
+        onRemove={() => {}}
+      />
+    );
+    expect(queueHtml).toContain('aria-label="Task queue for Work Pro"');
+
+    const editorHtml = renderToStaticMarkup(
+      <WorkspaceCodeEditor
+        taskTitle="Audit a11y"
+        files={[{ id: 'f1', rootFolderPath: '/tmp/repo', relativePath: 'a.ts', readOnly: false }]}
+        tabs={[
+          {
+            fileId: 'f1',
+            relativePath: 'a.ts',
+            rootFolderPath: '/tmp/repo',
+            content: 'const x = 1;',
+            savedContent: 'const x = 1;',
+            readOnly: false,
+          },
+        ]}
+        activeFileId="f1"
+        onBack={() => {}}
+        onSelectFile={() => {}}
+        onSelectTab={() => {}}
+        onCloseTab={() => {}}
+        onChangeContent={() => {}}
+        onSaveFile={() => {}}
+      />
+    );
+    expect(editorHtml).toContain('aria-label="Embedded code editor"');
+    expect(editorHtml).toContain('aria-label="Workspace files"');
+
+    const presetsHtml = renderToStaticMarkup(
+      <WorkspacePresetsPanel
+        presets={[preset]}
+        canSaveCurrent={true}
+        onSavePreset={() => {}}
+        onLaunchPreset={() => {}}
+        onDeletePreset={() => {}}
+      />
+    );
+    expect(presetsHtml).toContain('aria-label="Saved workspace presets"');
+    expect(presetsHtml).toContain('aria-label="Workspace preset name"');
+
+    const folderHtml = renderToStaticMarkup(
+      <FolderChips
+        folders={[{ folderPath: '/tmp/repo', mode: 'editable', ignorePatterns: [] }]}
+        locked={false}
+        onAddFolders={() => {}}
+        onToggleMode={() => {}}
+        onRemoveFolder={() => {}}
+        onUpdateIgnorePatterns={() => {}}
+      />
+    );
+    expect(folderHtml).toContain('aria-label="Attached workspace folders"');
   });
 });

@@ -115,12 +115,14 @@ export function FolderChips({
 
       {editingIgnoreFor && (
         <div className="mg-ignore-editor">
-          <label style={{ fontSize: 12, fontWeight: 600 }}>
+          <label htmlFor="mg-folder-ignore-input" style={{ fontSize: 12, fontWeight: 600 }}>
             Per-task ignore patterns (comma-separated):
           </label>
           <div className="mg-inline-edit">
             <input
+              id="mg-folder-ignore-input"
               type="text"
+              aria-label="Per-task ignore patterns"
               className="mg-input"
               value={ignoreDraft}
               onChange={(e) => setIgnoreDraft(e.target.value)}

@@ -24,6 +24,11 @@ body {
   line-height: 1.4;
 }
 
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .mg-pwa-shell {
   max-width: 480px;
   min-height: 100dvh;
