@@ -29,7 +29,7 @@
   - *Verify:* `agy --version` exits 0; exact version recorded for adapter pinning.
 - [x] **Step 005** — Probe `agy --help`, `agy acp --help`, and `agy models --help` to capture exact CLI flags supported on this machine.
   - *Verify:* Probe output archived in `docs/CLI_PROBE.md`.
-- [ ] **Step 006** — Build profile-isolation spike script (`scripts/spike-profile-isolation.mjs`) testing per-account `HOME` / `XDG_CONFIG_HOME` / Keychain vs `user-data` isolation.
+- [x] **Step 006** — Build profile-isolation spike script (`scripts/spike-profile-isolation.mjs`) testing per-account `HOME` / `XDG_CONFIG_HOME` / Keychain vs `user-data` isolation.
   - *Verify:* Script spawns two isolated `agy` environments without colliding config files.
 - [ ] **Step 007** — Verify simultaneous authenticated sessions across 2+ isolated profiles with zero sign-outs when switching/running concurrently.
   - *Verify:* Both accounts execute a test prompt concurrently and return distinct responses.
