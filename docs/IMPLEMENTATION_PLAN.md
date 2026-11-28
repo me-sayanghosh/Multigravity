@@ -129,7 +129,7 @@
   - _Verify:_ Approval queue unit tests verify pause/resume on `allow`/`deny`.
 - [x] **Step 050** — Build `ApprovalPromptBanner` & modal in `TaskView` with command/path details, risk indicator, `Approve`, `Reject`, and `Edit Command` (FR8).
   - _Verify:_ Component + IPC tests verify approve/reject resumes engine cleanly.
-- [ ] **Step 051** — Implement `ChangeSetRepository` and `GitDiffCollector` computing changed file lists and before/after diffs from task worktrees (FR8).
+- [x] **Step 051** — Implement `ChangeSetRepository` and `GitDiffCollector` computing changed file lists and before/after diffs from task worktrees (FR8).
   - _Verify:_ Diff collector unit tests detect added, modified, and deleted files accurately.
 - [ ] **Step 052** — Build `DiffReview` screen (changed files list, side-by-side diff view, `Approve`, `Reject`, and `Request Changes` comment composer) (FR8).
   - _Verify:_ Component tests verify diff selection, approval, and change-request feedback loop.

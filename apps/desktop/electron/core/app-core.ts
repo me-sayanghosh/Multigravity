@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type {
   Account,
   BootStatePayload,
+  ChangeReviewState,
+  ChangeSet,
   CreateTaskInput,
   EngineHealthStatus,
   Message,
@@ -12,6 +14,7 @@ import { APP_NAME, MAX_ACCOUNTS } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from '../db/migrations.js';
 import {
   AccountRepository,
+  ChangeSetRepository,
   MessageRepository,
   TaskRepository,
   WorkspaceRootRepository,
@@ -21,6 +24,7 @@ import type { IAgentEngineAdapter } from '../engine/adapter.js';
 import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
+import { collectWorktreeDiff } from '../workspace/diff-collector.js';
 import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
 import { ApprovalManager } from './approval-manager.js';
@@ -39,6 +43,7 @@ export class AppCore {
   readonly tasks: TaskRepository;
   readonly messages: MessageRepository;
   readonly workspaceRoots: WorkspaceRootRepository;
+  readonly changeSets: ChangeSetRepository;
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly bus: AppEventBus;
@@ -62,6 +67,7 @@ export class AppCore {
     this.tasks = new TaskRepository(this.conn.db);
     this.messages = new MessageRepository(this.conn.db);
     this.workspaceRoots = new WorkspaceRootRepository(this.conn.db);
+    this.changeSets = new ChangeSetRepository(this.conn.db);
     this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.bus = new AppEventBus();
@@ -289,6 +295,42 @@ export class AppCore {
 
   listMessages(taskId: string): Message[] {
     return this.messages.listByTask(taskId);
+  }
+
+  async refreshTaskDiff(taskId: string): Promise<ChangeSet | null> {
+    const roots = this.workspaceRoots.listByTask(taskId).filter((r) => r.mode === 'editable');
+    if (roots.length === 0) return this.changeSets.getLatestByTask(taskId);
+
+    const allFiles = [];
+    const diffSections: string[] = [];
+    for (const root of roots) {
+      const target = root.worktreePath ?? root.folderPath;
+      const collected = await collectWorktreeDiff(target);
+      allFiles.push(...collected.files);
+      if (collected.diff) diffSections.push(collected.diff);
+    }
+
+    if (allFiles.length === 0) {
+      return this.changeSets.getLatestByTask(taskId);
+    }
+
+    const changeSet = this.changeSets.upsertForTask({
+      taskId,
+      files: allFiles,
+      diff: diffSections.join('\n\n'),
+    });
+    this.bus.publish({ type: 'changeset:updated', changeSet });
+    return changeSet;
+  }
+
+  reviewTaskDiff(
+    changeSetId: string,
+    decision: Exclude<ChangeReviewState, 'pending'>,
+    comment?: string
+  ): ChangeSet {
+    const updated = this.changeSets.updateReviewState(changeSetId, decision, comment);
+    this.bus.publish({ type: 'changeset:updated', changeSet: updated });
+    return updated;
   }
 
   async shutdown(): Promise<void> {

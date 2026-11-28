@@ -57,6 +57,16 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.APPROVAL_RESPOND, (_e, approvalId: string, approved: boolean) =>
     core.respondToApproval(approvalId, approved).then(() => ({ ok: true as const }))
   );
+  ipc.handle(IPC_CHANNELS.DIFF_GET, (_e, taskId: string) => core.refreshTaskDiff(taskId));
+  ipc.handle(
+    IPC_CHANNELS.DIFF_REVIEW,
+    (
+      _e,
+      changeSetId: string,
+      decision: 'approved' | 'rejected' | 'changes_requested',
+      comment?: string
+    ) => core.reviewTaskDiff(changeSetId, decision, comment)
+  );
   ipc.handle(IPC_CHANNELS.FOLDERS_PICK, async () => {
     const win = getMainWindow();
     const res = win

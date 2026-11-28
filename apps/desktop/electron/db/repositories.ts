@@ -4,6 +4,9 @@ import {
   MAX_ACCOUNTS,
   type Account,
   type AccountStatus,
+  type ChangedFileEntry,
+  type ChangeReviewState,
+  type ChangeSet,
   type EffortLevel,
   type Message,
   type MessageRole,
@@ -352,5 +355,81 @@ export class WorkspaceRootRepository {
 
   remove(id: string): void {
     this.db.prepare('DELETE FROM workspace_roots WHERE id = ?').run(id);
+  }
+}
+
+interface ChangeSetRow {
+  id: string;
+  task_id: string;
+  files_json: string;
+  diff: string;
+  review_state: ChangeReviewState;
+  review_comment: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+function mapChangeSet(row: ChangeSetRow): ChangeSet {
+  return {
+    id: row.id,
+    taskId: row.task_id,
+    files: JSON.parse(row.files_json) as ChangedFileEntry[],
+    diff: row.diff,
+    reviewState: row.review_state,
+    reviewComment: row.review_comment,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export class ChangeSetRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  getById(id: string): ChangeSet | null {
+    const row = this.db.prepare('SELECT * FROM change_sets WHERE id = ?').get(id) as unknown as
+      ChangeSetRow | undefined;
+    return row ? mapChangeSet(row) : null;
+  }
+
+  getLatestByTask(taskId: string): ChangeSet | null {
+    const row = this.db
+      .prepare('SELECT * FROM change_sets WHERE task_id = ? ORDER BY updated_at DESC LIMIT 1')
+      .get(taskId) as unknown as ChangeSetRow | undefined;
+    return row ? mapChangeSet(row) : null;
+  }
+
+  upsertForTask(input: { taskId: string; files: ChangedFileEntry[]; diff: string }): ChangeSet {
+    const existing = this.getLatestByTask(input.taskId);
+    const now = Date.now();
+    if (existing && existing.reviewState === 'pending') {
+      this.db
+        .prepare('UPDATE change_sets SET files_json = ?, diff = ?, updated_at = ? WHERE id = ?')
+        .run(JSON.stringify(input.files), input.diff, now, existing.id);
+      return this.getById(existing.id)!;
+    }
+
+    const id = randomUUID();
+    this.db
+      .prepare(
+        "INSERT INTO change_sets (id, task_id, files_json, diff, review_state, review_comment, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending', NULL, ?, ?)"
+      )
+      .run(id, input.taskId, JSON.stringify(input.files), input.diff, now, now);
+    return this.getById(id)!;
+  }
+
+  updateReviewState(
+    id: string,
+    reviewState: ChangeReviewState,
+    comment?: string | null
+  ): ChangeSet {
+    const now = Date.now();
+    this.db
+      .prepare(
+        'UPDATE change_sets SET review_state = ?, review_comment = ?, updated_at = ? WHERE id = ?'
+      )
+      .run(reviewState, comment ?? null, now, id);
+    const updated = this.getById(id);
+    if (!updated) throw new Error(`ChangeSet not found: ${id}`);
+    return updated;
   }
 }
