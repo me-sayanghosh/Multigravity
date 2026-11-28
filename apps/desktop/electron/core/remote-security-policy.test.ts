@@ -291,6 +291,7 @@ describe('RemoteBridge Security Policy (Step 094)', () => {
         kind: 'execute',
         riskLevel: 'high',
         commandOrPath: 'TOKEN=sk-secretvalue1234567890 ./deploy.sh',
+        createdAt: Date.now(),
       },
       account.id,
       'task-dummy',

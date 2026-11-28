@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { IpcMain } from 'electron';
 import { describe, expect, it } from 'vitest';
+import { IPC_CHANNELS } from '@multigravity/shared';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
+import { registerAppIpcHandlers } from '../ipc-handlers.js';
 import { AppCore } from './app-core.js';
 
 describe('AppCore isolated sign-in and persistence', () => {
@@ -118,6 +121,69 @@ describe('AppCore isolated sign-in and persistence', () => {
       );
       expect(cs2?.files).toEqual([]);
       expect(cs2?.diff).toBe('');
+    } finally {
+      await core.shutdown();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps reviewTaskDiff idempotent on duplicate approval and rejects invalid IPC arguments', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-ipc-diff-'));
+    const repoDir = path.join(tmp, 'repo');
+    const dataDir = path.join(tmp, 'data');
+    fs.mkdirSync(repoDir, { recursive: true });
+    const { simpleGit } = await import('simple-git');
+    const git = simpleGit(repoDir);
+    await git.init();
+    await git.addConfig('user.name', 'Test User');
+    await git.addConfig('user.email', 'test@example.com');
+    fs.writeFileSync(path.join(repoDir, 'file.ts'), 'export const v = 1;\n');
+    await git.add('file.ts');
+    await git.commit('init');
+
+    const core = new AppCore({ dataDir, adapter: new MockEngineAdapter() });
+    try {
+      const acc = await core.addAccount('Work');
+      const task = await core.createTask({
+        accountId: acc.id,
+        title: 'Idempotent approve',
+        model: 'gemini-4-hydrogen',
+        effort: 'medium',
+        folders: [{ folderPath: repoDir, mode: 'editable' }],
+      });
+
+      const cs = await core.writeTaskEditorFile(
+        task.id,
+        repoDir,
+        'file.ts',
+        'export const v = 2;\n'
+      );
+      expect(cs).not.toBeNull();
+
+      const first = await core.reviewTaskDiff(cs!.id, 'approved');
+      expect(first.reviewState).toBe('approved');
+      // Duplicate approval should not re-apply patch and fail with merge conflict
+      const second = await core.reviewTaskDiff(cs!.id, 'approved');
+      expect(second.reviewState).toBe('approved');
+
+      // IPC handler preserves rejection contract and rejects malformed inputs
+      const handlers = new Map<string, (...args: unknown[]) => unknown>();
+      const fakeIpc = {
+        handle(channel: string, listener: (...args: unknown[]) => unknown) {
+          handlers.set(channel, listener);
+        },
+      } as unknown as IpcMain;
+      const cleanup = registerAppIpcHandlers(fakeIpc, core, () => null);
+      try {
+        const stopHandler = handlers.get(IPC_CHANNELS.TASKS_STOP)!;
+        await expect(stopHandler(null, '   ')).rejects.toThrow(/Invalid IPC argument/);
+        const reviewHandler = handlers.get(IPC_CHANNELS.DIFF_REVIEW)!;
+        await expect(reviewHandler(null, cs!.id, 'bogus')).rejects.toThrow(
+          /Invalid diff review decision/
+        );
+      } finally {
+        cleanup();
+      }
     } finally {
       await core.shutdown();
       fs.rmSync(tmp, { recursive: true, force: true });

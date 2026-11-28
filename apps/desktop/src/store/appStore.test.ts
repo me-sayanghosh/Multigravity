@@ -164,8 +164,22 @@ describe('account:removed cleans up activeTaskByAccount sentinel', () => {
     useAppStore.setState({
       accountOrder: ['acc-1', 'acc-2'],
       accountsById: {
-        'acc-1': { id: 'acc-1', label: 'A', status: 'idle', updatedAt: 0, profileFolder: '/tmp/pa', createdAt: 0 },
-        'acc-2': { id: 'acc-2', label: 'B', status: 'idle', updatedAt: 0, profileFolder: '/tmp/pb', createdAt: 0 },
+        'acc-1': {
+          id: 'acc-1',
+          label: 'A',
+          status: 'idle',
+          updatedAt: 0,
+          profileFolder: '/tmp/pa',
+          createdAt: 0,
+        },
+        'acc-2': {
+          id: 'acc-2',
+          label: 'B',
+          status: 'idle',
+          updatedAt: 0,
+          profileFolder: '/tmp/pb',
+          createdAt: 0,
+        },
       },
       tasksByAccount: { 'acc-1': [], 'acc-2': [] },
       activeAccountId: 'acc-1',

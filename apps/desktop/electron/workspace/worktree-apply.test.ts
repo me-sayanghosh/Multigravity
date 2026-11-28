@@ -67,6 +67,9 @@ describe('WorktreeApplyService (FR8 / FR9)', () => {
       expect(fs.readFileSync(path.join(repoDir, 'file.txt'), 'utf8')).toBe(
         'user conflicting version\n'
       );
+      // Verify temporary `git add -A` inside applyWorktreeChangesToTarget was rolled back cleanly
+      const wtStatus = await simpleGit(wt.worktreePath).status();
+      expect(wtStatus.staged).toEqual([]);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

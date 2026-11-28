@@ -201,7 +201,12 @@ describe('PwaRelayClient auto-reconnect & desktop offline/online state (Step 099
       toDeviceId: session.record.mobileId,
       direction: 'd2m',
       seq: 2,
-      payload: { kind: 'event', event: 'task:done-after-tamper', data: { id: 't2' }, emittedAt: Date.now() },
+      payload: {
+        kind: 'event',
+        event: 'task:done-after-tamper',
+        data: { id: 't2' },
+        emittedAt: Date.now(),
+      },
     });
     relay.sendToMobile(session.record.mobileId, nextPushEnv);
     await waitFor(() => events.includes('task:done-after-tamper'));

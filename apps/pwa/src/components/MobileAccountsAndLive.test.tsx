@@ -163,7 +163,13 @@ describe('PWA Mobile Accounts & Live Output Screens (Step 100)', () => {
       type: 'messages:replaced',
       taskId: 't1',
       messages: [
-        { id: 'compact-1', taskId: 't1', role: 'system', content: 'Compacted summary', timestamp: 2 },
+        {
+          id: 'compact-1',
+          taskId: 't1',
+          role: 'system',
+          content: 'Compacted summary',
+          timestamp: 2,
+        },
       ],
     });
 
