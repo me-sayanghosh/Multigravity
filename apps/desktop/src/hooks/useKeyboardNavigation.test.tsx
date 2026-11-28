@@ -204,4 +204,57 @@ describe('useKeyboardNavigation & AccountRail keyboard navigation', () => {
     expect(html).toContain('⌘1');
     expect(html).toContain('⌘2');
   });
+
+  it('blocks background shortcuts when a modal dialog is open and lets Escape close modals', () => {
+    const onRespondToApproval = vi.fn();
+    const onCloseModals = vi.fn();
+    const onNavigate = vi.fn();
+    const preventDefault = vi.fn();
+    const approval: ApprovalRequestPayload = {
+      id: 'apr-modal-1',
+      accountId: 'acc-1',
+      taskId: 't1',
+      title: 'Delete file',
+      kind: 'delete',
+      riskLevel: 'high',
+      commandOrPath: 'rm -rf tmp',
+      createdAt: 1,
+    };
+
+    const blocked = handleGlobalShortcut(
+      { key: 'y', target: { tagName: 'BODY' }, preventDefault },
+      {
+        accounts,
+        activeAccountId: 'acc-1',
+        activeTaskId: 't1',
+        activeScreen: 'task',
+        modalOpen: true,
+        pendingApprovals: [approval],
+        onSelectAccount: vi.fn(),
+        onNavigate,
+        onCloseModals,
+        onRespondToApproval,
+      }
+    );
+    expect(blocked).toBe(false);
+    expect(onRespondToApproval).not.toHaveBeenCalled();
+
+    const escaped = handleGlobalShortcut(
+      { key: 'Escape', preventDefault },
+      {
+        accounts,
+        activeAccountId: 'acc-1',
+        activeTaskId: 't1',
+        activeScreen: 'accounts',
+        modalOpen: true,
+        pendingApprovals: [],
+        onSelectAccount: vi.fn(),
+        onNavigate,
+        onCloseModals,
+      }
+    );
+    expect(escaped).toBe(true);
+    expect(onCloseModals).toHaveBeenCalledTimes(1);
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
 });

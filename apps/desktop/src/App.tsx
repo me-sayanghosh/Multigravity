@@ -82,6 +82,11 @@ export function App() {
   const [activeEditorFileId, setActiveEditorFileId] = useState<string | null>(null);
   const [editorSaving, setEditorSaving] = useState(false);
   const [presets, setPresets] = useState<WorkspacePreset[]>([]);
+  const [uiError, setUiError] = useState<string | null>(null);
+
+  const reportError = (err: unknown) => {
+    setUiError(err instanceof Error ? err.message : String(err));
+  };
 
   const accounts = accountOrder
     .map((id) => accountsById[id])
@@ -277,27 +282,42 @@ export function App() {
   const handleCreateAndSend = async (prompt: string, model: string, effort: EffortLevel) => {
     const bridge = window.multigravity;
     if (!bridge || !activeAccount) return;
-    const task = await bridge.createTask({
-      accountId: activeAccount.id,
-      title: prompt.slice(0, 48),
-      model,
-      effort,
-      folders: activeDraftFolders.map((f) => ({
-        folderPath: f.folderPath,
-        mode: f.mode,
-        ignorePatterns: f.ignorePatterns,
-      })),
-    });
-    selectTask(activeAccount.id, task.id);
-    await bridge.sendPrompt(task.id, prompt);
+    setUiError(null);
+    try {
+      const task = await bridge.createTask({
+        accountId: activeAccount.id,
+        title: prompt.slice(0, 48),
+        model,
+        effort,
+        folders: activeDraftFolders.map((f) => ({
+          folderPath: f.folderPath,
+          mode: f.mode,
+          ignorePatterns: f.ignorePatterns,
+        })),
+      });
+      selectTask(activeAccount.id, task.id);
+      await bridge.sendPrompt(task.id, prompt);
+    } catch (err) {
+      reportError(err);
+    }
   };
 
   const handleSendPrompt = async (taskId: string, prompt: string) => {
-    await window.multigravity?.sendPrompt(taskId, prompt);
+    setUiError(null);
+    try {
+      await window.multigravity?.sendPrompt(taskId, prompt);
+    } catch (err) {
+      reportError(err);
+    }
   };
 
   const handleStopTask = async (taskId: string) => {
-    await window.multigravity?.stopTask(taskId);
+    setUiError(null);
+    try {
+      await window.multigravity?.stopTask(taskId);
+    } catch (err) {
+      reportError(err);
+    }
   };
 
   const activeTask = activeAccount
@@ -315,20 +335,31 @@ export function App() {
     }
   };
 
+  const compatDialogOpen = Boolean(
+    engineHealth?.installed && !engineHealth.compatible && !compatDismissed
+  );
+  const anyModalOpen = shortcutsOpen || Boolean(pendingTrust) || compatDialogOpen;
+
   useKeyboardNavigation({
     accounts,
     activeAccountId,
     activeTaskId,
     activeScreen,
     shortcutsOpen,
+    modalOpen: anyModalOpen,
     pendingApprovals: activeApprovals,
     onSelectAccount: selectAccount,
     onNavigate: setActiveScreen,
     onOpenDiff: (taskId) => void handleOpenDiff(taskId),
     onToggleShortcutsHelp: () => setShortcutsOpen((prev) => !prev),
     onCloseShortcutsHelp: () => setShortcutsOpen(false),
+    onCloseModals: () => {
+      setShortcutsOpen(false);
+      setPendingTrust(null);
+      setCompatDismissed(true);
+    },
     onRespondToApproval: (approvalId, approved) => {
-      void window.multigravity?.respondToApproval(approvalId, approved);
+      void window.multigravity?.respondToApproval(approvalId, approved).catch(reportError);
     },
   });
 
@@ -368,6 +399,29 @@ export function App() {
         </>
       }
     >
+      {uiError && (
+        <div
+          className="mg-callout mg-callout--danger"
+          role="alert"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+            marginBottom: 10,
+          }}
+        >
+          <span>{uiError}</span>
+          <button
+            type="button"
+            className="mg-btn"
+            aria-label="Dismiss error"
+            onClick={() => setUiError(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {activeScreen === 'accounts' ? (
         <AccountsSettings
           accounts={accounts}

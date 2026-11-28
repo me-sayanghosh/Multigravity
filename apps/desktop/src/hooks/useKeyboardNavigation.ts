@@ -26,12 +26,14 @@ export interface KeyboardNavigationOptions {
   activeTaskId: string | null;
   activeScreen: ActiveScreen;
   shortcutsOpen?: boolean;
+  modalOpen?: boolean;
   pendingApprovals: ApprovalRequestPayload[];
   onSelectAccount: (accountId: string) => void;
   onNavigate: (screen: ActiveScreen) => void;
   onOpenDiff?: (taskId: string) => void;
   onToggleShortcutsHelp?: () => void;
   onCloseShortcutsHelp?: () => void;
+  onCloseModals?: () => void;
   onRespondToApproval?: (approvalId: string, approved: boolean) => void;
 }
 
@@ -45,15 +47,18 @@ export function handleGlobalShortcut(
     activeTaskId,
     activeScreen,
     shortcutsOpen = false,
+    modalOpen = false,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onOpenDiff,
     onToggleShortcutsHelp,
     onCloseShortcutsHelp,
+    onCloseModals,
     onRespondToApproval,
   } = options;
   const mod = Boolean(event.metaKey || event.ctrlKey);
+  const anyOverlayOpen = shortcutsOpen || modalOpen;
 
   if (mod && !event.altKey && (event.key === '/' || event.key === '?')) {
     if (onToggleShortcutsHelp) {
@@ -61,6 +66,35 @@ export function handleGlobalShortcut(
       onToggleShortcutsHelp();
       return true;
     }
+    return false;
+  }
+
+  if (event.key === 'Escape') {
+    if (anyOverlayOpen) {
+      if (shortcutsOpen && onCloseShortcutsHelp) {
+        event.preventDefault();
+        onCloseShortcutsHelp();
+        return true;
+      }
+      if (onCloseModals) {
+        event.preventDefault();
+        onCloseModals();
+        return true;
+      }
+    }
+    if (
+      activeScreen === 'diff' ||
+      activeScreen === 'editor' ||
+      (activeScreen !== 'task' && activeAccountId)
+    ) {
+      event.preventDefault();
+      onNavigate('task');
+      return true;
+    }
+    return false;
+  }
+
+  if (anyOverlayOpen) {
     return false;
   }
 
@@ -92,20 +126,6 @@ export function handleGlobalShortcut(
     if (activeScreen === 'task' && activeTaskId && onOpenDiff) {
       event.preventDefault();
       onOpenDiff(activeTaskId);
-      return true;
-    }
-    return false;
-  }
-
-  if (event.key === 'Escape') {
-    if (shortcutsOpen && onCloseShortcutsHelp) {
-      event.preventDefault();
-      onCloseShortcutsHelp();
-      return true;
-    }
-    if (activeScreen === 'diff' || (activeScreen !== 'task' && activeAccountId)) {
-      event.preventDefault();
-      onNavigate('task');
       return true;
     }
     return false;
@@ -144,12 +164,14 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
     activeTaskId,
     activeScreen,
     shortcutsOpen,
+    modalOpen,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onOpenDiff,
     onToggleShortcutsHelp,
     onCloseShortcutsHelp,
+    onCloseModals,
     onRespondToApproval,
   } = options;
 
@@ -161,12 +183,14 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
         activeTaskId,
         activeScreen,
         shortcutsOpen,
+        modalOpen,
         pendingApprovals,
         onSelectAccount,
         onNavigate,
         onOpenDiff,
         onToggleShortcutsHelp,
         onCloseShortcutsHelp,
+        onCloseModals,
         onRespondToApproval,
       });
     };
@@ -179,12 +203,14 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
     activeTaskId,
     activeScreen,
     shortcutsOpen,
+    modalOpen,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onOpenDiff,
     onToggleShortcutsHelp,
     onCloseShortcutsHelp,
+    onCloseModals,
     onRespondToApproval,
   ]);
 }
