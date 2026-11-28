@@ -12,6 +12,7 @@ import {
   type EffortLevel,
   type Message,
   type MessageRole,
+  type PairedDevice,
   type QueuedTaskFolder,
   type QueuedTaskItem,
   type Task,
@@ -836,5 +837,140 @@ export class TaskQueueRepository {
     if (!first) return null;
     this.remove(accountId, first.id);
     return first;
+  }
+}
+
+export const DEFAULT_DEVICE_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface PairedDeviceRow {
+  id: string;
+  label: string;
+  public_key: string;
+  signing_key: string | null;
+  paired_at: number;
+  last_seen: number | null;
+  session_ttl_ms: number;
+  push_subscription_json: string | null;
+  revoked: number;
+}
+
+function mapPairedDeviceRow(row: PairedDeviceRow): PairedDevice {
+  return {
+    id: row.id,
+    label: row.label,
+    publicKey: row.public_key,
+    signingKey: row.signing_key,
+    pairedAt: row.paired_at,
+    lastSeen: row.last_seen,
+    sessionTtlMs: row.session_ttl_ms,
+    expiresAt: row.paired_at + row.session_ttl_ms,
+    pushSubscriptionJson: row.push_subscription_json,
+    revoked: row.revoked !== 0,
+  };
+}
+
+export class PairedDeviceRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  listAll(includeRevoked = true): PairedDevice[] {
+    const sql = includeRevoked
+      ? 'SELECT * FROM paired_devices ORDER BY paired_at DESC'
+      : 'SELECT * FROM paired_devices WHERE revoked = 0 ORDER BY paired_at DESC';
+    const rows = this.db.prepare(sql).all() as unknown as PairedDeviceRow[];
+    return rows.map(mapPairedDeviceRow);
+  }
+
+  getById(id: string): PairedDevice | null {
+    const row = this.db.prepare('SELECT * FROM paired_devices WHERE id = ?').get(id) as
+      PairedDeviceRow | undefined;
+    return row ? mapPairedDeviceRow(row) : null;
+  }
+
+  getByPublicKey(publicKey: string): PairedDevice | null {
+    const row = this.db
+      .prepare('SELECT * FROM paired_devices WHERE public_key = ?')
+      .get(publicKey) as PairedDeviceRow | undefined;
+    return row ? mapPairedDeviceRow(row) : null;
+  }
+
+  register(input: {
+    id?: string;
+    label: string;
+    publicKey: string;
+    signingKey?: string | null;
+    sessionTtlMs?: number;
+  }): PairedDevice {
+    const now = Date.now();
+    const id = input.id ?? randomUUID();
+    const label = redactSecrets(input.label.trim() || 'Mobile Device');
+    const ttl = Math.max(60_000, input.sessionTtlMs ?? DEFAULT_DEVICE_SESSION_TTL_MS);
+
+    const existing = this.getByPublicKey(input.publicKey);
+    if (existing) {
+      this.db
+        .prepare(
+          `UPDATE paired_devices
+           SET label = ?, signing_key = ?, paired_at = ?, last_seen = ?, session_ttl_ms = ?, revoked = 0
+           WHERE id = ?`
+        )
+        .run(label, input.signingKey ?? null, now, now, ttl, existing.id);
+      return this.getById(existing.id)!;
+    }
+
+    this.db
+      .prepare(
+        `INSERT INTO paired_devices (id, label, public_key, signing_key, paired_at, last_seen, session_ttl_ms, revoked)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0)`
+      )
+      .run(id, label, input.publicKey, input.signingKey ?? null, now, now, ttl);
+    return this.getById(id)!;
+  }
+
+  rename(id: string, label: string): PairedDevice {
+    const existing = this.getById(id);
+    if (!existing) throw new Error(`Paired device not found: ${id}`);
+    this.db
+      .prepare('UPDATE paired_devices SET label = ? WHERE id = ?')
+      .run(redactSecrets(label.trim() || existing.label), id);
+    return this.getById(id)!;
+  }
+
+  touchLastSeen(id: string, timestamp = Date.now()): void {
+    this.db.prepare('UPDATE paired_devices SET last_seen = ? WHERE id = ?').run(timestamp, id);
+  }
+
+  updateSessionTtl(id: string, sessionTtlMs: number): PairedDevice {
+    const existing = this.getById(id);
+    if (!existing) throw new Error(`Paired device not found: ${id}`);
+    const ttl = Math.max(60_000, Math.round(sessionTtlMs));
+    this.db.prepare('UPDATE paired_devices SET session_ttl_ms = ? WHERE id = ?').run(ttl, id);
+    return this.getById(id)!;
+  }
+
+  savePushSubscription(id: string, pushSubscriptionJson: string | null): PairedDevice {
+    const existing = this.getById(id);
+    if (!existing) throw new Error(`Paired device not found: ${id}`);
+    this.db
+      .prepare('UPDATE paired_devices SET push_subscription_json = ? WHERE id = ?')
+      .run(pushSubscriptionJson, id);
+    return this.getById(id)!;
+  }
+
+  revoke(id: string): PairedDevice {
+    const existing = this.getById(id);
+    if (!existing) throw new Error(`Paired device not found: ${id}`);
+    this.db.prepare('UPDATE paired_devices SET revoked = 1 WHERE id = ?').run(id);
+    return this.getById(id)!;
+  }
+
+  remove(id: string): void {
+    this.db.prepare('DELETE FROM paired_devices WHERE id = ?').run(id);
+  }
+
+  isActive(id: string, now = Date.now()): boolean {
+    const device = this.getById(id);
+    if (!device || device.revoked) return false;
+    const expiresAt = device.expiresAt ?? device.pairedAt + DEFAULT_DEVICE_SESSION_TTL_MS;
+    return now <= expiresAt;
   }
 }

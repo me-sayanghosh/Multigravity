@@ -122,8 +122,19 @@ export const MIGRATION_003_TASK_QUEUE: Migration = {
   `,
 };
 
+export const MIGRATION_004_PAIRED_DEVICES_META: Migration = {
+  version: 4,
+  name: '004_paired_devices_meta',
+  sql: `
+    ALTER TABLE paired_devices ADD COLUMN signing_key TEXT;
+    ALTER TABLE paired_devices ADD COLUMN session_ttl_ms INTEGER NOT NULL DEFAULT 604800000;
+    ALTER TABLE paired_devices ADD COLUMN push_subscription_json TEXT;
+  `,
+};
+
 export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_001_INITIAL,
   MIGRATION_002_APP_SETTINGS,
   MIGRATION_003_TASK_QUEUE,
+  MIGRATION_004_PAIRED_DEVICES_META,
 ];

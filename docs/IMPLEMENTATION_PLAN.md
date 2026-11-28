@@ -216,7 +216,7 @@
   - _Verify:_ Relay starts cleanly with zero plaintext inspection.
 - [x] **Step 091** — Write `apps/relay` integration tests (pair handshake forwarding, reconnect recovery, `< 2s` relay latency).
   - _Verify:_ Integration suite passes.
-- [ ] **Step 092** — Implement `PairedDeviceRepository` (`paired_devices` table) in desktop App Core (FR15, FR20).
+- [x] **Step 092** — Implement `PairedDeviceRepository` (`paired_devices` table) in desktop App Core (FR15, FR20).
   - _Verify:_ CRUD and revocation persistence tests pass.
 - [ ] **Step 093** — Implement `RemoteBridge` outbound WebSocket client in desktop main process (no inbound ports), bridging `AppEventBus` <-> encrypted relay messages (FR15–FR18).
   - _Verify:_ Bridge unit tests verify outbound-only connection and E2EE framing.

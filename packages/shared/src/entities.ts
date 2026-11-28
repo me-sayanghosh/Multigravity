@@ -154,8 +154,12 @@ export interface PairedDevice {
   id: string;
   label: string;
   publicKey: string;
+  signingKey?: string | null;
   pairedAt: number;
   lastSeen: number | null;
+  sessionTtlMs?: number;
+  expiresAt?: number;
+  pushSubscriptionJson?: string | null;
   revoked: boolean;
 }
 

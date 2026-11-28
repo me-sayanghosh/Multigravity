@@ -18,6 +18,7 @@ import {
   AccountRepository,
   ChangeSetRepository,
   MessageRepository,
+  PairedDeviceRepository,
   SettingsRepository,
   TaskQueueRepository,
   TaskRepository,
@@ -67,6 +68,7 @@ export class AppCore {
   readonly changeSets: ChangeSetRepository;
   readonly settings: SettingsRepository;
   readonly usage: UsageRepository;
+  readonly pairedDevices: PairedDeviceRepository;
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly pidRegistry: PidRegistry;
@@ -102,6 +104,7 @@ export class AppCore {
     this.changeSets = new ChangeSetRepository(this.conn.db);
     this.settings = new SettingsRepository(this.conn.db);
     this.usage = new UsageRepository(this.conn.db);
+    this.pairedDevices = new PairedDeviceRepository(this.conn.db);
     this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.pidRegistry = new PidRegistry(options.dataDir);
