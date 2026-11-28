@@ -263,7 +263,7 @@
   - _Verify:_ Preset save/load/launch tests restore account, folders, model, and effort.
 - [x] **Step 112** — Implement **Export Task History** (`JSON` and `Markdown` exporters with secret redaction, optional diffs & usage summary) (FR23).
   - _Verify:_ Export unit & UI tests validate output format and redaction.
-- [ ] **Step 113** — Implement **Tailscale / Direct Private Network Transport** (`P2` advanced remote option) bypassing relay when reachable over private IP/Tailscale.
+- [x] **Step 113** — Implement **Tailscale / Direct Private Network Transport** (`P2` advanced remote option) bypassing relay when reachable over private IP/Tailscale.
   - _Verify:_ Direct transport unit/integration test pairs and streams without relay.
 - [ ] **Step 114** — Add **Linux Packaging** (`AppImage` and `.deb` in `electron-builder`) and Linux D-Bus/Secret Service diagnostics (P2 Platform).
   - _Verify:_ Electron-builder Linux config validates cleanly.

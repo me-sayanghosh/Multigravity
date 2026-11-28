@@ -408,6 +408,18 @@ export function App() {
             const status = await bridge.disconnectRemoteRelay();
             setRemoteStatus(status);
           }}
+          onStartDirectRemote={async (bindHost) => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            const status = await bridge.startDirectRemote(bindHost);
+            setRemoteStatus(status);
+          }}
+          onStopDirectRemote={async () => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            const status = await bridge.stopDirectRemote();
+            setRemoteStatus(status);
+          }}
           onRenamePairedDevice={async (deviceId, label) => {
             const bridge = window.multigravity;
             if (!bridge) return;

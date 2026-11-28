@@ -67,6 +67,8 @@ export const IPC_CHANNELS = {
   REMOTE_STATUS: 'mg:remote:status',
   REMOTE_CONNECT: 'mg:remote:connect',
   REMOTE_DISCONNECT: 'mg:remote:disconnect',
+  REMOTE_DIRECT_START: 'mg:remote:direct-start',
+  REMOTE_DIRECT_STOP: 'mg:remote:direct-stop',
   APP_EVENT: 'mg:event',
 } as const;
 
@@ -81,6 +83,7 @@ export interface RemotePairingPayload {
 export interface RemoteBridgeStatus {
   connected: boolean;
   relayUrl: string | null;
+  directEndpoint?: string | null;
 }
 
 export interface WorkspaceEditorFileItem {
@@ -349,5 +352,7 @@ export interface MultiGravityBridge {
   getRemoteStatus(): Promise<RemoteBridgeStatus>;
   connectRemoteRelay(relayUrl: string): Promise<RemoteBridgeStatus>;
   disconnectRemoteRelay(): Promise<RemoteBridgeStatus>;
+  startDirectRemote(bindHost: string, port?: number): Promise<RemoteBridgeStatus>;
+  stopDirectRemote(): Promise<RemoteBridgeStatus>;
   onEvent(listener: (event: AppEvent) => void): () => void;
 }

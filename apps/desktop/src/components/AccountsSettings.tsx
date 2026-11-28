@@ -29,6 +29,8 @@ interface AccountsSettingsProps {
   onCreatePairing?: (relayUrl?: string) => Promise<RemotePairingPayload>;
   onConnectRelay?: (relayUrl: string) => Promise<void> | void;
   onDisconnectRelay?: () => Promise<void> | void;
+  onStartDirectRemote?: (bindHost: string) => Promise<void> | void;
+  onStopDirectRemote?: () => Promise<void> | void;
   onRenamePairedDevice?: (deviceId: string, label: string) => Promise<void> | void;
   onUpdatePairedDeviceTtl?: (deviceId: string, sessionTtlMs: number) => Promise<void> | void;
   onRevokePairedDevice?: (deviceId: string) => Promise<void> | void;
@@ -53,6 +55,8 @@ export function AccountsSettings({
   onCreatePairing,
   onConnectRelay,
   onDisconnectRelay,
+  onStartDirectRemote,
+  onStopDirectRemote,
   onRenamePairedDevice,
   onUpdatePairedDeviceTtl,
   onRevokePairedDevice,
@@ -418,6 +422,8 @@ export function AccountsSettings({
           onCreatePairing={onCreatePairing}
           onConnectRelay={onConnectRelay ?? (() => {})}
           onDisconnectRelay={onDisconnectRelay ?? (() => {})}
+          onStartDirectRemote={onStartDirectRemote}
+          onStopDirectRemote={onStopDirectRemote}
           onRenameDevice={onRenamePairedDevice ?? (() => {})}
           onUpdateTtl={onUpdatePairedDeviceTtl ?? (() => {})}
           onRevokeDevice={onRevokePairedDevice ?? (() => {})}

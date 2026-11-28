@@ -22,6 +22,7 @@ import type { AppEvent, PairedDevice, QueuedTaskFolder } from '@multigravity/sha
 import { redactSecrets } from '../engine/profile-manager.js';
 import type { PairedDeviceRepository } from '../db/repositories.js';
 import type { AppCore } from './app-core.js';
+import { DirectPrivateTransport } from './direct-transport.js';
 
 export const ALLOWED_REMOTE_ACTIONS = new Set([
   'ping',
@@ -131,6 +132,7 @@ export class RemoteBridge {
   private readonly sessions = new Map<string, DeviceCryptoSession>();
   private readonly onlineMobileIds = new Set<string>();
   private readonly dispatchedPushKeys = new Set<string>();
+  private directTransport: DirectPrivateTransport | null = null;
   private confirmRemoteCommand?: (req: {
     deviceId: string;
     accountId: string;
@@ -204,7 +206,11 @@ export class RemoteBridge {
     ttlMs?: number;
   }): Promise<RemotePairingTicket> {
     const identity = await this.ensureIdentity();
-    const relayUrl = options?.relayUrl ?? this.relayUrl ?? 'wss://relay.multigravity.app';
+    const relayUrl =
+      options?.relayUrl ??
+      this.directTransport?.getEndpoint()?.url ??
+      this.relayUrl ??
+      'wss://relay.multigravity.app';
     const pwaBaseUrl = options?.pwaBaseUrl ?? this.pwaBaseUrl;
     const pairToken = toBase64Url(randomBytes(32));
     const expiresAt = Date.now() + (options?.ttlMs ?? 5 * 60_000);
@@ -245,6 +251,7 @@ export class RemoteBridge {
   async stop(): Promise<void> {
     this.stopped = true;
     this.connected = false;
+    await this.stopDirectTransport();
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -271,8 +278,43 @@ export class RemoteBridge {
     }
   }
 
+  async startDirectTransport(
+    bindHost: string,
+    port = 0
+  ): Promise<{ host: string; port: number; url: string }> {
+    await this.stopDirectTransport();
+    const identity = await this.ensureIdentity();
+    if (!this.unsubscribeBus) {
+      this.unsubscribeBus = this.core.bus.subscribe((event) => {
+        void this.broadcastAppEvent(event);
+      });
+    }
+    const transport = new DirectPrivateTransport({
+      bindHost,
+      port,
+      roomId: identity.roomId,
+      onEnvelope: (env) => this.handleIncomingRelayFrame(env),
+    });
+    const endpoint = await transport.start();
+    this.directTransport = transport;
+    return endpoint;
+  }
+
+  async stopDirectTransport(): Promise<void> {
+    if (!this.directTransport) return;
+    await this.directTransport.stop();
+    this.directTransport = null;
+  }
+
+  getDirectEndpoint(): string | null {
+    return this.directTransport?.getEndpoint()?.url ?? null;
+  }
+
   isConnected(): boolean {
-    return this.connected && this.ws?.readyState === WebSocket.OPEN;
+    return (
+      (this.connected && this.ws?.readyState === WebSocket.OPEN) ||
+      Boolean(this.directTransport?.hasAnyClient())
+    );
   }
 
   getRelayUrl(): string | null {
@@ -283,6 +325,7 @@ export class RemoteBridge {
     const updated = this.pairedDevices.revoke(deviceId);
     this.sessions.delete(deviceId);
     this.onlineMobileIds.delete(deviceId);
+    this.directTransport?.disconnectClient(deviceId);
 
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       const identity = await this.ensureIdentity();
@@ -913,7 +956,9 @@ export class RemoteBridge {
   }
 
   private async sendEncryptedToDevice(deviceId: string, payload: unknown): Promise<void> {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const directReady = this.directTransport?.hasClient(deviceId) ?? false;
+    const relayReady = this.ws?.readyState === WebSocket.OPEN;
+    if (!directReady && !relayReady) return;
     const stored = this.pairedDevices.getById(deviceId);
     if (!stored || !this.pairedDevices.isActive(deviceId)) return;
 
@@ -931,6 +976,11 @@ export class RemoteBridge {
       payload,
     });
 
-    this.ws.send(JSON.stringify(envelope));
+    if (directReady && this.directTransport?.sendToClient(deviceId, envelope)) {
+      return;
+    }
+    if (relayReady && this.ws) {
+      this.ws.send(JSON.stringify(envelope));
+    }
   }
 }

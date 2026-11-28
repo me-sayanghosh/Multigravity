@@ -16,6 +16,8 @@ interface PairedDevicesSettingsProps {
   onCreatePairing: (relayUrl?: string) => Promise<RemotePairingPayload>;
   onConnectRelay: (relayUrl: string) => Promise<void> | void;
   onDisconnectRelay: () => Promise<void> | void;
+  onStartDirectRemote?: (bindHost: string) => Promise<void> | void;
+  onStopDirectRemote?: () => Promise<void> | void;
   onRenameDevice: (deviceId: string, label: string) => Promise<void> | void;
   onUpdateTtl: (deviceId: string, sessionTtlMs: number) => Promise<void> | void;
   onRevokeDevice: (deviceId: string) => Promise<void> | void;
@@ -27,6 +29,8 @@ export function PairedDevicesSettings({
   onCreatePairing,
   onConnectRelay,
   onDisconnectRelay,
+  onStartDirectRemote,
+  onStopDirectRemote,
   onRenameDevice,
   onUpdateTtl,
   onRevokeDevice,
@@ -34,6 +38,8 @@ export function PairedDevicesSettings({
   const [relayDraft, setRelayDraft] = useState(
     remoteStatus.relayUrl ?? 'wss://relay.multigravity.app'
   );
+  const [directHostDraft, setDirectHostDraft] = useState('127.0.0.1');
+  const [directError, setDirectError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [pairing, setPairing] = useState<RemotePairingPayload | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +50,8 @@ export function PairedDevicesSettings({
     setBusy(true);
     setModalOpen(true);
     try {
-      const next = await onCreatePairing(relayDraft.trim() || undefined);
+      const targetEndpoint = remoteStatus.directEndpoint ?? (relayDraft.trim() || undefined);
+      const next = await onCreatePairing(targetEndpoint);
       setPairing(next);
     } finally {
       setBusy(false);
@@ -109,6 +116,57 @@ export function PairedDevicesSettings({
           {remoteStatus.connected ? 'Relay Connected' : 'Relay Offline'}
         </span>
       </div>
+
+      {onStartDirectRemote && (
+        <div className="mg-inline-edit" style={{ marginTop: 8 }}>
+          <input
+            type="text"
+            aria-label="Direct private or Tailscale IP"
+            className="mg-input"
+            placeholder="100.x.y.z or private IP"
+            value={directHostDraft}
+            onChange={(e) => {
+              setDirectHostDraft(e.target.value);
+              setDirectError(null);
+            }}
+          />
+          {remoteStatus.directEndpoint ? (
+            <button type="button" className="mg-btn" onClick={() => void onStopDirectRemote?.()}>
+              Stop Direct
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="mg-btn"
+              disabled={!directHostDraft.trim()}
+              onClick={() => {
+                setDirectError(null);
+                Promise.resolve(onStartDirectRemote(directHostDraft.trim())).catch(
+                  (err: unknown) => {
+                    setDirectError(err instanceof Error ? err.message : String(err));
+                  }
+                );
+              }}
+            >
+              Start Direct
+            </button>
+          )}
+          <span
+            className={`mg-badge ${remoteStatus.directEndpoint ? 'mg-badge--success' : 'mg-badge--neutral'}`}
+            role="status"
+            aria-live="polite"
+          >
+            {remoteStatus.directEndpoint
+              ? `Direct: ${remoteStatus.directEndpoint}`
+              : 'Direct Disabled'}
+          </span>
+        </div>
+      )}
+      {directError && (
+        <div className="mg-error-banner" role="alert" style={{ marginTop: 6 }}>
+          {directError}
+        </div>
+      )}
 
       {devices.length === 0 ? (
         <div className="mg-rail-empty" style={{ marginTop: 10 }}>
