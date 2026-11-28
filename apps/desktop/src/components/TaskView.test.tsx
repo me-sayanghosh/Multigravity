@@ -1,0 +1,59 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { Account, Message, Task } from '@multigravity/shared';
+import { TaskView } from './TaskView';
+
+describe('TaskView', () => {
+  it('renders streaming chat messages, model metadata, stop control, and prompt composer', () => {
+    const account: Account = {
+      id: 'acc-1',
+      label: 'Work Pro',
+      profileFolder: '/tmp/p1',
+      status: 'running',
+      createdAt: 1,
+      updatedAt: 1,
+    };
+
+    const task: Task = {
+      id: 'task-1',
+      accountId: 'acc-1',
+      title: 'Fix auth',
+      state: 'running',
+      model: 'gemini-4-hydrogen',
+      effort: 'medium',
+      conversationId: null,
+      createdAt: 1,
+      finishedAt: null,
+    };
+
+    const messages: Message[] = [
+      { id: 'm1', taskId: 'task-1', role: 'user', content: 'Check auth.ts', timestamp: 1 },
+      {
+        id: 'm2',
+        taskId: 'task-1',
+        role: 'assistant',
+        content: 'Reading auth.ts...',
+        timestamp: 2,
+      },
+    ];
+
+    const html = renderToStaticMarkup(
+      <TaskView
+        account={account}
+        tasks={[task]}
+        activeTaskId="task-1"
+        messages={messages}
+        onSelectTask={() => {}}
+        onCreateAndSend={() => {}}
+        onSendPrompt={() => {}}
+        onStopTask={() => {}}
+      />
+    );
+
+    expect(html).toContain('Work Pro');
+    expect(html).toContain('Check auth.ts');
+    expect(html).toContain('Reading auth.ts...');
+    expect(html).toContain('Stop');
+    expect(html).toContain('Model: gemini-4-hydrogen');
+  });
+});

@@ -260,3 +260,128 @@ textarea:focus-visible,
   opacity: 0.92;
   background: var(--accent);
 }
+
+.mg-btn--danger {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
+  border-color: transparent;
+}
+
+.mg-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mg-task-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 14px;
+}
+
+.mg-task-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mg-task-header-left,
+.mg-task-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-task-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.mg-select,
+.mg-textarea {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+}
+
+.mg-stream {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.mg-stream-empty {
+  color: var(--text-muted);
+  margin: auto;
+  text-align: center;
+}
+
+.mg-msg {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border-left: 3px solid var(--border-strong);
+}
+
+.mg-msg--user {
+  border-left-color: var(--accent);
+}
+
+.mg-msg--tool {
+  border-left-color: var(--tone-warning-fg);
+}
+
+.mg-msg--system {
+  border-left-color: var(--tone-danger-fg);
+}
+
+.mg-msg-role {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.mg-msg-content {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-sans);
+}
+
+.mg-msg--tool .mg-msg-content {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.mg-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mg-textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.mg-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mg-composer-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}

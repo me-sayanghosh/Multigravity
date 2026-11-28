@@ -84,7 +84,7 @@
   - _Verify:_ Store unit tests verify switching `activeAccountId` preserves background streams.
 - [x] **Step 030** — Build `AccountRail` UI component (label, non-color-only status badge with icon+text, running-task count, active highlight).
   - _Verify:_ Component tests assert all 6 statuses render distinct icon+text labels.
-- [ ] **Step 031** — Build prototype `TaskView` UI component (streaming messages/logs, prompt composer, start/stop controls).
+- [x] **Step 031** — Build prototype `TaskView` UI component (streaming messages/logs, prompt composer, start/stop controls).
   - _Verify:_ Switching between 2 accounts renders each account's live stream without stopping either.
 - [ ] **Step 032** — Implement isolated Google OAuth sign-in flow (`Add Account` triggers isolated `agy` auth, polls auth completion, caches model list).
   - _Verify:_ Integration test with mock/real auth flow creates `Account` row without storing credentials in SQLite.
