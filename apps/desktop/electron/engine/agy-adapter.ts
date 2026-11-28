@@ -97,28 +97,46 @@ export function getCandidateAgyPaths(
   homeDir = os.homedir(),
   env: NodeJS.ProcessEnv = process.env
 ): string[] {
+  const p = platform === 'win32' ? path.win32 : path.posix;
   const candidates: string[] = [];
   if (env['AGY_BIN']) candidates.push(env['AGY_BIN']);
 
   if (platform === 'win32') {
-    const localAppData = env['LOCALAPPDATA'] || path.join(homeDir, 'AppData', 'Local');
-    candidates.push(path.join(localAppData, 'agy', 'bin', 'agy.exe'));
+    const localAppData = env['LOCALAPPDATA'] || p.join(homeDir, 'AppData', 'Local');
+    const appData = env['APPDATA'] || p.join(homeDir, 'AppData', 'Roaming');
+    candidates.push(p.join(localAppData, 'agy', 'bin', 'agy.exe'));
+    candidates.push(p.join(localAppData, 'agy', 'bin', 'agy.cmd'));
+    candidates.push(p.join(appData, 'npm', 'agy.cmd'));
+    candidates.push(p.join(homeDir, '.local', 'bin', 'agy.exe'));
   } else {
-    candidates.push(path.join(homeDir, '.local', 'bin', 'agy'));
+    candidates.push(p.join(homeDir, '.local', 'bin', 'agy'));
     candidates.push('/opt/homebrew/bin/agy');
     candidates.push('/usr/local/bin/agy');
   }
 
   const pathVar = env['PATH'] || '';
   const sep = platform === 'win32' ? ';' : ':';
-  const exe = platform === 'win32' ? 'agy.exe' : 'agy';
+  const exes = platform === 'win32' ? ['agy.exe', 'agy.cmd'] : ['agy'];
   for (const entry of pathVar.split(sep)) {
-    if (entry.trim()) {
-      candidates.push(path.join(entry.trim(), exe));
+    const trimmed = entry.trim();
+    if (trimmed) {
+      for (const exe of exes) {
+        candidates.push(p.join(trimmed, exe));
+      }
     }
   }
 
   return Array.from(new Set(candidates));
+}
+
+export function getAgySpawnOptions(
+  bin: string,
+  platform: NodeJS.Platform = process.platform
+): { shell: boolean; windowsHide: boolean } {
+  return {
+    shell: platform === 'win32' && /\.(cmd|bat)$/i.test(bin),
+    windowsHide: platform === 'win32',
+  };
 }
 
 export function locateAgyBinary(
@@ -137,14 +155,16 @@ export function locateAgyBinary(
 
 export function buildIsolatedProfileEnv(
   profileFolder: string,
-  baseEnv: NodeJS.ProcessEnv = process.env
+  baseEnv: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform
 ): NodeJS.ProcessEnv {
+  const p = platform === 'win32' ? path.win32 : path;
   return {
     ...baseEnv,
     HOME: profileFolder,
     USERPROFILE: profileFolder,
-    XDG_CONFIG_HOME: path.join(profileFolder, '.config'),
-    XDG_DATA_HOME: path.join(profileFolder, '.local', 'share'),
+    XDG_CONFIG_HOME: p.join(profileFolder, '.config'),
+    XDG_DATA_HOME: p.join(profileFolder, '.local', 'share'),
   };
 }
 
@@ -225,7 +245,10 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
 
   private readVersion(bin: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      const child = spawn(bin, ['--version'], { stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = spawn(bin, ['--version'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        ...getAgySpawnOptions(bin),
+      });
       let out = '';
       let err = '';
       child.stdout.on('data', (d: Buffer) => (out += d.toString()));
@@ -247,6 +270,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       const child = spawn(bin, ['acp'], {
         env: buildIsolatedProfileEnv(profileFolder),
         stdio: ['pipe', 'pipe', 'pipe'],
+        ...getAgySpawnOptions(bin),
       });
 
       let nextId = 1;
@@ -310,6 +334,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       const child = spawn(bin, ['models'], {
         env: buildIsolatedProfileEnv(profileFolder),
         stdio: ['ignore', 'pipe', 'pipe'],
+        ...getAgySpawnOptions(bin),
       });
       let out = '';
       let err = '';
@@ -337,6 +362,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       cwd: options.cwd,
       env: buildIsolatedProfileEnv(options.profileFolder),
       stdio: ['pipe', 'pipe', 'pipe'],
+      ...getAgySpawnOptions(bin),
     });
 
     const listeners = new Set<(event: EngineEvent) => void>();

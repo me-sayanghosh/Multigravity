@@ -159,7 +159,7 @@
   - _Verify:_ Workflow YAML validates and dry-run packaging succeeds.
 - [x] **Step 065** — Verify packaged macOS app bundle launch (`< 5s` startup, SQLite init, `agy` binary detection outside login shell `PATH`).
   - _Verify:_ Packaged `.app` smoke test passes.
-- [ ] **Step 066** — Verify Windows packaging & path handling compatibility (`APPDATA`, `.exe`/`.cmd` resolution, worktree paths).
+- [x] **Step 066** — Verify Windows packaging & path handling compatibility (`APPDATA`, `.exe`/`.cmd` resolution, worktree paths).
   - _Verify:_ Cross-platform path unit tests pass.
 - [ ] **Step 067** — Write Playwright Electron E2E test suite covering FR1–FR9 end-to-end flows.
   - _Verify:_ E2E suite runs headless and passes all P0 scenarios.
