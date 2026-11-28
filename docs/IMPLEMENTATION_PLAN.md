@@ -37,7 +37,7 @@
   - *Verify:* Parser script extracts per-account model JSON accurately.
 - [x] **Step 009** — Test `agy -p --output-format stream-json --input-format stream-json` multi-turn NDJSON streaming (`init`, `step_update`, `result`, `usage`).
   - *Verify:* Multi-turn script preserves `conversation_id` and emits `usage` counts.
-- [ ] **Step 010** — Test `agy acp` JSON-RPC session lifecycle, streaming updates, multi-root workspace folders, and interactive `Allow`/`Deny` permission roundtrip.
+- [x] **Step 010** — Test `agy acp` JSON-RPC session lifecycle, streaming updates, multi-root workspace folders, and interactive `Allow`/`Deny` permission roundtrip.
   - *Verify:* ACP spike script triggers a command approval request and resolves it via JSON-RPC.
 - [ ] **Step 011** — Verify quota-hit and auth-required error payloads from `agy` so `quota_hit` vs `error` states are distinguishable.
   - *Verify:* Error classification matrix documented and unit-tested.
