@@ -105,7 +105,7 @@
   - _Verify:_ Unit + UI tests enforce max 6 accounts and clean removal.
 - [x] **Step 038** — Build `AccountsSettings` screen (Add, Rename, Re-authenticate, Remove, guided `agy` CLI install instructions when missing).
   - _Verify:_ Component tests cover empty state, CLI-missing wizard, and 6-account limit.
-- [ ] **Step 039** — Implement per-account `ModelCatalogService` (`agy models` / ACP capability query) hiding/greying out models unavailable on the account's plan.
+- [x] **Step 039** — Implement per-account `ModelCatalogService` (`agy models` / ACP capability query) hiding/greying out models unavailable on the account's plan.
   - _Verify:_ Tests verify plan-restricted models are disabled/hidden per account.
 - [ ] **Step 040** — Build `ModelAndEffortPicker` UI (Gemini 4 Hydrogen `Low/Medium/High/Extra->xhigh`, adjustable Gemini `Low/Medium/High`, fixed Orchestrator `Carbon`/`Argon` disabled with reason, new-task `Medium` default) (FR4).
   - _Verify:_ Component tests verify all 3 model types and default `Medium`.

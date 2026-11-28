@@ -14,6 +14,7 @@ import { ALL_MIGRATIONS } from '../db/migrations.js';
 import { AccountRepository, MessageRepository, TaskRepository } from '../db/repositories.js';
 import { openSqliteDatabase, type SqliteConnection } from '../db/sqlite.js';
 import type { IAgentEngineAdapter } from '../engine/adapter.js';
+import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
 import { AccountStateMachine } from './account-state-machine.js';
@@ -37,13 +38,14 @@ export class AppCore {
   readonly stateMachine: AccountStateMachine;
   private readonly adapter: IAgentEngineAdapter;
   private readonly appVersion: string;
-  private readonly modelCache = new Map<string, ModelDescriptor[]>();
+  private readonly modelCatalog: ModelCatalogService;
   private readonly pendingApprovals = new Map<string, ApprovalRequestPayload>();
   private readonly taskWorkingDirs = new Map<string, { cwd: string; extraDirs: string[] }>();
 
   constructor(options: AppCoreOptions) {
     this.adapter = options.adapter;
     this.appVersion = options.appVersion ?? '0.1.0';
+    this.modelCatalog = new ModelCatalogService(this.adapter);
     const dbPath = options.dbPath ?? `${options.dataDir}/multigravity.sqlite`;
     this.conn = openSqliteDatabase(dbPath);
     this.conn.runMigrations(ALL_MIGRATIONS);
@@ -114,8 +116,7 @@ export class AppCore {
       });
 
       try {
-        const models = await this.adapter.listModels(profileFolder);
-        this.modelCache.set(account.id, models);
+        await this.modelCatalog.refresh(account.id, profileFolder);
       } catch {
         // Non-fatal if model refresh fails immediately after auth
       }
@@ -136,7 +137,7 @@ export class AppCore {
 
   async removeAccount(accountId: string): Promise<void> {
     await this.supervisor.stopAccount(accountId);
-    this.modelCache.delete(accountId);
+    this.modelCatalog.evict(accountId);
     this.accounts.remove(accountId);
     this.profiles.removeProfileDirectory(accountId);
     this.bus.publish({ type: 'account:removed', accountId });
@@ -152,8 +153,7 @@ export class AppCore {
       throw new Error('Re-authentication did not complete.');
     }
     try {
-      const models = await this.adapter.listModels(profileFolder);
-      this.modelCache.set(accountId, models);
+      await this.modelCatalog.refresh(accountId, profileFolder);
     } catch {
       // keep existing cache if refresh fails
     }
@@ -163,13 +163,9 @@ export class AppCore {
   }
 
   async getAccountModels(accountId: string): Promise<ModelDescriptor[]> {
-    const cached = this.modelCache.get(accountId);
-    if (cached) return cached;
     const account = this.accounts.getById(accountId);
     if (!account) throw new Error(`Account not found: ${accountId}`);
-    const models = await this.adapter.listModels(account.profileFolder);
-    this.modelCache.set(accountId, models);
-    return models;
+    return this.modelCatalog.getOrFetch(accountId, account.profileFolder);
   }
 
   createTask(input: CreateTaskInput): Task {
