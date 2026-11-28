@@ -94,7 +94,7 @@
   - _Verify:_ Automated test passes with zero cross-talk or engine interruption.
 - [x] **Step 035** — Measure cold startup latency (`< 5s` usable UI) and UI interaction latency (`< 100ms`) under 2 concurrent streams.
   - _Verify:_ Timing test logs pass thresholds.
-- [ ] **Step 036** — **GATE 2:** Publish `docs/GATE_2_REPORT.md` verifying 2 accounts run in parallel in Electron with streaming logs and live status badges.
+- [x] **Step 036** — **GATE 2:** Publish `docs/GATE_2_REPORT.md` verifying 2 accounts run in parallel in Electron with streaming logs and live status badges.
   - _Verify:_ All Gate 2 criteria verified on `main`.
 
 ---
