@@ -139,6 +139,15 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       };
     }
 
+    case 'messages:replaced': {
+      return {
+        messagesByTask: {
+          ...state.messagesByTask,
+          [event.taskId]: event.messages,
+        },
+      };
+    }
+
     case 'message:delta': {
       const list = state.messagesByTask[event.taskId] ?? [];
       const idx = list.findIndex((m) => m.id === event.messageId);

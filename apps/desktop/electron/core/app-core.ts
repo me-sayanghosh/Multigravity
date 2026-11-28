@@ -482,7 +482,17 @@ export class AppCore {
     }
 
     if (allFiles.length === 0) {
-      return this.changeSets.getLatestByTask(taskId);
+      const existing = this.changeSets.getLatestByTask(taskId);
+      if (existing && existing.files.length > 0) {
+        const cleared = this.changeSets.upsertForTask({
+          taskId,
+          files: [],
+          diff: '',
+        });
+        this.bus.publish({ type: 'changeset:updated', changeSet: cleared });
+        return cleared;
+      }
+      return existing;
     }
 
     const changeSet = this.changeSets.upsertForTask({

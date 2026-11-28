@@ -77,4 +77,50 @@ describe('AppCore isolated sign-in and persistence', () => {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }
   });
+
+  it('clears stale ChangeSet when modified editable worktree changes are reverted back to clean', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-clean-diff-'));
+    const repoDir = path.join(tmp, 'repo');
+    const dataDir = path.join(tmp, 'data');
+    fs.mkdirSync(repoDir, { recursive: true });
+    const { simpleGit } = await import('simple-git');
+    const git = simpleGit(repoDir);
+    await git.init();
+    await git.addConfig('user.name', 'Test User');
+    await git.addConfig('user.email', 'test@example.com');
+    fs.writeFileSync(path.join(repoDir, 'file.ts'), 'export const a = 1;\n');
+    await git.add('file.ts');
+    await git.commit('init');
+
+    const core = new AppCore({ dataDir, adapter: new MockEngineAdapter() });
+    try {
+      const acc = await core.addAccount('Work');
+      const task = await core.createTask({
+        accountId: acc.id,
+        title: 'Clean diff check',
+        model: 'gemini-4-hydrogen',
+        effort: 'medium',
+        folders: [{ folderPath: repoDir, mode: 'editable' }],
+      });
+      const cs1 = await core.writeTaskEditorFile(
+        task.id,
+        repoDir,
+        'file.ts',
+        'export const a = 2;\n'
+      );
+      expect(cs1?.files).toHaveLength(1);
+
+      const cs2 = await core.writeTaskEditorFile(
+        task.id,
+        repoDir,
+        'file.ts',
+        'export const a = 1;\n'
+      );
+      expect(cs2?.files).toEqual([]);
+      expect(cs2?.diff).toBe('');
+    } finally {
+      await core.shutdown();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

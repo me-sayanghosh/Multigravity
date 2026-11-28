@@ -50,11 +50,17 @@ describe('ChatCompactionService (Step 082)', () => {
         keepRecentCount: 6,
       });
 
+      const events: string[] = [];
+      core.bus.subscribe((ev) => {
+        if (ev.type === 'messages:replaced') events.push(`${ev.taskId}:${ev.messages.length}`);
+      });
+
       const result = await compactor.compactIfNeeded(acc.id, task.id);
       expect(result.compacted).toBe(true);
       expect(result.removedCount).toBe(18);
       expect(result.keptCount).toBe(6);
       expect(result.afterTokens).toBeLessThan(result.beforeTokens);
+      expect(events).toEqual([`${task.id}:7`]);
 
       const finalMsgs = core.listMessages(task.id);
       expect(finalMsgs).toHaveLength(7); // 1 compacted summary + 6 preserved recent messages

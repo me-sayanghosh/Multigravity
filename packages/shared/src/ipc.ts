@@ -228,6 +228,7 @@ export type AppEvent =
   | { type: 'account:removed'; accountId: string }
   | { type: 'task:updated'; task: Task }
   | { type: 'message:added'; accountId: string; message: Message }
+  | { type: 'messages:replaced'; accountId: string; taskId: string; messages: Message[] }
   | {
       type: 'message:delta';
       accountId: string;

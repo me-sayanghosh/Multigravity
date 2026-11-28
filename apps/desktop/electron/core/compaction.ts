@@ -110,7 +110,7 @@ export class ChatCompactionService {
     const oldestKeptTs = recent[0]?.timestamp ?? Date.now();
     const summaryTs = Math.max(0, oldestKeptTs - 1);
 
-    const summaryMsg = this.messages.replaceWithCompactedSummary(
+    this.messages.replaceWithCompactedSummary(
       taskId,
       older.map((m) => m.id),
       {
@@ -122,7 +122,7 @@ export class ChatCompactionService {
 
     const remaining = this.messages.listByTask(taskId);
     const afterTokens = estimateHistoryTokens(remaining);
-    this.bus.publish({ type: 'message:added', accountId, message: summaryMsg });
+    this.bus.publish({ type: 'messages:replaced', accountId, taskId, messages: remaining });
 
     return {
       compacted: true,

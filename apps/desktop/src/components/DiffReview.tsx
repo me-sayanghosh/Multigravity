@@ -173,6 +173,7 @@ export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }
   const [monacoReady, setMonacoReady] = useState(false);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -207,9 +208,12 @@ export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }
   const submitDecision = async (decision: 'approved' | 'rejected' | 'changes_requested') => {
     if (!changeSet || busy) return;
     setBusy(true);
+    setReviewError(null);
     try {
       await onReview(changeSet.id, decision, comment.trim() || undefined);
       if (decision === 'changes_requested') setComment('');
+    } catch (err) {
+      setReviewError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
@@ -237,11 +241,24 @@ export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }
             </span>
           )}
         </div>
-        <button type="button" className="mg-btn" onClick={() => void onRefresh()}>
+        <button
+          type="button"
+          className="mg-btn"
+          onClick={() => {
+            setReviewError(null);
+            void onRefresh();
+          }}
+        >
           <RefreshCw size={14} aria-hidden="true" />
           <span>Refresh</span>
         </button>
       </div>
+
+      {reviewError && (
+        <div className="mg-callout mg-callout--danger" role="alert">
+          {reviewError}
+        </div>
+      )}
 
       {!changeSet || files.length === 0 ? (
         <div className="mg-rail-empty">

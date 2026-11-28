@@ -151,6 +151,13 @@ export const useRemoteStore = create<RemoteStoreState>((set) => ({
             },
           };
         }
+        case 'messages:replaced':
+          return {
+            messagesByTask: {
+              ...s.messagesByTask,
+              [event.taskId]: event.messages,
+            },
+          };
         case 'message:delta': {
           const existing = s.messagesByTask[event.taskId] ?? [];
           const idx = existing.findIndex((m) => m.id === event.messageId);
