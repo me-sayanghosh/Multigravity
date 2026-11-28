@@ -333,14 +333,26 @@ export class AppCore {
     });
   }
 
-  async respondToApproval(approvalId: string, approved: boolean): Promise<void> {
+  async respondToApproval(
+    approvalId: string,
+    approved: boolean,
+    editedCommand?: string
+  ): Promise<void> {
     const approval = this.approvals.consume(approvalId);
     if (!approval) return;
+    if (editedCommand && editedCommand !== approval.commandOrPath) {
+      this.logger.info('approval', 'User edited pending approval command', {
+        approvalId,
+        accountId: approval.accountId,
+        taskId: approval.taskId,
+      });
+    }
     this.stateMachine.handleApprovalDecision(
       approval.accountId,
       approval.taskId,
       approvalId,
-      approved
+      approved,
+      editedCommand
     );
     await this.supervisor.respondToPermission(approval.accountId, approvalId, approved);
   }

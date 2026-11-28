@@ -47,7 +47,8 @@ export class AccountStateMachine {
     accountId: string,
     taskId: string,
     approvalId: string,
-    approved: boolean
+    approved: boolean,
+    editedCommand?: string
   ): void {
     this.bus.publish({
       type: 'approval:resolved',
@@ -57,6 +58,14 @@ export class AccountStateMachine {
       approved,
     });
     if (approved) {
+      if (editedCommand) {
+        const note = this.messages.append({
+          taskId,
+          role: 'approval',
+          content: `Approved with edited command: ${editedCommand}`,
+        });
+        this.bus.publish({ type: 'message:added', accountId, message: note });
+      }
       this.transitionAccountAndTask(accountId, taskId, 'running');
     } else {
       const msg = this.messages.append({

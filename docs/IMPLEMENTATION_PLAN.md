@@ -167,7 +167,7 @@
   - _Verify:_ Audit checklist `docs/SECURITY_AUDIT_P0.md` passes.
 - [x] **Step 069** — Run NFR benchmark suite (`< 5s` startup, `< 100ms` UI under 6 agents, persistence across restart, isolated crashes).
   - _Verify:_ Benchmark report passes all targets.
-- [ ] **Step 070** — Fix defects and polish edge cases uncovered in E2E & NFR testing.
+- [x] **Step 070** — Fix defects and polish edge cases uncovered in E2E & NFR testing.
   - _Verify:_ Full suite passes cleanly after fixes.
 - [ ] **Step 071** — Implement startup orphan cleanup for stale `agy` child processes and abandoned temporary worktrees after crashes.
   - _Verify:_ Recovery unit test cleans orphan PIDs/worktrees safely.

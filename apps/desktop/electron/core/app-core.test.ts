@@ -33,4 +33,48 @@ describe('AppCore isolated sign-in and persistence', () => {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }
   });
+
+  it('records edited commands when approving risky actions (Step 070)', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-edit-'));
+    const adapter = new MockEngineAdapter();
+    adapter.requirePermissionOnPrompt = true;
+    const core = new AppCore({ dataDir, adapter });
+
+    try {
+      const account = await core.addAccount('Ops');
+      const task = await core.createTask({
+        accountId: account.id,
+        title: 'Approval edit flow',
+        model: 'gemini-4-hydrogen',
+        effort: 'medium',
+        folders: [],
+      });
+
+      const approvalIdPromise = new Promise<string>((resolve) => {
+        const unsub = core.bus.subscribe((event) => {
+          if (event.type === 'approval:requested') {
+            unsub();
+            resolve(event.approval.id);
+          }
+        });
+      });
+
+      const promptPromise = core.sendPrompt(task.id, 'Run cleanup');
+      const approvalId = await approvalIdPromise;
+      await core.respondToApproval(approvalId, true, 'rm -rf ./dist-only');
+      await promptPromise;
+
+      const msgs = core.listMessages(task.id);
+      expect(
+        msgs.some(
+          (m) =>
+            m.role === 'approval' &&
+            m.content.includes('Approved with edited command: rm -rf ./dist-only')
+        )
+      ).toBe(true);
+    } finally {
+      await core.shutdown();
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
 });

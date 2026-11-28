@@ -39,6 +39,7 @@ export function App() {
   const [foldersByAccount, setFoldersByAccount] = useState<Record<string, DraftFolderAttachment[]>>(
     {}
   );
+  const [foldersByTask, setFoldersByTask] = useState<Record<string, DraftFolderAttachment[]>>({});
   const [compatDismissed, setCompatDismissed] = useState(false);
 
   const accounts = accountOrder
@@ -54,7 +55,12 @@ export function App() {
   const activeApprovals = activeAccount
     ? Object.values(approvalsById).filter((a) => a.accountId === activeAccount.id)
     : [];
-  const activeDraftFolders = activeAccount ? (foldersByAccount[activeAccount.id] ?? []) : [];
+  const activeDraftFolders = activeTaskId
+    ? (foldersByTask[activeTaskId] ??
+      (activeAccount ? (foldersByAccount[activeAccount.id] ?? []) : []))
+    : activeAccount
+      ? (foldersByAccount[activeAccount.id] ?? [])
+      : [];
 
   useEffect(() => {
     const bridge = window.multigravity;
@@ -73,11 +79,24 @@ export function App() {
   useEffect(() => {
     const bridge = window.multigravity;
     if (!bridge || !activeTaskId) return;
-    if (messagesByTask[activeTaskId]) return;
-    void bridge.listMessages(activeTaskId).then((msgs) => {
-      setMessagesForTask(activeTaskId, msgs);
-    });
-  }, [activeTaskId, messagesByTask, setMessagesForTask]);
+    if (!messagesByTask[activeTaskId]) {
+      void bridge.listMessages(activeTaskId).then((msgs) => {
+        setMessagesForTask(activeTaskId, msgs);
+      });
+    }
+    if (!foldersByTask[activeTaskId]) {
+      void bridge.listTaskFolders(activeTaskId).then((roots) => {
+        setFoldersByTask((prev) => ({
+          ...prev,
+          [activeTaskId]: roots.map((r) => ({
+            folderPath: r.folderPath,
+            mode: r.mode,
+            ignorePatterns: r.ignorePatterns,
+          })),
+        }));
+      });
+    }
+  }, [activeTaskId, messagesByTask, foldersByTask, setMessagesForTask]);
 
   const handlePickFolders = async () => {
     const bridge = window.multigravity;

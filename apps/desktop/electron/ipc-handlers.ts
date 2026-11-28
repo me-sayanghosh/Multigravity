@@ -67,8 +67,12 @@ export function registerAppIpcHandlers(
     (_e, folders: Array<{ folderPath: string; ignorePatterns?: string[] }>) =>
       Promise.all(folders.map((f) => scanFolderStats(f.folderPath, f.ignorePatterns)))
   );
-  ipc.handle(IPC_CHANNELS.APPROVAL_RESPOND, (_e, approvalId: string, approved: boolean) =>
-    core.respondToApproval(approvalId, approved).then(() => ({ ok: true as const }))
+  ipc.handle(
+    IPC_CHANNELS.APPROVAL_RESPOND,
+    (_e, approvalId: string, approved: boolean, editedCommand?: string) =>
+      core
+        .respondToApproval(approvalId, approved, editedCommand)
+        .then(() => ({ ok: true as const }))
   );
   ipc.handle(IPC_CHANNELS.DIFF_GET, (_e, taskId: string) => core.refreshTaskDiff(taskId));
   ipc.handle(
