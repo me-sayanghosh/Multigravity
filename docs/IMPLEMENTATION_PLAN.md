@@ -151,7 +151,7 @@
   - _Verify:_ Version mismatch unit/UI test triggers warning without crashing app.
 - [x] **Step 061** — Build 6-account concurrency & fault-isolation test suite (5 running + 1 crashing / hitting quota simultaneously).
   - _Verify:_ Stress test passes with 0 cross-account impact.
-- [ ] **Step 062** — Configure `electron-builder.yml`, app icons, macOS entitlements (`entitlements.mac.plist`), hardened runtime, and `dmg` (arm64/x64) + Windows NSIS targets (FR10).
+- [x] **Step 062** — Configure `electron-builder.yml`, app icons, macOS entitlements (`entitlements.mac.plist`), hardened runtime, and `dmg` (arm64/x64) + Windows NSIS targets (FR10).
   - _Verify:_ `electron-builder --dir` builds unpacked app bundle cleanly.
 - [ ] **Step 063** — Implement `electron-updater` auto-update manager and Settings UI controls (`Check for updates`, download progress, `Restart to update`) (FR10).
   - _Verify:_ Update-manager unit tests cover available, downloading, downloaded, and error states.
