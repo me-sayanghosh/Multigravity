@@ -37,6 +37,7 @@ import { ChatCompactionService } from './compaction.js';
 import { AppEventBus } from './event-bus.js';
 import { buildDiagnosticBundle } from './diagnostics.js';
 import { RedactedLogger } from './logger.js';
+import { NotificationService, type NotificationDriver } from './notification-service.js';
 import { PidRegistry, type KillProcessFn } from './orphan-cleanup.js';
 import { PowerManager, type PowerSaveBlockerDriver } from './power-manager.js';
 import { TokenMeterService } from './token-meter.js';
@@ -49,6 +50,8 @@ export interface AppCoreOptions {
   adapter: IAgentEngineAdapter;
   powerDriver?: PowerSaveBlockerDriver;
   updaterDriver?: AutoUpdaterDriver;
+  notificationDriver?: NotificationDriver;
+  onNotificationFocus?: (accountId: string, taskId: string) => void;
   killFn?: KillProcessFn;
 }
 
@@ -67,6 +70,7 @@ export class AppCore {
   readonly compaction: ChatCompactionService;
   readonly bus: AppEventBus;
   readonly logger: RedactedLogger;
+  readonly notifications: NotificationService;
   readonly powerManager: PowerManager;
   readonly tokenMeter: TokenMeterService;
   readonly updater: AppUpdaterManager;
@@ -105,6 +109,14 @@ export class AppCore {
     this.adapter.setCustomBinaryPath?.(initialSettings.customAgyPath);
     this.tokenMeter = new TokenMeterService(this.usage, this.tasks, this.workspaceRoots, this.bus);
     this.updater = new AppUpdaterManager(this.appVersion, this.bus, options.updaterDriver);
+    this.notifications = new NotificationService({
+      driver: options.notificationDriver,
+      accounts: this.accounts,
+      onFocusTask: (accountId, taskId) => {
+        this.bus.publish({ type: 'ui:focus-task', accountId, taskId });
+        options.onNotificationFocus?.(accountId, taskId);
+      },
+    });
     this.supervisor = new EngineProcessSupervisor(this.adapter, this.pidRegistry);
     this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
     this.approvals = new ApprovalManager();
@@ -125,6 +137,7 @@ export class AppCore {
       if (event.type === 'task:updated') {
         this.reconcilePowerBlocker();
       }
+      this.notifications.handleEvent(event);
     });
 
     // Recover from any unclean shutdown before UI mounts

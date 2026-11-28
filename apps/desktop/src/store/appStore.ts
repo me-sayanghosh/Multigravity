@@ -195,6 +195,18 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       return { updateState: event.update };
     }
 
+    case 'ui:focus-task': {
+      return {
+        activeAccountId: state.accountsById[event.accountId]
+          ? event.accountId
+          : state.activeAccountId,
+        activeTaskByAccount: event.taskId
+          ? { ...state.activeTaskByAccount, [event.accountId]: event.taskId }
+          : state.activeTaskByAccount,
+        activeScreen: 'task',
+      };
+    }
+
     case 'usage:recorded': {
       const rec = event.usage;
       const delta = rec.tokensIn + rec.tokensOut + rec.thinkingTokens;

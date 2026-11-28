@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, powerSaveBlocker } from 'electron';
+import { app, BrowserWindow, ipcMain, Notification, powerSaveBlocker } from 'electron';
 import electronUpdater from 'electron-updater';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +69,21 @@ app.whenReady().then(async () => {
       isStarted: (id) => powerSaveBlocker.isStarted(id),
     },
     updaterDriver: app.isPackaged ? electronUpdater.autoUpdater : undefined,
+    notificationDriver: {
+      isSupported: () => Notification.isSupported(),
+      show: ({ title, body, onClick }) => {
+        const n = new Notification({ title, body });
+        n.on('click', onClick);
+        n.show();
+      },
+    },
+    onNotificationFocus: () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    },
   });
 
   unsubscribeBus = registerAppIpcHandlers(ipcMain, appCore, () => mainWindow);

@@ -169,6 +169,7 @@ export type AppEvent =
   | { type: 'usage:recorded'; usage: UsageRecord }
   | { type: 'settings:updated'; settings: AppSettings }
   | { type: 'engine:health'; engineHealth: EngineHealthStatus }
+  | { type: 'ui:focus-task'; accountId: string; taskId: string }
   | { type: 'updater:status'; update: UpdateStatePayload }
   | {
       type: 'engine:error';
