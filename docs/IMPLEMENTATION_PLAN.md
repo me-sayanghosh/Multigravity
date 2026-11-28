@@ -119,7 +119,7 @@
   - _Verify:_ Component tests verify adding/removing/toggling folder modes.
 - [x] **Step 045** — Implement `GitWorktreeManager` (`simple-git`) creating one isolated git worktree per editable repository root per task (FR9).
   - _Verify:_ Integration test creates 2 worktrees on the same repo on separate branches and cleans up cleanly.
-- [ ] **Step 046** — Handle non-git editable folders and nested/shared repo edges safely with clear user warnings and rollback safety.
+- [x] **Step 046** — Handle non-git editable folders and nested/shared repo edges safely with clear user warnings and rollback safety.
   - _Verify:_ Unit tests cover non-git directory, dirty repo, and detached HEAD edge cases.
 - [ ] **Step 047** — Write parallel-agent worktree isolation integration test proving 2+ concurrent tasks on the same repo never overwrite each other's files (FR9).
   - _Verify:_ Parallel edit test passes with distinct commits/files per worktree.

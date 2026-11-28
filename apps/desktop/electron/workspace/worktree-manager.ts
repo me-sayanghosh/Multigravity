@@ -8,6 +8,7 @@ export interface WorktreeAllocation {
   worktreePath: string;
   branchName: string | null;
   baseCommit: string | null;
+  hasUncommittedChanges?: boolean;
   warning?: string;
 }
 
@@ -24,26 +25,66 @@ export class GitWorktreeManager {
     topLevel: string | null;
     hasCommits: boolean;
     headCommit: string | null;
+    isDirty: boolean;
+    isDetachedHead: boolean;
   }> {
     const resolved = path.resolve(folderPath);
     if (!fs.existsSync(resolved)) {
-      return { isGitRepo: false, topLevel: null, hasCommits: false, headCommit: null };
+      return {
+        isGitRepo: false,
+        topLevel: null,
+        hasCommits: false,
+        headCommit: null,
+        isDirty: false,
+        isDetachedHead: false,
+      };
     }
     const git = simpleGit(resolved);
     try {
       const isRepo = await git.checkIsRepo();
       if (!isRepo) {
-        return { isGitRepo: false, topLevel: null, hasCommits: false, headCommit: null };
+        return {
+          isGitRepo: false,
+          topLevel: null,
+          hasCommits: false,
+          headCommit: null,
+          isDirty: false,
+          isDetachedHead: false,
+        };
       }
       const topLevel = (await git.revparse(['--show-toplevel'])).trim();
+      const status = await git.status();
+      const isDirty = !status.isClean();
       try {
         const headCommit = (await git.revparse(['HEAD'])).trim();
-        return { isGitRepo: true, topLevel, hasCommits: true, headCommit };
+        const ref = (await git.revparse(['--abbrev-ref', 'HEAD'])).trim();
+        return {
+          isGitRepo: true,
+          topLevel,
+          hasCommits: true,
+          headCommit,
+          isDirty,
+          isDetachedHead: ref === 'HEAD',
+        };
       } catch {
-        return { isGitRepo: true, topLevel, hasCommits: false, headCommit: null };
+        return {
+          isGitRepo: true,
+          topLevel,
+          hasCommits: false,
+          headCommit: null,
+          isDirty,
+          isDetachedHead: false,
+        };
       }
     } catch {
-      return { isGitRepo: false, topLevel: null, hasCommits: false, headCommit: null };
+      return {
+        isGitRepo: false,
+        topLevel: null,
+        hasCommits: false,
+        headCommit: null,
+        isDirty: false,
+        isDetachedHead: false,
+      };
     }
   }
 
@@ -85,10 +126,17 @@ export class GitWorktreeManager {
     const git = simpleGit(info.topLevel);
     await git.raw(['worktree', 'add', '-b', branchName, worktreeRoot, info.headCommit]);
 
-    // Preserve sub-folder offset if user attached a subdirectory inside the repo
     const relSubdir = path.relative(info.topLevel, resolvedFolder);
     const effectivePath =
       relSubdir && !relSubdir.startsWith('..') ? path.join(worktreeRoot, relSubdir) : worktreeRoot;
+
+    const warnings: string[] = [];
+    if (info.isDirty) {
+      warnings.push('Source repo has uncommitted changes; worktree started from committed HEAD.');
+    }
+    if (info.isDetachedHead) {
+      warnings.push('Source repo is on a detached HEAD; worktree branched from HEAD commit.');
+    }
 
     return {
       isGitRepo: true,
@@ -96,6 +144,8 @@ export class GitWorktreeManager {
       worktreePath: effectivePath,
       branchName,
       baseCommit: info.headCommit,
+      hasUncommittedChanges: info.isDirty,
+      warning: warnings.length > 0 ? warnings.join(' ') : undefined,
     };
   }
 
@@ -114,5 +164,18 @@ export class GitWorktreeManager {
     if (branchName) {
       await git.raw(['branch', '-D', branchName]).catch(() => undefined);
     }
+  }
+
+  pruneStaleDirectories(activeShortTaskIds: ReadonlySet<string>): string[] {
+    if (!fs.existsSync(this.worktreesRoot)) return [];
+    const removed: string[] = [];
+    for (const entry of fs.readdirSync(this.worktreesRoot, { withFileTypes: true })) {
+      if (entry.isDirectory() && !activeShortTaskIds.has(entry.name)) {
+        const target = path.join(this.worktreesRoot, entry.name);
+        fs.rmSync(target, { recursive: true, force: true });
+        removed.push(entry.name);
+      }
+    }
+    return removed;
   }
 }
