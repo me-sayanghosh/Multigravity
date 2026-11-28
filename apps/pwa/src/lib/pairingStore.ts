@@ -23,6 +23,7 @@ export interface StoredPairingRecord {
   pairToken: string;
   pairedAt: number;
   sessionExpiresAt: number;
+  pairConfirmed?: boolean;
 }
 
 export interface KeyValueStorage {

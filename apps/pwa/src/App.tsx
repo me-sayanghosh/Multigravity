@@ -1,6 +1,20 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Fingerprint, Lock, QrCode, Shield, Smartphone, Unplug, Wifi, WifiOff } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import type { AppEvent, Message } from '@multigravity/shared';
+import {
+  Activity,
+  Fingerprint,
+  LayoutGrid,
+  Lock,
+  QrCode,
+  Shield,
+  Smartphone,
+  Unplug,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import { AuthGateScreen } from './components/AuthGateScreen';
+import { MobileAccountsScreen } from './components/MobileAccountsScreen';
+import { MobileLiveOutputScreen } from './components/MobileLiveOutputScreen';
 import { getPwaTitle } from './index';
 import { PwaAuthManager, type AuthGateStatus } from './lib/authGate';
 import {
@@ -8,6 +22,7 @@ import {
   clearUrlFragment,
   ingestPairingUrl,
   loadPairingSession,
+  savePairingRecord,
   type StoredPairingRecord,
 } from './lib/pairingStore';
 import {
@@ -15,11 +30,14 @@ import {
   PwaRelayClient,
   type RelayClientStatus,
 } from './lib/relayClient';
+import { useRemoteStore, type RemoteSnapshotPayload } from './store/remoteStore';
 
 export function App() {
   const auth = useMemo(() => new PwaAuthManager(), []);
+  const clientRef = useRef<PwaRelayClient | null>(null);
   const [pairingRecord, setPairingRecord] = useState<StoredPairingRecord | null>(null);
   const [gateStatus, setGateStatus] = useState<AuthGateStatus>('unpaired');
+  const [activeTab, setActiveTab] = useState<'accounts' | 'live' | 'device'>('accounts');
   const [relayStatus, setRelayStatus] = useState<RelayClientStatus>({
     socketState: 'disconnected',
     desktopOnline: false,
@@ -30,6 +48,19 @@ export function App() {
   const [urlInput, setUrlInput] = useState('');
   const [deviceLabel, setDeviceLabel] = useState('My Phone');
   const [error, setError] = useState<string | null>(null);
+
+  const accounts = useRemoteStore((s) => s.accounts);
+  const tasksByAccount = useRemoteStore((s) => s.tasksByAccount);
+  const messagesByTask = useRemoteStore((s) => s.messagesByTask);
+  const approvalsById = useRemoteStore((s) => s.approvalsById);
+  const selectedAccountId = useRemoteStore((s) => s.selectedAccountId);
+  const selectedTaskByAccount = useRemoteStore((s) => s.selectedTaskByAccount);
+  const setSelectedAccountId = useRemoteStore((s) => s.setSelectedAccountId);
+  const setSelectedTask = useRemoteStore((s) => s.setSelectedTask);
+  const setMessagesForTask = useRemoteStore((s) => s.setMessagesForTask);
+  const applySnapshot = useRemoteStore((s) => s.applySnapshot);
+  const applyAppEvent = useRemoteStore((s) => s.applyAppEvent);
+  const resetStore = useRemoteStore((s) => s.reset);
 
   useEffect(() => {
     let active = true;
@@ -70,6 +101,7 @@ export function App() {
     let disposed = false;
     let client: PwaRelayClient | null = null;
     let unsubStatus: (() => void) | null = null;
+    let unsubEvents: (() => void) | null = null;
 
     void loadPairingSession().then((loaded) => {
       if (disposed || !loaded) return;
@@ -77,18 +109,63 @@ export function App() {
         record: loaded.record,
         keys: loaded.keys,
       });
+      clientRef.current = client;
+
+      let sentPairOrSync = false;
       unsubStatus = client.onStatusChange((next) => {
-        if (!disposed) setRelayStatus(next);
+        if (disposed) return;
+        setRelayStatus(next);
+        if (next.socketState === 'connected' && next.desktopOnline && !sentPairOrSync && client) {
+          sentPairOrSync = true;
+          if (!loaded.record.pairConfirmed) {
+            void client.sendPairRequest().catch(() => {});
+          } else {
+            void client
+              .callRpc<RemoteSnapshotPayload>('get_snapshot')
+              .then((snap) => {
+                if (!disposed) applySnapshot(snap);
+              })
+              .catch(() => {});
+          }
+        }
+        if (!next.desktopOnline) {
+          sentPairOrSync = false;
+        }
       });
+
+      unsubEvents = client.onEvent((ev) => {
+        if (disposed) return;
+        if (ev.kind === 'pair_confirmed') {
+          const updated: StoredPairingRecord = {
+            ...loaded.record,
+            pairConfirmed: true,
+            sessionExpiresAt: ev.sessionExpiresAt ?? loaded.record.sessionExpiresAt,
+          };
+          void savePairingRecord(updated);
+          setPairingRecord(updated);
+          if (ev.snapshot) {
+            applySnapshot(ev.snapshot as RemoteSnapshotPayload);
+          }
+          return;
+        }
+        if (ev.kind === 'event' && ev.data) {
+          applyAppEvent(ev.data as AppEvent);
+        }
+      });
+
       client.connect();
     });
 
     return () => {
       disposed = true;
       unsubStatus?.();
+      unsubEvents?.();
       client?.disconnect();
+      if (clientRef.current === client) {
+        clientRef.current = null;
+      }
     };
-  }, [gateStatus, pairingRecord]);
+  }, [gateStatus, pairingRecord, applySnapshot, applyAppEvent]);
 
   const handleManualPair = async (e: FormEvent) => {
     e.preventDefault();
@@ -108,11 +185,40 @@ export function App() {
   };
 
   const resetAll = async () => {
+    clientRef.current?.disconnect();
     await clearPairingSession();
     await auth.clearAuth();
+    resetStore();
     setPairingRecord(null);
     setGateStatus('unpaired');
   };
+
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId) ?? accounts[0] ?? null;
+  const activeAccountTasks = selectedAccount ? (tasksByAccount[selectedAccount.id] ?? []) : [];
+  const activeTaskId = selectedAccount
+    ? (selectedTaskByAccount[selectedAccount.id] ?? activeAccountTasks[0]?.id ?? null)
+    : null;
+  const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
+
+  const refreshTaskMessages = (taskId: string) => {
+    const client = clientRef.current;
+    if (!client) return;
+    void client
+      .callRpc<{ messages: Message[] }>('list_messages', { taskId })
+      .then((res) => setMessagesForTask(taskId, res.messages ?? []))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    if (
+      gateStatus === 'unlocked' &&
+      activeTab === 'live' &&
+      activeTaskId &&
+      !messagesByTask[activeTaskId]
+    ) {
+      refreshTaskMessages(activeTaskId);
+    }
+  });
 
   return (
     <div className="mg-pwa-shell" onPointerDown={() => auth.recordActivity()}>
@@ -219,6 +325,29 @@ export function App() {
             }}
             onRePair={resetAll}
           />
+        ) : activeTab === 'accounts' ? (
+          <MobileAccountsScreen
+            accounts={accounts}
+            tasksByAccount={tasksByAccount}
+            approvalsById={approvalsById}
+            selectedAccountId={selectedAccount?.id ?? null}
+            onSelectAccount={(accountId) => {
+              setSelectedAccountId(accountId);
+              setActiveTab('live');
+            }}
+          />
+        ) : activeTab === 'live' ? (
+          <MobileLiveOutputScreen
+            account={selectedAccount}
+            tasks={activeAccountTasks}
+            activeTaskId={activeTaskId}
+            messages={activeMessages}
+            onSelectTask={(taskId) => {
+              if (selectedAccount) setSelectedTask(selectedAccount.id, taskId);
+              refreshTaskMessages(taskId);
+            }}
+            onRefreshMessages={refreshTaskMessages}
+          />
         ) : (
           <section className="mg-pwa-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -270,6 +399,35 @@ export function App() {
           </section>
         )}
       </main>
+
+      {gateStatus === 'unlocked' && pairingRecord && (
+        <nav className="mg-pwa-nav" aria-label="Remote navigation">
+          <button
+            type="button"
+            className={`mg-pwa-nav-btn ${activeTab === 'accounts' ? 'mg-pwa-nav-btn--active' : ''}`}
+            onClick={() => setActiveTab('accounts')}
+          >
+            <LayoutGrid size={16} aria-hidden="true" />
+            <span>Accounts</span>
+          </button>
+          <button
+            type="button"
+            className={`mg-pwa-nav-btn ${activeTab === 'live' ? 'mg-pwa-nav-btn--active' : ''}`}
+            onClick={() => setActiveTab('live')}
+          >
+            <Activity size={16} aria-hidden="true" />
+            <span>Live</span>
+          </button>
+          <button
+            type="button"
+            className={`mg-pwa-nav-btn ${activeTab === 'device' ? 'mg-pwa-nav-btn--active' : ''}`}
+            onClick={() => setActiveTab('device')}
+          >
+            <Smartphone size={16} aria-hidden="true" />
+            <span>Device</span>
+          </button>
+        </nav>
+      )}
     </div>
   );
 }

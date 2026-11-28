@@ -232,7 +232,7 @@
   - _Verify:_ Auth gate tests verify locked state blocks data access until unlocked or re-paired.
 - [x] **Step 099** — Implement `apps/pwa` WebSocket relay client with auto-reconnect and "Desktop offline (last seen ...)" status banner (FR16).
   - _Verify:_ Offline/online state tests pass.
-- [ ] **Step 100** — Build `apps/pwa` Accounts List & Live Output screen showing all accounts, status badges, and `< 2s` live streaming logs (FR16).
+- [x] **Step 100** — Build `apps/pwa` Accounts List & Live Output screen showing all accounts, status badges, and `< 2s` live streaming logs (FR16).
   - _Verify:_ Mobile viewport UI tests pass.
 - [ ] **Step 101** — Build `apps/pwa` Remote Prompt Composer (send prompts, pick model & effort, start/stop tasks) (FR17).
   - _Verify:_ Round-trip test verifies prompt reaches desktop engine `< 5s`.
