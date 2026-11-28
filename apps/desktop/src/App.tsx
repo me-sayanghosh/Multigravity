@@ -604,24 +604,28 @@ export function App() {
               setActiveEditorFileId(file.id);
               return;
             }
-            const content =
-              (await window.multigravity?.readTaskEditorFile(
-                activeTask.id,
-                file.rootFolderPath,
-                file.relativePath
-              )) ?? '';
-            setEditorTabs((prev) => [
-              ...prev,
-              {
-                fileId: file.id,
-                rootFolderPath: file.rootFolderPath,
-                relativePath: file.relativePath,
-                content,
-                savedContent: content,
-                readOnly: file.readOnly,
-              },
-            ]);
-            setActiveEditorFileId(file.id);
+            try {
+              const content =
+                (await window.multigravity?.readTaskEditorFile(
+                  activeTask.id,
+                  file.rootFolderPath,
+                  file.relativePath
+                )) ?? '';
+              setEditorTabs((prev) => [
+                ...prev,
+                {
+                  fileId: file.id,
+                  rootFolderPath: file.rootFolderPath,
+                  relativePath: file.relativePath,
+                  content,
+                  savedContent: content,
+                  readOnly: file.readOnly,
+                },
+              ]);
+              setActiveEditorFileId(file.id);
+            } catch (err) {
+              reportError(err);
+            }
           }}
           onSelectTab={(fileId) => setActiveEditorFileId(fileId)}
           onCloseTab={(fileId) => {
@@ -651,6 +655,8 @@ export function App() {
               if (updatedCs) {
                 setChangeSetForTask(activeTask.id, updatedCs);
               }
+            } catch (err) {
+              reportError(err);
             } finally {
               setEditorSaving(false);
             }
@@ -697,27 +703,44 @@ export function App() {
           draftFolders={activeDraftFolders}
           onEnqueueTask={async (prompt, model, effort) => {
             if (!window.multigravity) return;
-            await window.multigravity.enqueueTask({
-              accountId: activeAccount.id,
-              title: prompt.slice(0, 48),
-              prompt,
-              model,
-              effort,
-              folders: activeDraftFolders.map((f) => ({
-                folderPath: f.folderPath,
-                mode: f.mode,
-                ignorePatterns: f.ignorePatterns,
-              })),
-            });
+            setUiError(null);
+            try {
+              await window.multigravity.enqueueTask({
+                accountId: activeAccount.id,
+                title: prompt.slice(0, 48),
+                prompt,
+                model,
+                effort,
+                folders: activeDraftFolders.map((f) => ({
+                  folderPath: f.folderPath,
+                  mode: f.mode,
+                  ignorePatterns: f.ignorePatterns,
+                })),
+              });
+            } catch (err) {
+              reportError(err);
+            }
           }}
           onReorderQueue={async (orderedIds) => {
-            await window.multigravity?.reorderQueuedTasks(activeAccount.id, orderedIds);
+            try {
+              await window.multigravity?.reorderQueuedTasks(activeAccount.id, orderedIds);
+            } catch (err) {
+              reportError(err);
+            }
           }}
           onRemoveQueued={async (itemId) => {
-            await window.multigravity?.removeQueuedTask(activeAccount.id, itemId);
+            try {
+              await window.multigravity?.removeQueuedTask(activeAccount.id, itemId);
+            } catch (err) {
+              reportError(err);
+            }
           }}
           onRespondToApproval={async (approvalId, approved, editedCommand) => {
-            await window.multigravity?.respondToApproval(approvalId, approved, editedCommand);
+            try {
+              await window.multigravity?.respondToApproval(approvalId, approved, editedCommand);
+            } catch (err) {
+              reportError(err);
+            }
           }}
           onPickFolders={handlePickFolders}
           onToggleFolderMode={handleToggleFolderMode}
@@ -727,11 +750,15 @@ export function App() {
           onNewTask={() => selectNewTask(activeAccount.id)}
           onOpenDiff={(taskId) => void handleOpenDiff(taskId)}
           onOpenEditor={async (taskId) => {
-            setEditorTabs([]);
-            setActiveEditorFileId(null);
-            const files = (await window.multigravity?.listTaskEditorFiles(taskId)) ?? [];
-            setEditorFiles(files);
-            setActiveScreen('editor');
+            try {
+              setEditorTabs([]);
+              setActiveEditorFileId(null);
+              const files = (await window.multigravity?.listTaskEditorFiles(taskId)) ?? [];
+              setEditorFiles(files);
+              setActiveScreen('editor');
+            } catch (err) {
+              reportError(err);
+            }
           }}
           onExportTask={async (taskId, format) => {
             const res = await window.multigravity?.exportTaskHistory(taskId, {

@@ -109,4 +109,74 @@ describe('PWA Mobile Accounts & Live Output Screens (Step 100)', () => {
     expect(html).toContain('Refactor router');
     expect(html).toContain('Chunk 1 Chunk 2');
   });
+
+  it('replaces messages on messages:replaced and purges per-account state on account:removed', () => {
+    const store = useRemoteStore.getState();
+    store.applySnapshot({
+      accounts: [
+        { id: 'a1', label: 'Work', status: 'idle', updatedAt: 1 },
+        { id: 'a2', label: 'Personal', status: 'idle', updatedAt: 1 },
+      ],
+      tasks: [
+        {
+          id: 't1',
+          accountId: 'a1',
+          title: 'Task 1',
+          state: 'done',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          conversationId: null,
+          createdAt: 1,
+          finishedAt: 2,
+        },
+      ],
+      pendingApprovals: [
+        {
+          id: 'ap-a1',
+          accountId: 'a1',
+          taskId: 't1',
+          title: 'Approve A1',
+          kind: 'execute',
+          riskLevel: 'medium',
+          commandOrPath: 'ls',
+          createdAt: 2,
+        },
+        {
+          id: 'ap-a2',
+          accountId: 'a2',
+          taskId: 't2',
+          title: 'Approve A2',
+          kind: 'execute',
+          riskLevel: 'medium',
+          commandOrPath: 'pwd',
+          createdAt: 2,
+        },
+      ],
+    });
+    store.setSelectedTask('a1', 't1');
+    store.setModelsForAccount('a1', []);
+    store.applyAppEvent({
+      type: 'message:added',
+      message: { id: 'old-1', taskId: 't1', role: 'user', content: 'Old', timestamp: 1 },
+    });
+    store.applyAppEvent({
+      type: 'messages:replaced',
+      taskId: 't1',
+      messages: [
+        { id: 'compact-1', taskId: 't1', role: 'system', content: 'Compacted summary', timestamp: 2 },
+      ],
+    });
+
+    expect(useRemoteStore.getState().messagesByTask.t1).toHaveLength(1);
+    expect(useRemoteStore.getState().messagesByTask.t1?.[0]?.content).toBe('Compacted summary');
+
+    store.applyAppEvent({ type: 'account:removed', accountId: 'a1' });
+    const after = useRemoteStore.getState();
+    expect(after.accounts.map((a) => a.id)).toEqual(['a2']);
+    expect('a1' in after.tasksByAccount).toBe(false);
+    expect('a1' in after.selectedTaskByAccount).toBe(false);
+    expect('a1' in after.modelsByAccount).toBe(false);
+    expect(after.approvalsById['ap-a1']).toBeUndefined();
+    expect(after.approvalsById['ap-a2']).toBeDefined();
+  });
 });

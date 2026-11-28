@@ -15,6 +15,7 @@ import {
   createMemoryStorage,
   ingestPairingUrl,
   loadPairingSession,
+  loadStoredPairingRecord,
 } from './pairingStore';
 
 describe('PWA pairing ingestion & WebCrypto key persistence (Step 097)', () => {
@@ -100,9 +101,12 @@ describe('loadPairingSession — expiry guard', () => {
     // Ingest with a very short TTL (already in the past)
     await ingestPairingUrl({ url, storage, sessionTtlMs: -1_000, now });
 
-    // loadPairingSession called at a point after expiry should return null
+    // loadPairingSession called at a point after expiry should return null (no keys derived)
     const result = await loadPairingSession(storage, now + 1);
     expect(result).toBeNull();
+    // loadStoredPairingRecord still returns metadata so UI can show the 'expired' screen
+    const stored = await loadStoredPairingRecord(storage);
+    expect(stored?.roomId).toBe('room-expiry-1');
   });
 
   it('returns session for a still-valid record', async () => {

@@ -253,6 +253,60 @@ describe('RemoteBridge Security Policy (Step 094)', () => {
     expect(assessRemotePromptRisk('Refactor Button.tsx').risky).toBe(false);
     expect(assessRemotePromptRisk('sudo reboot').risky).toBe(true);
 
+    // Verify forged/unauthenticated high-seq frame does NOT poison ReplayWindow
+    await bridge.handleIncomingRelayFrame({
+      type: 'relay_frame',
+      roomId: parsed.roomId,
+      fromDeviceId: mobileId,
+      toDeviceId: parsed.desktopId,
+      direction: 'm2d',
+      seq: 999_999,
+      nonce: 'AAAAAAAAAAAAAAAA',
+      ciphertext: 'AAAA',
+      tag: 'AAAAAAAAAAAAAAAAAAAAAA',
+    });
+
+    // Wrong direction frame is also ignored before touching replay window
+    await bridge.handleIncomingRelayFrame({
+      type: 'relay_frame',
+      roomId: parsed.roomId,
+      fromDeviceId: mobileId,
+      toDeviceId: parsed.desktopId,
+      direction: 'd2m',
+      seq: 999_998,
+      nonce: 'AAAAAAAAAAAAAAAA',
+      ciphertext: 'AAAA',
+      tag: 'AAAAAAAAAAAAAAAAAAAAAA',
+    });
+
+    // Subsequent valid RPC with normal sequence still succeeds
+    const afterTamper = await sendRpc('ping', {});
+    expect(afterTamper.ok).toBe(true);
+
+    // Ensure pending approval snapshots preserve commandOrPath while redacting secrets
+    core.approvals.register(
+      {
+        id: 'ap-secret-1',
+        title: 'Run curl with AIzaSyDummySecretKey1234567890123',
+        kind: 'execute',
+        riskLevel: 'high',
+        commandOrPath: 'TOKEN=sk-secretvalue1234567890 ./deploy.sh',
+      },
+      account.id,
+      'task-dummy',
+      []
+    );
+    const snapRes = await sendRpc('get_snapshot', {});
+    expect(snapRes.ok).toBe(true);
+    const snap = snapRes.data as {
+      pendingApprovals: Array<{ id: string; title: string; commandOrPath: string }>;
+    };
+    const apSnap = snap.pendingApprovals.find((a) => a.id === 'ap-secret-1');
+    expect(apSnap).toBeDefined();
+    expect(apSnap?.title).not.toContain('AIzaSyDummySecretKey1234567890123');
+    expect(apSnap?.commandOrPath).toBeTruthy();
+    expect(apSnap?.commandOrPath).not.toContain('sk-secretvalue1234567890');
+
     // Ensure no extra accounts or tasks leaked through
     expect(core.accounts.list()).toHaveLength(1);
     expect(core.tasks.listAll()).toHaveLength(0);

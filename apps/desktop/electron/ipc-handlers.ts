@@ -14,26 +14,48 @@ import { buildTaskExportBundle } from './core/task-exporter.js';
 import { scanFolderStats } from './workspace/folder-scanner.js';
 import { WorktreeApplyConflictError } from './workspace/worktree-apply.js';
 
+const VALID_REVIEW_DECISIONS = new Set(['approved', 'rejected', 'changes_requested']);
+
+function assertNonEmptyString(value: unknown, label: string): string {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`Invalid IPC argument: ${label} must be a non-empty string.`);
+  }
+  return value;
+}
+
+function assertPositiveNumber(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new Error(`Invalid IPC argument: ${label} must be a positive number.`);
+  }
+  return value;
+}
+
 /**
- * Wraps an async IPC handler so unhandled rejections are surfaced as structured
- * `{ error: string }` objects instead of disappearing silently into Electron's
- * unhandled-rejection machinery.  WorktreeApplyConflictError gets a human-friendly
- * prefix so the UI banner can distinguish it from generic errors.
+ * Runs an IPC handler with structured logging while preserving Electron's
+ * rejection contract so renderer `try { await bridge.* } catch` callers
+ * receive real rejected `Error`s (instead of resolved `{ error }` objects).
  */
-function safeHandle<T>(fn: () => T | Promise<T>): Promise<T | { error: string; code?: string }> {
-  return Promise.resolve()
-    .then(() => fn())
-    .catch((err: unknown) => {
-      if (err instanceof WorktreeApplyConflictError) {
-        return {
-          error: `Merge conflict: ${err.message}`,
-          code: 'WORKTREE_CONFLICT',
-        };
-      }
-      return {
-        error: err instanceof Error ? err.message : String(err),
-      };
-    });
+async function withIpcErrorLogging<T>(
+  core: AppCore,
+  channel: string,
+  fn: () => T | Promise<T>
+): Promise<T> {
+  try {
+    return await fn();
+  } catch (err: unknown) {
+    const message =
+      err instanceof WorktreeApplyConflictError
+        ? `Merge conflict: ${err.message}`
+        : err instanceof Error
+          ? err.message
+          : String(err);
+    core.logger.error('ipc', `IPC handler failed: ${channel}`, { error: message });
+    throw err instanceof WorktreeApplyConflictError
+      ? new Error(message)
+      : err instanceof Error
+        ? err
+        : new Error(message);
+  }
 }
 
 export function registerAppIpcHandlers(
@@ -100,13 +122,25 @@ export function registerAppIpcHandlers(
     }
   );
   ipc.handle(IPC_CHANNELS.REMOTE_RENAME_DEVICE, (_e, deviceId: string, label: string) =>
-    core.pairedDevices.rename(deviceId, label)
+    withIpcErrorLogging(core, IPC_CHANNELS.REMOTE_RENAME_DEVICE, () =>
+      core.pairedDevices.rename(
+        assertNonEmptyString(deviceId, 'deviceId'),
+        assertNonEmptyString(label, 'label')
+      )
+    )
   );
   ipc.handle(IPC_CHANNELS.REMOTE_REVOKE_DEVICE, (_e, deviceId: string) =>
-    core.remoteBridge.revokeDevice(deviceId)
+    withIpcErrorLogging(core, IPC_CHANNELS.REMOTE_REVOKE_DEVICE, () =>
+      core.remoteBridge.revokeDevice(assertNonEmptyString(deviceId, 'deviceId'))
+    )
   );
   ipc.handle(IPC_CHANNELS.REMOTE_UPDATE_TTL, (_e, deviceId: string, sessionTtlMs: number) =>
-    core.pairedDevices.updateSessionTtl(deviceId, sessionTtlMs)
+    withIpcErrorLogging(core, IPC_CHANNELS.REMOTE_UPDATE_TTL, () =>
+      core.pairedDevices.updateSessionTtl(
+        assertNonEmptyString(deviceId, 'deviceId'),
+        assertPositiveNumber(sessionTtlMs, 'sessionTtlMs')
+      )
+    )
   );
   ipc.handle(IPC_CHANNELS.REMOTE_STATUS, () => ({
     connected: core.remoteBridge.isConnected(),
@@ -151,16 +185,27 @@ export function registerAppIpcHandlers(
   });
   ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
   ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) =>
-    safeHandle(() => core.addAccount(label))
+    withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_ADD, () =>
+      core.addAccount(assertNonEmptyString(label, 'label'))
+    )
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_RENAME, (_e, accountId: string, label: string) =>
-    safeHandle(() => core.renameAccount(accountId, label))
+    withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_RENAME, () =>
+      core.renameAccount(
+        assertNonEmptyString(accountId, 'accountId'),
+        assertNonEmptyString(label, 'label')
+      )
+    )
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_REMOVE, (_e, accountId: string) =>
-    safeHandle(() => core.removeAccount(accountId))
+    withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_REMOVE, () =>
+      core.removeAccount(assertNonEmptyString(accountId, 'accountId'))
+    )
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_REAUTH, (_e, accountId: string) =>
-    safeHandle(() => core.reauthAccount(accountId))
+    withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_REAUTH, () =>
+      core.reauthAccount(assertNonEmptyString(accountId, 'accountId'))
+    )
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_MODELS, (_e, accountId: string) =>
     core.getAccountModels(accountId)
@@ -169,13 +214,22 @@ export function registerAppIpcHandlers(
     accountId ? core.tasks.listByAccount(accountId) : core.tasks.listAll()
   );
   ipc.handle(IPC_CHANNELS.TASKS_CREATE, (_e, input: CreateTaskInput) =>
-    safeHandle(() => core.createTask(input))
+    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_CREATE, () => core.createTask(input))
   );
   ipc.handle(IPC_CHANNELS.TASKS_SEND_PROMPT, (_e, taskId: string, prompt: string) =>
-    safeHandle(() => core.sendPrompt(taskId, prompt).then(() => ({ ok: true as const })))
+    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_SEND_PROMPT, async () => {
+      await core.sendPrompt(
+        assertNonEmptyString(taskId, 'taskId'),
+        assertNonEmptyString(prompt, 'prompt')
+      );
+      return { ok: true as const };
+    })
   );
   ipc.handle(IPC_CHANNELS.TASKS_STOP, (_e, taskId: string) =>
-    safeHandle(() => core.stopTask(taskId).then(() => ({ ok: true as const })))
+    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_STOP, async () => {
+      await core.stopTask(assertNonEmptyString(taskId, 'taskId'));
+      return { ok: true as const };
+    })
   );
   ipc.handle(IPC_CHANNELS.TASKS_EXPORT, async (_e, taskId: string, options: TaskExportOptions) => {
     const built = buildTaskExportBundle(core, taskId, options);
@@ -193,7 +247,7 @@ export function registerAppIpcHandlers(
     core.taskQueue.listByAccount(accountId)
   );
   ipc.handle(IPC_CHANNELS.QUEUE_ENQUEUE, (_e, input: EnqueueTaskInput) =>
-    safeHandle(() => core.taskQueue.enqueue(input))
+    withIpcErrorLogging(core, IPC_CHANNELS.QUEUE_ENQUEUE, () => core.taskQueue.enqueue(input))
   );
   ipc.handle(IPC_CHANNELS.QUEUE_REORDER, (_e, accountId: string, orderedIds: string[]) =>
     core.taskQueue.reorder(accountId, orderedIds)
@@ -218,14 +272,19 @@ export function registerAppIpcHandlers(
   ipc.handle(
     IPC_CHANNELS.APPROVAL_RESPOND,
     (_e, approvalId: string, approved: boolean, editedCommand?: string) =>
-      safeHandle(() =>
-        core
-          .respondToApproval(approvalId, approved, editedCommand)
-          .then(() => ({ ok: true as const }))
-      )
+      withIpcErrorLogging(core, IPC_CHANNELS.APPROVAL_RESPOND, async () => {
+        await core.respondToApproval(
+          assertNonEmptyString(approvalId, 'approvalId'),
+          Boolean(approved),
+          editedCommand
+        );
+        return { ok: true as const };
+      })
   );
   ipc.handle(IPC_CHANNELS.DIFF_GET, (_e, taskId: string) =>
-    safeHandle(() => core.refreshTaskDiff(taskId))
+    withIpcErrorLogging(core, IPC_CHANNELS.DIFF_GET, () =>
+      core.refreshTaskDiff(assertNonEmptyString(taskId, 'taskId'))
+    )
   );
   ipc.handle(IPC_CHANNELS.USAGE_GET_TASK, (_e, taskId: string) =>
     core.tokenMeter.getTaskSnapshot(taskId)
@@ -240,21 +299,45 @@ export function registerAppIpcHandlers(
       changeSetId: string,
       decision: 'approved' | 'rejected' | 'changes_requested',
       comment?: string
-    ) => safeHandle(() => core.reviewTaskDiff(changeSetId, decision, comment))
+    ) =>
+      withIpcErrorLogging(core, IPC_CHANNELS.DIFF_REVIEW, () => {
+        if (!VALID_REVIEW_DECISIONS.has(decision)) {
+          throw new Error(`Invalid diff review decision: ${String(decision)}`);
+        }
+        return core.reviewTaskDiff(
+          assertNonEmptyString(changeSetId, 'changeSetId'),
+          decision,
+          comment
+        );
+      })
   );
   ipc.handle(IPC_CHANNELS.EDITOR_LIST_FILES, (_e, taskId: string) =>
-    safeHandle(() => core.listTaskEditorFiles(taskId))
+    withIpcErrorLogging(core, IPC_CHANNELS.EDITOR_LIST_FILES, () =>
+      core.listTaskEditorFiles(assertNonEmptyString(taskId, 'taskId'))
+    )
   );
   ipc.handle(
     IPC_CHANNELS.EDITOR_READ_FILE,
     (_e, taskId: string, rootFolderPath: string, relativePath: string) =>
-      safeHandle(() => core.readTaskEditorFile(taskId, rootFolderPath, relativePath))
+      withIpcErrorLogging(core, IPC_CHANNELS.EDITOR_READ_FILE, () =>
+        core.readTaskEditorFile(
+          assertNonEmptyString(taskId, 'taskId'),
+          assertNonEmptyString(rootFolderPath, 'rootFolderPath'),
+          assertNonEmptyString(relativePath, 'relativePath')
+        )
+      )
   );
   ipc.handle(
     IPC_CHANNELS.EDITOR_WRITE_FILE,
     (_e, taskId: string, rootFolderPath: string, relativePath: string, content: string) =>
-      // WorktreeApplyConflictError is caught by safeHandle and surfaced as { error, code }
-      safeHandle(() => core.writeTaskEditorFile(taskId, rootFolderPath, relativePath, content))
+      withIpcErrorLogging(core, IPC_CHANNELS.EDITOR_WRITE_FILE, () =>
+        core.writeTaskEditorFile(
+          assertNonEmptyString(taskId, 'taskId'),
+          assertNonEmptyString(rootFolderPath, 'rootFolderPath'),
+          assertNonEmptyString(relativePath, 'relativePath'),
+          typeof content === 'string' ? content : ''
+        )
+      )
   );
   ipc.handle(IPC_CHANNELS.PRESETS_LIST, () => core.presets.list());
   ipc.handle(
@@ -279,7 +362,9 @@ export function registerAppIpcHandlers(
     ) => core.presets.save(input)
   );
   ipc.handle(IPC_CHANNELS.PRESETS_LAUNCH, (_e, presetId: string) =>
-    safeHandle(() => core.launchWorkspacePreset(presetId))
+    withIpcErrorLogging(core, IPC_CHANNELS.PRESETS_LAUNCH, () =>
+      core.launchWorkspacePreset(assertNonEmptyString(presetId, 'presetId'))
+    )
   );
   ipc.handle(IPC_CHANNELS.PRESETS_DELETE, (_e, presetId: string) => {
     core.presets.delete(presetId);

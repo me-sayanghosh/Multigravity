@@ -169,5 +169,42 @@ describe('PwaRelayClient auto-reconnect & desktop offline/online state (Step 099
     relay.sendToMobile(session.record.mobileId, pushEnv);
     await waitFor(() => events.includes('task:updated'));
     expect(events).toContain('task:updated');
+
+    // Forged unauthenticated frame with huge seq and wrong-direction frame must not poison ReplayWindow
+    relay.sendToMobile(session.record.mobileId, {
+      type: 'relay_frame',
+      roomId: session.record.roomId,
+      fromDeviceId: 'desk-1',
+      toDeviceId: session.record.mobileId,
+      direction: 'd2m',
+      seq: 999_999,
+      nonce: 'AAAAAAAAAAAAAAAA',
+      ciphertext: 'AAAA',
+      tag: 'AAAAAAAAAAAAAAAAAAAAAA',
+    });
+    relay.sendToMobile(session.record.mobileId, {
+      type: 'relay_frame',
+      roomId: session.record.roomId,
+      fromDeviceId: 'desk-1',
+      toDeviceId: session.record.mobileId,
+      direction: 'm2d',
+      seq: 999_998,
+      nonce: 'AAAAAAAAAAAAAAAA',
+      ciphertext: 'AAAA',
+      tag: 'AAAAAAAAAAAAAAAAAAAAAA',
+    });
+
+    const nextPushEnv = await encryptJson({
+      key: deskKeys.d2mKey,
+      roomId: session.record.roomId,
+      fromDeviceId: 'desk-1',
+      toDeviceId: session.record.mobileId,
+      direction: 'd2m',
+      seq: 2,
+      payload: { kind: 'event', event: 'task:done-after-tamper', data: { id: 't2' }, emittedAt: Date.now() },
+    });
+    relay.sendToMobile(session.record.mobileId, nextPushEnv);
+    await waitFor(() => events.includes('task:done-after-tamper'));
+    expect(events).toContain('task:done-after-tamper');
   });
 });
