@@ -330,8 +330,12 @@ export function App() {
   const handleOpenDiff = async (taskId: string) => {
     setActiveScreen('diff');
     if (window.multigravity) {
-      const cs = await window.multigravity.getTaskDiff(taskId);
-      setChangeSetForTask(taskId, cs);
+      try {
+        const cs = await window.multigravity.getTaskDiff(taskId);
+        setChangeSetForTask(taskId, cs);
+      } catch (err) {
+        reportError(err);
+      }
     }
   };
 
@@ -524,44 +528,56 @@ export function App() {
           onSavePreset={async (name) => {
             const bridge = window.multigravity;
             if (!bridge) return;
-            const slots: WorkspacePresetSlot[] = accounts.map((acc) => {
-              const accTasks = tasksByAccount[acc.id] ?? [];
-              const taskId = activeTaskByAccount[acc.id] ?? accTasks[0]?.id ?? null;
-              const task = accTasks.find((t) => t.id === taskId) ?? accTasks[0];
-              const folders = taskId
-                ? (foldersByTask[taskId] ?? foldersByAccount[acc.id] ?? [])
-                : (foldersByAccount[acc.id] ?? []);
-              return {
-                accountId: acc.id,
-                title: `${name} (${acc.label})`,
-                model: task?.model ?? 'gemini-4-hydrogen',
-                effort: task?.effort ?? 'medium',
-                folders: folders.map((f) => ({
-                  folderPath: f.folderPath,
-                  mode: f.mode,
-                  ignorePatterns: f.ignorePatterns,
-                })),
-              };
-            });
-            await bridge.saveWorkspacePreset({ name, slots });
-            setPresets(await bridge.listWorkspacePresets());
+            try {
+              const slots: WorkspacePresetSlot[] = accounts.map((acc) => {
+                const accTasks = tasksByAccount[acc.id] ?? [];
+                const taskId = activeTaskByAccount[acc.id] ?? accTasks[0]?.id ?? null;
+                const task = accTasks.find((t) => t.id === taskId) ?? accTasks[0];
+                const folders = taskId
+                  ? (foldersByTask[taskId] ?? foldersByAccount[acc.id] ?? [])
+                  : (foldersByAccount[acc.id] ?? []);
+                return {
+                  accountId: acc.id,
+                  title: `${name} (${acc.label})`,
+                  model: task?.model ?? 'gemini-4-hydrogen',
+                  effort: task?.effort ?? 'medium',
+                  folders: folders.map((f) => ({
+                    folderPath: f.folderPath,
+                    mode: f.mode,
+                    ignorePatterns: f.ignorePatterns,
+                  })),
+                };
+              });
+              await bridge.saveWorkspacePreset({ name, slots });
+              setPresets(await bridge.listWorkspacePresets());
+            } catch (err) {
+              reportError(err);
+            }
           }}
           onLaunchPreset={async (presetId) => {
             const bridge = window.multigravity;
             if (!bridge) return;
-            const created = await bridge.launchWorkspacePreset(presetId);
-            const first = created[0];
-            if (first) {
-              selectAccount(first.accountId);
-              selectTask(first.accountId, first.id);
-              setActiveScreen('task');
+            try {
+              const created = await bridge.launchWorkspacePreset(presetId);
+              const first = created[0];
+              if (first) {
+                selectAccount(first.accountId);
+                selectTask(first.accountId, first.id);
+                setActiveScreen('task');
+              }
+            } catch (err) {
+              reportError(err);
             }
           }}
           onDeletePreset={async (presetId) => {
             const bridge = window.multigravity;
             if (!bridge) return;
-            await bridge.deleteWorkspacePreset(presetId);
-            setPresets(await bridge.listWorkspacePresets());
+            try {
+              await bridge.deleteWorkspacePreset(presetId);
+              setPresets(await bridge.listWorkspacePresets());
+            } catch (err) {
+              reportError(err);
+            }
           }}
           onOpenAccount={(accountId) => {
             selectAccount(accountId);

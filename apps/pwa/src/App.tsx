@@ -26,6 +26,7 @@ import {
   clearUrlFragment,
   ingestPairingUrl,
   loadPairingSession,
+  loadStoredPairingRecord,
   savePairingRecord,
   type StoredPairingRecord,
 } from './lib/pairingStore';
@@ -40,6 +41,8 @@ import { useRemoteStore, type RemoteSnapshotPayload } from './store/remoteStore'
 export function App() {
   const auth = useMemo(() => new PwaAuthManager(), []);
   const clientRef = useRef<PwaRelayClient | null>(null);
+  const fetchedMessagesRef = useRef(new Set<string>());
+  const fetchedModelsRef = useRef(new Set<string>());
   const [pairingRecord, setPairingRecord] = useState<StoredPairingRecord | null>(null);
   const [gateStatus, setGateStatus] = useState<AuthGateStatus>('unpaired');
   const [activeTab, setActiveTab] = useState<'accounts' | 'live' | 'review' | 'device'>('accounts');
@@ -94,10 +97,10 @@ export function App() {
         }
       }
 
-      const existing = await loadPairingSession();
+      const existing = await loadStoredPairingRecord();
       if (active && existing) {
-        setPairingRecord(existing.record);
-        setGateStatus(auth.getStatus(existing.record));
+        setPairingRecord(existing);
+        setGateStatus(auth.getStatus(existing));
       }
     };
     void boot();
@@ -297,16 +300,25 @@ export function App() {
     void client
       .callRpc<{ messages: Message[] }>('list_messages', { taskId })
       .then((res) => setMessagesForTask(taskId, res.messages ?? []))
-      .catch(() => {});
+      .catch(() => {
+        fetchedMessagesRef.current.delete(taskId);
+      });
   };
 
   useEffect(() => {
+    if (!relayStatus.desktopOnline) {
+      fetchedMessagesRef.current.clear();
+      fetchedModelsRef.current.clear();
+      return;
+    }
     if (
       gateStatus === 'unlocked' &&
       activeTab === 'live' &&
       activeTaskId &&
-      !messagesByTask[activeTaskId]
+      !messagesByTask[activeTaskId] &&
+      !fetchedMessagesRef.current.has(activeTaskId)
     ) {
+      fetchedMessagesRef.current.add(activeTaskId);
       refreshTaskMessages(activeTaskId);
     }
     if (
@@ -314,14 +326,27 @@ export function App() {
       selectedAccount &&
       relayStatus.desktopOnline &&
       !modelsByAccount[selectedAccount.id] &&
+      !fetchedModelsRef.current.has(selectedAccount.id) &&
       clientRef.current
     ) {
+      fetchedModelsRef.current.add(selectedAccount.id);
       void clientRef.current
         .callRpc<{ models: ModelDescriptor[] }>('get_models', { accountId: selectedAccount.id })
         .then((res) => setModelsForAccount(selectedAccount.id, res.models ?? []))
-        .catch(() => {});
+        .catch(() => {
+          fetchedModelsRef.current.delete(selectedAccount.id);
+        });
     }
-  });
+  }, [
+    gateStatus,
+    activeTab,
+    activeTaskId,
+    messagesByTask,
+    selectedAccount,
+    relayStatus.desktopOnline,
+    modelsByAccount,
+    setModelsForAccount,
+  ]);
 
   return (
     <div className="mg-pwa-shell" onPointerDown={() => auth.recordActivity()}>

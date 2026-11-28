@@ -120,8 +120,25 @@ export const useRemoteStore = create<RemoteStoreState>((set) => ({
         }
         case 'account:removed': {
           const next = s.accounts.filter((a) => a.id !== event.accountId);
+          const nextTasks = { ...s.tasksByAccount };
+          delete nextTasks[event.accountId];
+          const nextSelectedTask = { ...s.selectedTaskByAccount };
+          delete nextSelectedTask[event.accountId];
+          const nextModels = { ...s.modelsByAccount };
+          delete nextModels[event.accountId];
+          const nextQueue = { ...s.queueByAccount };
+          delete nextQueue[event.accountId];
+          const nextApprovals = { ...s.approvalsById };
+          for (const [apId, ap] of Object.entries(nextApprovals)) {
+            if (ap.accountId === event.accountId) delete nextApprovals[apId];
+          }
           return {
             accounts: next,
+            tasksByAccount: nextTasks,
+            selectedTaskByAccount: nextSelectedTask,
+            modelsByAccount: nextModels,
+            queueByAccount: nextQueue,
+            approvalsById: nextApprovals,
             selectedAccountId:
               s.selectedAccountId === event.accountId ? (next[0]?.id ?? null) : s.selectedAccountId,
           };

@@ -178,6 +178,18 @@ export async function ingestPairingUrl(params: {
   return { record, proof, keys };
 }
 
+export async function loadStoredPairingRecord(
+  storage: KeyValueStorage = createBrowserStorage()
+): Promise<StoredPairingRecord | null> {
+  const raw = await storage.get(PAIRING_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as StoredPairingRecord;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadPairingSession(
   storage: KeyValueStorage = createBrowserStorage(),
   now = Date.now()
@@ -186,9 +198,8 @@ export async function loadPairingSession(
   keys: DirectionalSessionKeys;
   replay: ReplayWindow;
 } | null> {
-  const raw = await storage.get(PAIRING_STORAGE_KEY);
-  if (!raw) return null;
-  const record = JSON.parse(raw) as StoredPairingRecord;
+  const record = await loadStoredPairingRecord(storage);
+  if (!record) return null;
   // Reject stale sessions — do not expose crypto keys after expiry.
   if (now > record.sessionExpiresAt) return null;
   const keys = await deriveDirectionalKeys({
