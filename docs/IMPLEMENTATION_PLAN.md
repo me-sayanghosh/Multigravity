@@ -90,7 +90,7 @@
   - _Verify:_ Integration test with mock/real auth flow creates `Account` row without storing credentials in SQLite.
 - [x] **Step 033** — Implement graceful shutdown (`app.before-quit` terminates child engines cleanly) and SQLite state reload on startup.
   - _Verify:_ Restart test reloads saved accounts, tasks, and message history.
-- [ ] **Step 034** — Write 2-account parallel execution integration test (two engines running simultaneously while UI switches views).
+- [x] **Step 034** — Write 2-account parallel execution integration test (two engines running simultaneously while UI switches views).
   - _Verify:_ Automated test passes with zero cross-talk or engine interruption.
 - [ ] **Step 035** — Measure cold startup latency (`< 5s` usable UI) and UI interaction latency (`< 100ms`) under 2 concurrent streams.
   - _Verify:_ Timing test logs pass thresholds.
