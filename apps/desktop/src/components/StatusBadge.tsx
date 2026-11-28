@@ -40,6 +40,7 @@ export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
     <span
       className={`mg-badge mg-badge--${meta.tone}`}
       role="status"
+      aria-live="polite"
       aria-label={`Status: ${meta.label}`}
       data-status={status}
     >

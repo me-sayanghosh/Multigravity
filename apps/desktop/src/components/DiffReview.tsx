@@ -129,7 +129,11 @@ export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }
             />
             Diff Review: {taskTitle}
           </h1>
-          {changeSet && <span className="mg-badge mg-badge--neutral">{changeSet.reviewState}</span>}
+          {changeSet && (
+            <span className="mg-badge mg-badge--neutral" role="status" aria-live="polite">
+              {changeSet.reviewState}
+            </span>
+          )}
         </div>
         <button type="button" className="mg-btn" onClick={() => void onRefresh()}>
           <RefreshCw size={14} aria-hidden="true" />
@@ -148,6 +152,7 @@ export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }
               <button
                 key={f.path}
                 type="button"
+                aria-current={activePath === f.path ? 'true' : undefined}
                 className={`mg-diff-file-btn ${activePath === f.path ? 'mg-diff-file-btn--active' : ''}`}
                 onClick={() => setSelectedPath(f.path)}
               >
@@ -163,21 +168,25 @@ export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }
             <table className="mg-diff-table">
               <thead>
                 <tr>
-                  <th colSpan={2}>Before</th>
-                  <th colSpan={2}>After</th>
+                  <th scope="col" colSpan={2}>
+                    Before
+                  </th>
+                  <th scope="col" colSpan={2}>
+                    After
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {sideRows.map((row, idx) => (
                   <tr key={idx}>
                     <td className={`mg-diff-num mg-diff-cell--${row.leftType}`}>
-                      {row.leftNum ?? ''}
+                      {row.leftType === 'del' ? `-${row.leftNum ?? ''}` : (row.leftNum ?? '')}
                     </td>
                     <td className={`mg-diff-code mg-diff-cell--${row.leftType}`}>
                       <code>{row.leftText}</code>
                     </td>
                     <td className={`mg-diff-num mg-diff-cell--${row.rightType}`}>
-                      {row.rightNum ?? ''}
+                      {row.rightType === 'add' ? `+${row.rightNum ?? ''}` : (row.rightNum ?? '')}
                     </td>
                     <td className={`mg-diff-code mg-diff-cell--${row.rightType}`}>
                       <code>{row.rightText}</code>

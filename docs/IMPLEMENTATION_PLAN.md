@@ -141,7 +141,7 @@
   - _Verify:_ Benchmark test with 6×1000-line streams keeps frame/input latency `< 100ms`.
 - [x] **Step 056** — Implement full keyboard navigation (`Cmd+1..6` account switch, `Esc`, `Tab` focus rings, arrow navigation, `y`/`n` approval shortcuts).
   - _Verify:_ Keyboard-only E2E test navigates rail, composer, approvals, and diff review.
-- [ ] **Step 057** — Audit & enforce accessible status badges (icons + text labels + `aria-live` announcements, never color alone).
+- [x] **Step 057** — Audit & enforce accessible status badges (icons + text labels + `aria-live` announcements, never color alone).
   - _Verify:_ Accessibility automated check (`axe-core` or Playwright a11y snapshot) passes with zero critical violations.
 - [ ] **Step 058** — Implement central log redaction middleware scrubbing OAuth tokens, API keys, and auth URLs from all log files and SQLite records.
   - _Verify:_ Redaction unit tests assert secrets are masked in logs and never persisted in DB.
