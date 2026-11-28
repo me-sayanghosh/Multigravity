@@ -1,0 +1,250 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  Account,
+  ApprovalRequestPayload,
+  BootStatePayload,
+  CreateTaskInput,
+  EngineHealthStatus,
+  Message,
+  ModelDescriptor,
+  Task,
+} from '@multigravity/shared';
+import { APP_NAME, MAX_ACCOUNTS } from '@multigravity/shared';
+import { ALL_MIGRATIONS } from '../db/migrations.js';
+import { AccountRepository, MessageRepository, TaskRepository } from '../db/repositories.js';
+import { openSqliteDatabase, type SqliteConnection } from '../db/sqlite.js';
+import type { IAgentEngineAdapter } from '../engine/adapter.js';
+import { ProfileDirectoryManager } from '../engine/profile-manager.js';
+import { EngineProcessSupervisor } from '../engine/supervisor.js';
+import { AccountStateMachine } from './account-state-machine.js';
+import { AppEventBus } from './event-bus.js';
+
+export interface AppCoreOptions {
+  dataDir: string;
+  dbPath?: string;
+  appVersion?: string;
+  adapter: IAgentEngineAdapter;
+}
+
+export class AppCore {
+  readonly conn: SqliteConnection;
+  readonly accounts: AccountRepository;
+  readonly tasks: TaskRepository;
+  readonly messages: MessageRepository;
+  readonly profiles: ProfileDirectoryManager;
+  readonly bus: AppEventBus;
+  readonly supervisor: EngineProcessSupervisor;
+  readonly stateMachine: AccountStateMachine;
+  private readonly adapter: IAgentEngineAdapter;
+  private readonly appVersion: string;
+  private readonly modelCache = new Map<string, ModelDescriptor[]>();
+  private readonly pendingApprovals = new Map<string, ApprovalRequestPayload>();
+  private readonly taskWorkingDirs = new Map<string, { cwd: string; extraDirs: string[] }>();
+
+  constructor(options: AppCoreOptions) {
+    this.adapter = options.adapter;
+    this.appVersion = options.appVersion ?? '0.1.0';
+    const dbPath = options.dbPath ?? `${options.dataDir}/multigravity.sqlite`;
+    this.conn = openSqliteDatabase(dbPath);
+    this.conn.runMigrations(ALL_MIGRATIONS);
+
+    this.accounts = new AccountRepository(this.conn.db);
+    this.tasks = new TaskRepository(this.conn.db);
+    this.messages = new MessageRepository(this.conn.db);
+    this.profiles = new ProfileDirectoryManager(options.dataDir);
+    this.bus = new AppEventBus();
+    this.supervisor = new EngineProcessSupervisor(this.adapter);
+    this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
+
+    // Recover from any unclean shutdown before UI mounts
+    this.tasks.markInterruptedTasksAsError();
+    for (const account of this.accounts.list()) {
+      if (account.status === 'running' || account.status === 'waiting_approval') {
+        this.accounts.updateStatus(account.id, 'error');
+      }
+    }
+
+    this.supervisor.onEvent(({ accountId, taskId, event }) => {
+      if (event.type === 'permission_request') {
+        const approval: ApprovalRequestPayload = {
+          ...event.request,
+          accountId,
+          taskId,
+        };
+        this.pendingApprovals.set(approval.id, approval);
+      }
+      this.stateMachine.handleEngineEvent(accountId, taskId, event);
+    });
+  }
+
+  async getBootState(): Promise<BootStatePayload> {
+    const engineHealth = await this.checkEngineHealth();
+    return {
+      appName: APP_NAME,
+      version: this.appVersion,
+      engineHealth,
+      accounts: this.accounts.list(),
+      tasks: this.tasks.listAll(),
+      pendingApprovals: Array.from(this.pendingApprovals.values()),
+    };
+  }
+
+  checkEngineHealth(): Promise<EngineHealthStatus> {
+    return this.adapter.checkHealth();
+  }
+
+  async addAccount(label: string): Promise<Account> {
+    if (this.accounts.list().length >= MAX_ACCOUNTS) {
+      throw new Error(`Maximum of ${MAX_ACCOUNTS} accounts reached.`);
+    }
+
+    const accountId = randomUUID();
+    const profileFolder = this.profiles.ensureProfileDirectory(accountId);
+
+    try {
+      const auth = await this.adapter.authenticateInteractive(profileFolder);
+      if (!auth.authenticated) {
+        throw new Error('Google sign-in did not complete.');
+      }
+
+      const account = this.accounts.create({
+        id: accountId,
+        label,
+        profileFolder,
+      });
+
+      try {
+        const models = await this.adapter.listModels(profileFolder);
+        this.modelCache.set(account.id, models);
+      } catch {
+        // Non-fatal if model refresh fails immediately after auth
+      }
+
+      this.bus.publish({ type: 'account:updated', account });
+      return account;
+    } catch (err) {
+      this.profiles.removeProfileDirectory(accountId);
+      throw err;
+    }
+  }
+
+  renameAccount(accountId: string, label: string): Account {
+    const updated = this.accounts.rename(accountId, label);
+    this.bus.publish({ type: 'account:updated', account: updated });
+    return updated;
+  }
+
+  async removeAccount(accountId: string): Promise<void> {
+    await this.supervisor.stopAccount(accountId);
+    this.modelCache.delete(accountId);
+    this.accounts.remove(accountId);
+    this.profiles.removeProfileDirectory(accountId);
+    this.bus.publish({ type: 'account:removed', accountId });
+  }
+
+  async reauthAccount(accountId: string): Promise<Account> {
+    const existing = this.accounts.getById(accountId);
+    if (!existing) throw new Error(`Account not found: ${accountId}`);
+    await this.supervisor.stopAccount(accountId);
+    const auth = await this.adapter.authenticateInteractive(existing.profileFolder);
+    if (!auth.authenticated) {
+      throw new Error('Re-authentication did not complete.');
+    }
+    const updated = this.accounts.updateStatus(accountId, 'idle');
+    this.bus.publish({ type: 'account:updated', account: updated });
+    return updated;
+  }
+
+  async getAccountModels(accountId: string): Promise<ModelDescriptor[]> {
+    const cached = this.modelCache.get(accountId);
+    if (cached) return cached;
+    const account = this.accounts.getById(accountId);
+    if (!account) throw new Error(`Account not found: ${accountId}`);
+    const models = await this.adapter.listModels(account.profileFolder);
+    this.modelCache.set(accountId, models);
+    return models;
+  }
+
+  createTask(input: CreateTaskInput): Task {
+    const account = this.accounts.getById(input.accountId);
+    if (!account) throw new Error(`Account not found: ${input.accountId}`);
+
+    const task = this.tasks.create({
+      accountId: input.accountId,
+      title: input.title,
+      model: input.model,
+      effort: input.effort,
+      state: 'running',
+    });
+
+    const primaryFolder = input.folders[0]?.folderPath ?? process.cwd();
+    const extraDirs = input.folders.slice(1).map((f) => f.folderPath);
+    this.taskWorkingDirs.set(task.id, { cwd: primaryFolder, extraDirs });
+
+    this.bus.publish({ type: 'task:updated', task });
+    return task;
+  }
+
+  async sendPrompt(taskId: string, prompt: string): Promise<void> {
+    const task = this.tasks.getById(taskId);
+    if (!task) throw new Error(`Task not found: ${taskId}`);
+    const account = this.accounts.getById(task.accountId);
+    if (!account) throw new Error(`Account not found: ${task.accountId}`);
+
+    this.stateMachine.handleUserPrompt(account.id, task.id, prompt);
+
+    const activeTaskId = this.supervisor.getActiveTaskId(account.id);
+    if (!this.supervisor.hasActiveSession(account.id) || activeTaskId !== task.id) {
+      const dirs = this.taskWorkingDirs.get(task.id);
+      await this.supervisor.startTaskSession({
+        accountId: account.id,
+        taskId: task.id,
+        profileFolder: account.profileFolder,
+        cwd: dirs?.cwd ?? process.cwd(),
+        additionalDirectories: dirs?.extraDirs,
+        model: task.model,
+        effort: task.effort,
+        conversationId: task.conversationId,
+      });
+    }
+
+    await this.supervisor.sendPrompt(account.id, prompt);
+  }
+
+  async stopTask(taskId: string): Promise<void> {
+    const task = this.tasks.getById(taskId);
+    if (!task) return;
+    await this.supervisor.stopAccount(task.accountId);
+    const updatedTask = this.tasks.updateState(task.id, 'cancelled');
+    const updatedAccount = this.accounts.updateStatus(task.accountId, 'idle');
+    this.bus.publish({ type: 'task:updated', task: updatedTask });
+    this.bus.publish({
+      type: 'account:status',
+      accountId: updatedAccount.id,
+      status: updatedAccount.status,
+      timestamp: Date.now(),
+    });
+  }
+
+  async respondToApproval(approvalId: string, approved: boolean): Promise<void> {
+    const approval = this.pendingApprovals.get(approvalId);
+    if (!approval) return;
+    this.pendingApprovals.delete(approvalId);
+    this.stateMachine.handleApprovalDecision(
+      approval.accountId,
+      approval.taskId,
+      approvalId,
+      approved
+    );
+    await this.supervisor.respondToPermission(approval.accountId, approvalId, approved);
+  }
+
+  listMessages(taskId: string): Message[] {
+    return this.messages.listByTask(taskId);
+  }
+
+  async shutdown(): Promise<void> {
+    await this.supervisor.stopAll();
+    this.conn.close();
+  }
+}

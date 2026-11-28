@@ -86,7 +86,7 @@
   - _Verify:_ Component tests assert all 6 statuses render distinct icon+text labels.
 - [x] **Step 031** — Build prototype `TaskView` UI component (streaming messages/logs, prompt composer, start/stop controls).
   - _Verify:_ Switching between 2 accounts renders each account's live stream without stopping either.
-- [ ] **Step 032** — Implement isolated Google OAuth sign-in flow (`Add Account` triggers isolated `agy` auth, polls auth completion, caches model list).
+- [x] **Step 032** — Implement isolated Google OAuth sign-in flow (`Add Account` triggers isolated `agy` auth, polls auth completion, caches model list).
   - _Verify:_ Integration test with mock/real auth flow creates `Account` row without storing credentials in SQLite.
 - [ ] **Step 033** — Implement graceful shutdown (`app.before-quit` terminates child engines cleanly) and SQLite state reload on startup.
   - _Verify:_ Restart test reloads saved accounts, tasks, and message history.

@@ -203,21 +203,63 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
     const bin = this.resolveBinaryOrThrow();
     fs.mkdirSync(profileFolder, { recursive: true, mode: 0o700 });
     return new Promise((resolve, reject) => {
-      const child = spawn(bin, ['acp', '--login'], {
+      const child = spawn(bin, ['acp'], {
         env: buildIsolatedProfileEnv(profileFolder),
-        stdio: ['ignore', 'pipe', 'pipe'],
+        stdio: ['pipe', 'pipe', 'pipe'],
       });
-      let combined = '';
-      child.stdout.on('data', (d: Buffer) => (combined += d.toString()));
-      child.stderr.on('data', (d: Buffer) => (combined += d.toString()));
+
+      let nextId = 1;
+      const pending = new Map<
+        number,
+        { resolve: (val: unknown) => void; reject: (err: Error) => void }
+      >();
+
+      const rl = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
+      rl.on('line', (line) => {
+        try {
+          const msg = JSON.parse(line) as {
+            id?: number;
+            result?: unknown;
+            error?: { message?: string };
+          };
+          if (msg.id !== undefined && pending.has(msg.id)) {
+            const entry = pending.get(msg.id)!;
+            pending.delete(msg.id);
+            if (msg.error) entry.reject(new Error(msg.error.message ?? 'Auth failed'));
+            else entry.resolve(msg.result);
+          }
+        } catch {
+          // ignore non-JSON lines
+        }
+      });
+
+      const rpc = (method: string, params: unknown) => {
+        const id = nextId++;
+        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+        return new Promise((res, rej) => pending.set(id, { resolve: res, reject: rej }));
+      };
+
       child.on('error', reject);
-      child.on('close', (code) => {
-        const emailMatch = combined.match(/Logged in as\s+([^\s.]+@[^\s]+)/i);
-        resolve({
-          authenticated: code === 0,
-          email: emailMatch?.[1],
-        });
-      });
+
+      void (async () => {
+        try {
+          await rpc('initialize', {
+            protocolVersion: 1,
+            clientCapabilities: {
+              fs: { readTextFile: false, writeTextFile: false },
+              terminal: false,
+            },
+            clientInfo: { name: 'multi-gravity', version: '0.1.0' },
+          });
+          await rpc('authenticate', { methodId: 'oauth-personal' });
+          resolve({ authenticated: true });
+        } catch {
+          resolve({ authenticated: false });
+        } finally {
+          rl.close();
+          child.kill('SIGTERM');
+        }
+      })();
     });
   }
 
