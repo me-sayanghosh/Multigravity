@@ -240,7 +240,7 @@
   - _Verify:_ Remote approval resumes desktop engine cleanly.
 - [x] **Step 103** — Implement Web Push (`web-push` VAPID) subscription API in `apps/relay` and push handler in `apps/pwa` service worker (FR19).
   - _Verify:_ Push payload test triggers service worker notification for `task_done`, `approval_needed`, `quota_hit`.
-- [ ] **Step 104** — Wire desktop `RemoteBridge` -> Relay Web Push dispatch when tasks hit `done`, `waiting_approval`, or `quota_hit` (FR19).
+- [x] **Step 104** — Wire desktop `RemoteBridge` -> Relay Web Push dispatch when tasks hit `done`, `waiting_approval`, or `quota_hit` (FR19).
   - _Verify:_ Integration test verifies push dispatch on state transitions.
 - [ ] **Step 105** — Write Desktop <-> Relay <-> PWA end-to-end test suite (pairing, streaming `< 2s`, prompt `< 5s`, approval, device revocation).
   - _Verify:_ Full E2E remote control suite passes.

@@ -34,6 +34,7 @@ import {
   PwaRelayClient,
   type RelayClientStatus,
 } from './lib/relayClient';
+import { subscribeBrowserWebPush } from './lib/pushClient';
 import { useRemoteStore, type RemoteSnapshotPayload } from './store/remoteStore';
 
 export function App() {
@@ -494,6 +495,23 @@ export function App() {
                 <span>Enable Biometric Passkey</span>
               </button>
             )}
+            <button
+              type="button"
+              className="mg-pwa-btn"
+              onClick={async () => {
+                try {
+                  await subscribeBrowserWebPush({
+                    relayUrl: pairingRecord.relayUrl,
+                    roomId: pairingRecord.roomId,
+                    deviceId: pairingRecord.mobileId,
+                  });
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : String(err));
+                }
+              }}
+            >
+              <span>Enable Web Push Alerts</span>
+            </button>
             <button
               type="button"
               className="mg-pwa-btn mg-pwa-btn--danger"

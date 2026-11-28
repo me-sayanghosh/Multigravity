@@ -130,6 +130,7 @@ export class RemoteBridge {
   private readonly pendingTokens = new Map<string, PendingPairToken>();
   private readonly sessions = new Map<string, DeviceCryptoSession>();
   private readonly onlineMobileIds = new Set<string>();
+  private readonly dispatchedPushKeys = new Set<string>();
   private confirmRemoteCommand?: (req: {
     deviceId: string;
     accountId: string;
@@ -810,8 +811,76 @@ export class RemoteBridge {
     };
   }
 
+  private async maybeDispatchPush(event: AppEvent): Promise<void> {
+    if (!this.isConnected() || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const activeDevices = this.pairedDevices
+      .listAll(false)
+      .filter((d) => this.pairedDevices.isActive(d.id));
+    if (activeDevices.length === 0) return;
+
+    let pushSpec: {
+      eventType: 'task_done' | 'approval_needed' | 'quota_hit';
+      title: string;
+      body: string;
+      accountId: string;
+      taskId: string;
+      dedupeKey: string;
+    } | null = null;
+
+    if (event.type === 'task:updated') {
+      if (event.task.state === 'done') {
+        pushSpec = {
+          eventType: 'task_done',
+          title: 'Task Completed',
+          body: 'A task finished on your Multi-Gravity desktop.',
+          accountId: event.task.accountId,
+          taskId: event.task.id,
+          dedupeKey: `task_done:${event.task.id}:${event.task.finishedAt ?? event.task.createdAt}`,
+        };
+      } else if (event.task.state === 'quota_hit') {
+        pushSpec = {
+          eventType: 'quota_hit',
+          title: 'Account Quota Reached',
+          body: 'An active account paused after hitting its model quota.',
+          accountId: event.task.accountId,
+          taskId: event.task.id,
+          dedupeKey: `quota_hit:${event.task.id}`,
+        };
+      }
+    } else if (event.type === 'approval:requested') {
+      pushSpec = {
+        eventType: 'approval_needed',
+        title: 'Approval Needed',
+        body: 'An agent action requires your approval in Multi-Gravity Remote.',
+        accountId: event.approval.accountId,
+        taskId: event.approval.taskId,
+        dedupeKey: `approval_needed:${event.approval.id}`,
+      };
+    }
+
+    if (!pushSpec || this.dispatchedPushKeys.has(pushSpec.dedupeKey)) return;
+    this.dispatchedPushKeys.add(pushSpec.dedupeKey);
+
+    const identity = await this.ensureIdentity();
+    this.ws.send(
+      JSON.stringify({
+        type: 'push_dispatch',
+        roomId: identity.roomId,
+        eventType: pushSpec.eventType,
+        title: pushSpec.title,
+        body: pushSpec.body,
+        accountId: pushSpec.accountId,
+        taskId: pushSpec.taskId,
+      })
+    );
+  }
+
   private async broadcastAppEvent(event: AppEvent): Promise<void> {
-    if (!this.isConnected() || this.onlineMobileIds.size === 0) return;
+    if (!this.isConnected()) return;
+
+    await this.maybeDispatchPush(event).catch(() => {});
+
+    if (this.onlineMobileIds.size === 0) return;
 
     const payload = {
       kind: 'event',
