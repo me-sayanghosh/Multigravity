@@ -40,8 +40,12 @@ export async function applyWorktreeChangesToTarget(
 
   // Stage all worktree changes temporarily so `git diff --cached` includes added/modified/deleted files cleanly
   await wtGit.add(['-A']);
-  const patch = await wtGit.raw(['diff', '--cached', '--binary']);
-  await wtGit.reset(['HEAD']).catch(() => undefined);
+  let patch = '';
+  try {
+    patch = await wtGit.raw(['diff', '--cached', '--binary']);
+  } finally {
+    await wtGit.reset(['HEAD']).catch(() => undefined);
+  }
 
   if (!patch.trim()) {
     return [];

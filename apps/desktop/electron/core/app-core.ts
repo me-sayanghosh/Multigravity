@@ -520,7 +520,7 @@ export class AppCore {
     const existing = this.changeSets.getById(changeSetId);
     if (!existing) throw new Error(`ChangeSet not found: ${changeSetId}`);
 
-    if (decision === 'approved') {
+    if (decision === 'approved' && existing.reviewState !== 'approved') {
       const roots = this.workspaceRoots.listByTask(existing.taskId);
       await applyApprovedTaskRoots(roots);
     }

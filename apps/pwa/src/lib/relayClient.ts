@@ -351,16 +351,22 @@ export class PwaRelayClient {
     if (msg.type !== 'relay_frame') return;
 
     const envelope = msg as unknown as EncryptedEnvelope;
-    if (envelope.roomId !== this.record.roomId || envelope.toDeviceId !== this.record.mobileId) {
+    if (
+      envelope.roomId !== this.record.roomId ||
+      envelope.toDeviceId !== this.record.mobileId ||
+      envelope.fromDeviceId !== this.record.desktopId ||
+      envelope.direction !== 'd2m'
+    ) {
       return;
     }
 
     try {
-      this.replay.assertAndMark(envelope.seq);
+      // Authenticate AEAD ciphertext before advancing the replay window to prevent sequence-desync DoS
       const decrypted = await decryptJson<Record<string, unknown>>({
         key: this.keys.d2mKey,
         envelope,
       });
+      this.replay.assertAndMark(envelope.seq);
 
       if (decrypted.kind === 'rpc_response') {
         const requestId = String(decrypted.requestId ?? '');

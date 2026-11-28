@@ -24,25 +24,42 @@ import type { PairedDeviceRepository } from '../db/repositories.js';
 import type { AppCore } from './app-core.js';
 import { DirectPrivateTransport } from './direct-transport.js';
 
-export const ALLOWED_REMOTE_ACTIONS: ReadonlySet<string> = Object.freeze(
-  new Set([
-    'ping',
-    'get_snapshot',
-    'get_models',
-    'list_tasks',
-    'list_messages',
-    'list_queue',
-    'enqueue_task',
-    'reorder_queue',
-    'remove_queued_task',
-    'stop_task',
-    'respond_approval',
-    'get_diff',
-    'review_diff',
-    'send_prompt',
-    'register_push_subscription',
-  ])
-);
+const RAW_ALLOWED_REMOTE_ACTIONS = new Set([
+  'ping',
+  'get_snapshot',
+  'get_models',
+  'list_tasks',
+  'list_messages',
+  'list_queue',
+  'enqueue_task',
+  'reorder_queue',
+  'remove_queued_task',
+  'stop_task',
+  'respond_approval',
+  'get_diff',
+  'review_diff',
+  'send_prompt',
+  'register_push_subscription',
+]);
+
+export const ALLOWED_REMOTE_ACTIONS: ReadonlySet<string> = Object.freeze({
+  has: (value: string) => RAW_ALLOWED_REMOTE_ACTIONS.has(value),
+  get size() {
+    return RAW_ALLOWED_REMOTE_ACTIONS.size;
+  },
+  [Symbol.iterator]: () => RAW_ALLOWED_REMOTE_ACTIONS[Symbol.iterator](),
+  values: () => RAW_ALLOWED_REMOTE_ACTIONS.values(),
+  keys: () => RAW_ALLOWED_REMOTE_ACTIONS.keys(),
+  entries: () => RAW_ALLOWED_REMOTE_ACTIONS.entries(),
+  forEach: (
+    callbackfn: (value: string, value2: string, set: ReadonlySet<string>) => void,
+    thisArg?: unknown
+  ) => {
+    RAW_ALLOWED_REMOTE_ACTIONS.forEach((v) =>
+      callbackfn.call(thisArg, v, v, ALLOWED_REMOTE_ACTIONS)
+    );
+  },
+});
 
 export interface RemoteRiskAssessment {
   risky: boolean;
@@ -217,7 +234,13 @@ export class RemoteBridge {
       'wss://relay.multigravity.app';
     const pwaBaseUrl = options?.pwaBaseUrl ?? this.pwaBaseUrl;
     const pairToken = toBase64Url(randomBytes(32));
-    const expiresAt = Date.now() + (options?.ttlMs ?? 5 * 60_000);
+    const now = Date.now();
+    for (const [key, ticket] of this.pendingTokens.entries()) {
+      if (ticket.used || ticket.expiresAt < now) {
+        this.pendingTokens.delete(key);
+      }
+    }
+    const expiresAt = now + (options?.ttlMs ?? 5 * 60_000);
 
     this.pendingTokens.set(pairToken, { pairToken, expiresAt, used: false });
 
@@ -459,7 +482,11 @@ export class RemoteBridge {
 
   async handleIncomingRelayFrame(envelope: RemoteEnvelope): Promise<void> {
     const identity = await this.ensureIdentity();
-    if (envelope.roomId !== identity.roomId || envelope.toDeviceId !== identity.desktopId) {
+    if (
+      envelope.roomId !== identity.roomId ||
+      envelope.toDeviceId !== identity.desktopId ||
+      envelope.direction !== 'm2d'
+    ) {
       return;
     }
 
@@ -491,11 +518,12 @@ export class RemoteBridge {
     const session = await this.getOrCreateSession(fromDeviceId, stored.publicKey);
     let decrypted: RemoteRpcRequest | { kind: 'pair_request'; proof: PairingProofPayload };
     try {
-      session.replay.assertAndMark(envelope.seq);
+      // Authenticate AEAD ciphertext before advancing the replay window to block unauthenticated sequence-desync DoS
       decrypted = await decryptJson<typeof decrypted>({
         key: session.keys.m2dKey,
         envelope,
       });
+      session.replay.assertAndMark(envelope.seq);
     } catch {
       return;
     }
@@ -857,6 +885,45 @@ export class RemoteBridge {
     }
   }
 
+  private sanitizeRemoteAppEvent(event: AppEvent): AppEvent {
+    switch (event.type) {
+      case 'task:updated':
+        return {
+          ...event,
+          task: { ...event.task, title: redactSecrets(event.task.title) },
+        };
+      case 'message:added':
+        return {
+          ...event,
+          message: { ...event.message, content: redactSecrets(event.message.content) },
+        };
+      case 'message:delta':
+        return {
+          ...event,
+          delta: redactSecrets(event.delta),
+        };
+      case 'messages:replaced':
+        return {
+          ...event,
+          messages: event.messages.map((m) => ({
+            ...m,
+            content: redactSecrets(m.content),
+          })),
+        };
+      case 'approval:requested':
+        return {
+          ...event,
+          approval: {
+            ...event.approval,
+            title: redactSecrets(event.approval.title),
+            commandOrPath: redactSecrets(event.approval.commandOrPath),
+          },
+        };
+      default:
+        return event;
+    }
+  }
+
   private async buildSanitizedSnapshot(): Promise<Record<string, unknown>> {
     const accounts = this.core.accounts.list().map((a) => ({
       id: a.id,
@@ -868,17 +935,10 @@ export class RemoteBridge {
       ...t,
       title: redactSecrets(t.title),
     }));
-    // Redact the raw command/path from approvals before sending over the network —
-    // the remote device needs the approval metadata for display, but not the literal
-    // shell command or file path which may contain credentials or private paths.
     const pendingApprovals = this.core.approvals.listPending().map((a) => ({
-      id: a.id,
-      accountId: a.accountId,
-      taskId: a.taskId,
+      ...a,
       title: redactSecrets(a.title),
-      kind: a.kind,
-      riskLevel: a.riskLevel,
-      createdAt: a.createdAt,
+      commandOrPath: redactSecrets(a.commandOrPath),
     }));
     return {
       accounts,
@@ -961,7 +1021,7 @@ export class RemoteBridge {
     const payload = {
       kind: 'event',
       event: event.type,
-      data: event,
+      data: this.sanitizeRemoteAppEvent(event),
       emittedAt: Date.now(),
     };
 
