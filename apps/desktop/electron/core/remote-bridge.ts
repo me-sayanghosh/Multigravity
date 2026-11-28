@@ -26,6 +26,7 @@ import type { AppCore } from './app-core.js';
 export const ALLOWED_REMOTE_ACTIONS = new Set([
   'ping',
   'get_snapshot',
+  'get_models',
   'list_tasks',
   'list_messages',
   'list_queue',
@@ -615,6 +616,12 @@ export class RemoteBridge {
         case 'get_snapshot':
           await respond(true, await this.buildSanitizedSnapshot());
           return;
+        case 'get_models': {
+          const accountId = String(payload.accountId ?? '');
+          const models = await this.core.getAccountModels(accountId);
+          await respond(true, { models });
+          return;
+        }
         case 'list_tasks': {
           const accountId = String(payload.accountId ?? '');
           await respond(true, { tasks: this.core.tasks.listByAccount(accountId) });

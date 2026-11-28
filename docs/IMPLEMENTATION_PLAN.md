@@ -234,7 +234,7 @@
   - _Verify:_ Offline/online state tests pass.
 - [x] **Step 100** — Build `apps/pwa` Accounts List & Live Output screen showing all accounts, status badges, and `< 2s` live streaming logs (FR16).
   - _Verify:_ Mobile viewport UI tests pass.
-- [ ] **Step 101** — Build `apps/pwa` Remote Prompt Composer (send prompts, pick model & effort, start/stop tasks) (FR17).
+- [x] **Step 101** — Build `apps/pwa` Remote Prompt Composer (send prompts, pick model & effort, start/stop tasks) (FR17).
   - _Verify:_ Round-trip test verifies prompt reaches desktop engine `< 5s`.
 - [ ] **Step 102** — Build `apps/pwa` Remote Approval Banner & Diff Review screen (approve/reject commands and diffs from phone) (FR18).
   - _Verify:_ Remote approval resumes desktop engine cleanly.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import type { AppEvent, Message } from '@multigravity/shared';
+import type { AppEvent, Message, ModelDescriptor } from '@multigravity/shared';
 import {
   Activity,
   Fingerprint,
@@ -15,6 +15,7 @@ import {
 import { AuthGateScreen } from './components/AuthGateScreen';
 import { MobileAccountsScreen } from './components/MobileAccountsScreen';
 import { MobileLiveOutputScreen } from './components/MobileLiveOutputScreen';
+import { MobilePromptComposer } from './components/MobilePromptComposer';
 import { getPwaTitle } from './index';
 import { PwaAuthManager, type AuthGateStatus } from './lib/authGate';
 import {
@@ -53,11 +54,13 @@ export function App() {
   const tasksByAccount = useRemoteStore((s) => s.tasksByAccount);
   const messagesByTask = useRemoteStore((s) => s.messagesByTask);
   const approvalsById = useRemoteStore((s) => s.approvalsById);
+  const modelsByAccount = useRemoteStore((s) => s.modelsByAccount);
   const selectedAccountId = useRemoteStore((s) => s.selectedAccountId);
   const selectedTaskByAccount = useRemoteStore((s) => s.selectedTaskByAccount);
   const setSelectedAccountId = useRemoteStore((s) => s.setSelectedAccountId);
   const setSelectedTask = useRemoteStore((s) => s.setSelectedTask);
   const setMessagesForTask = useRemoteStore((s) => s.setMessagesForTask);
+  const setModelsForAccount = useRemoteStore((s) => s.setModelsForAccount);
   const applySnapshot = useRemoteStore((s) => s.applySnapshot);
   const applyAppEvent = useRemoteStore((s) => s.applyAppEvent);
   const resetStore = useRemoteStore((s) => s.reset);
@@ -198,7 +201,9 @@ export function App() {
   const activeTaskId = selectedAccount
     ? (selectedTaskByAccount[selectedAccount.id] ?? activeAccountTasks[0]?.id ?? null)
     : null;
+  const activeTask = activeAccountTasks.find((t) => t.id === activeTaskId) ?? null;
   const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
+  const activeModels = selectedAccount ? (modelsByAccount[selectedAccount.id] ?? []) : [];
 
   const refreshTaskMessages = (taskId: string) => {
     const client = clientRef.current;
@@ -217,6 +222,18 @@ export function App() {
       !messagesByTask[activeTaskId]
     ) {
       refreshTaskMessages(activeTaskId);
+    }
+    if (
+      gateStatus === 'unlocked' &&
+      selectedAccount &&
+      relayStatus.desktopOnline &&
+      !modelsByAccount[selectedAccount.id] &&
+      clientRef.current
+    ) {
+      void clientRef.current
+        .callRpc<{ models: ModelDescriptor[] }>('get_models', { accountId: selectedAccount.id })
+        .then((res) => setModelsForAccount(selectedAccount.id, res.models ?? []))
+        .catch(() => {});
     }
   });
 
@@ -337,17 +354,45 @@ export function App() {
             }}
           />
         ) : activeTab === 'live' ? (
-          <MobileLiveOutputScreen
-            account={selectedAccount}
-            tasks={activeAccountTasks}
-            activeTaskId={activeTaskId}
-            messages={activeMessages}
-            onSelectTask={(taskId) => {
-              if (selectedAccount) setSelectedTask(selectedAccount.id, taskId);
-              refreshTaskMessages(taskId);
-            }}
-            onRefreshMessages={refreshTaskMessages}
-          />
+          <>
+            <MobileLiveOutputScreen
+              account={selectedAccount}
+              tasks={activeAccountTasks}
+              activeTaskId={activeTaskId}
+              messages={activeMessages}
+              onSelectTask={(taskId) => {
+                if (selectedAccount) setSelectedTask(selectedAccount.id, taskId);
+                refreshTaskMessages(taskId);
+              }}
+              onRefreshMessages={refreshTaskMessages}
+            />
+            {selectedAccount && (
+              <MobilePromptComposer
+                accountId={selectedAccount.id}
+                activeTask={activeTask}
+                models={activeModels}
+                isRunning={selectedAccount.status === 'running'}
+                disabled={!relayStatus.desktopOnline}
+                onSendPrompt={async (params) => {
+                  const client = clientRef.current;
+                  if (!client) return;
+                  try {
+                    setError(null);
+                    const action = params.enqueue ? 'enqueue_task' : 'send_prompt';
+                    const res = await client.callRpc<{ task?: { id: string } }>(action, params);
+                    if (res?.task?.id) {
+                      setSelectedTask(params.accountId, res.task.id);
+                    }
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : String(err));
+                  }
+                }}
+                onStopTask={async (taskId) => {
+                  await clientRef.current?.callRpc('stop_task', { taskId });
+                }}
+              />
+            )}
+          </>
         ) : (
           <section className="mg-pwa-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
