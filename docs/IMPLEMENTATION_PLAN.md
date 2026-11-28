@@ -181,7 +181,7 @@
   - _Verify:_ Export test verifies zip/json contains zero credentials or source code.
 - [x] **Step 076** — Run full verification suite (`lint`, `typecheck`, `unit`, `integration`, `e2e`) across workspace.
   - _Verify:_ Zero errors/warnings across all checks.
-- [ ] **Step 077** — **GATE 3:** Verify 4+ (up to 6) accounts running tasks concurrently with 0 sign-outs, `< 2 min` account onboarding, and uninterrupted fault isolation.
+- [x] **Step 077** — **GATE 3:** Verify 4+ (up to 6) accounts running tasks concurrently with 0 sign-outs, `< 2 min` account onboarding, and uninterrupted fault isolation.
   - _Verify:_ Gate 3 benchmark and manual/E2E checklist pass.
 - [ ] **Step 078** — Publish `docs/GATE_3_REPORT.md` and tag `v1.0.0-rc1` MVP readiness on `main`.
   - _Verify:_ Report committed and git tag verified.
