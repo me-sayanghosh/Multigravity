@@ -86,4 +86,24 @@ describe('AccountsSettings', () => {
     expect(html).toContain('Restart to update');
     expect(html).toContain('0.2.0');
   });
+
+  it('renders custom agy binary path override controls when settings handler is provided', () => {
+    const html = renderToStaticMarkup(
+      <AccountsSettings
+        accounts={[]}
+        engineHealth={null}
+        settings={{ keepAwake: false, customAgyPath: '/opt/custom/agy', trustedFolders: [] }}
+        onUpdateSettings={async () => {}}
+        onAddAccount={async () => {}}
+        onRenameAccount={async () => {}}
+        onReauthAccount={async () => {}}
+        onRemoveAccount={async () => {}}
+      />
+    );
+
+    expect(html).toContain('binary path override');
+    expect(html).toContain('/opt/custom/agy');
+    expect(html).toContain('Save Path');
+    expect(html).toContain('Clear');
+  });
 });

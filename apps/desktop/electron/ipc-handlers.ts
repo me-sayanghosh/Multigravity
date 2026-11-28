@@ -25,6 +25,7 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.SETTINGS_UPDATE, (_e, patch: Partial<AppSettings>) =>
     core.updateSettings(patch)
   );
+  ipc.handle(IPC_CHANNELS.ENGINE_HEALTH, () => core.checkEngineHealth());
   ipc.handle(IPC_CHANNELS.UPDATER_STATUS, () => core.updater.getState());
   ipc.handle(IPC_CHANNELS.UPDATER_CHECK, () => core.updater.checkForUpdates());
   ipc.handle(IPC_CHANNELS.UPDATER_DOWNLOAD, () =>

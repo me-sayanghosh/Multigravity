@@ -54,6 +54,7 @@ export interface EngineSessionHandle {
 
 export interface IAgentEngineAdapter {
   readonly name: string;
+  setCustomBinaryPath?(binaryPath: string | null): void;
   checkHealth(): Promise<EngineHealthStatus>;
   authenticateInteractive(
     profileFolder: string

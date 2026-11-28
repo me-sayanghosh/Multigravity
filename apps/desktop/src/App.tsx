@@ -298,6 +298,9 @@ export function App() {
           updateState={updateState}
           onUpdateSettings={async (patch) => {
             await window.multigravity?.updateSettings(patch);
+            if ('customAgyPath' in patch) {
+              await window.multigravity?.getEngineHealth();
+            }
           }}
           onCheckForUpdates={async () => {
             const next = await window.multigravity?.checkForUpdates();

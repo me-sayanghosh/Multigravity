@@ -89,8 +89,10 @@ export class AppCore {
     this.pidRegistry = new PidRegistry(options.dataDir);
     this.bus = new AppEventBus();
     this.logger = new RedactedLogger(options.dataDir);
+    const initialSettings = this.settings.getSettings();
     this.powerManager = new PowerManager(options.powerDriver);
-    this.powerManager.setKeepAwakeEnabled(this.settings.getSettings().keepAwake);
+    this.powerManager.setKeepAwakeEnabled(initialSettings.keepAwake);
+    this.adapter.setCustomBinaryPath?.(initialSettings.customAgyPath);
     this.updater = new AppUpdaterManager(this.appVersion, this.bus, options.updaterDriver);
     this.supervisor = new EngineProcessSupervisor(this.adapter, this.pidRegistry);
     this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
@@ -157,6 +159,10 @@ export class AppCore {
   updateSettings(patch: Partial<AppSettings>): AppSettings {
     const next = this.settings.updateSettings(patch);
     this.powerManager.setKeepAwakeEnabled(next.keepAwake);
+    if ('customAgyPath' in patch) {
+      this.adapter.setCustomBinaryPath?.(next.customAgyPath);
+      void this.checkEngineHealth();
+    }
     this.reconcilePowerBlocker();
     this.bus.publish({ type: 'settings:updated', settings: next });
     return next;
@@ -178,6 +184,7 @@ export class AppCore {
         supportedRange: health.supportedRange,
       });
     }
+    this.bus.publish({ type: 'engine:health', engineHealth: health });
     return health;
   }
 

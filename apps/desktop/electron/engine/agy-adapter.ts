@@ -104,14 +104,19 @@ export function getCandidateAgyPaths(
   if (platform === 'win32') {
     const localAppData = env['LOCALAPPDATA'] || p.join(homeDir, 'AppData', 'Local');
     const appData = env['APPDATA'] || p.join(homeDir, 'AppData', 'Roaming');
+    const programFiles = env['ProgramFiles'] || 'C:\\Program Files';
     candidates.push(p.join(localAppData, 'agy', 'bin', 'agy.exe'));
     candidates.push(p.join(localAppData, 'agy', 'bin', 'agy.cmd'));
     candidates.push(p.join(appData, 'npm', 'agy.cmd'));
+    candidates.push(p.join(programFiles, 'Antigravity', 'agy.exe'));
     candidates.push(p.join(homeDir, '.local', 'bin', 'agy.exe'));
   } else {
     candidates.push(p.join(homeDir, '.local', 'bin', 'agy'));
+    candidates.push(p.join(homeDir, '.npm-global', 'bin', 'agy'));
     candidates.push('/opt/homebrew/bin/agy');
     candidates.push('/usr/local/bin/agy');
+    candidates.push('/opt/local/bin/agy');
+    candidates.push('/usr/bin/agy');
   }
 
   const pathVar = env['PATH'] || '';
@@ -190,8 +195,15 @@ export function classifyAgyError(
 
 export class AgyCliAdapter implements IAgentEngineAdapter {
   readonly name = 'agy-cli-acp';
+  private customBinaryPath: string | undefined;
 
-  constructor(private readonly customBinaryPath?: string) {}
+  constructor(customBinaryPath?: string) {
+    this.customBinaryPath = customBinaryPath?.trim() || undefined;
+  }
+
+  setCustomBinaryPath(binaryPath: string | null): void {
+    this.customBinaryPath = binaryPath?.trim() || undefined;
+  }
 
   resolveBinaryOrThrow(): string {
     const bin = this.customBinaryPath ?? locateAgyBinary();

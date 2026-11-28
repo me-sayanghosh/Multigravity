@@ -175,7 +175,7 @@
   - _Verify:_ Component & persistence tests pass.
 - [x] **Step 073** — Add keyboard shortcut cheatsheet modal (`Cmd+/`) and focus restoration after modal dismissal.
   - _Verify:_ Component tests verify modal focus trap and restoration.
-- [ ] **Step 074** — Harden `agy` PATH discovery across macOS/Windows GUI environments (`~/.local/bin`, Homebrew, `%LOCALAPPDATA%\agy\bin`, custom path setting).
+- [x] **Step 074** — Harden `agy` PATH discovery across macOS/Windows GUI environments (`~/.local/bin`, Homebrew, `%LOCALAPPDATA%\agy\bin`, custom path setting).
   - _Verify:_ Locator tests cover all fallback paths and user override.
 - [ ] **Step 075** — Add redacted Diagnostic Bundle exporter (app version, `agy` version, redacted logs, DB stats) for bug reports.
   - _Verify:_ Export test verifies zip/json contains zero credentials or source code.

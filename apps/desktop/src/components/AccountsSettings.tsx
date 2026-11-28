@@ -43,6 +43,7 @@ export function AccountsSettings({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState('');
+  const [customPathDraft, setCustomPathDraft] = useState(settings.customAgyPath ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const atLimit = accounts.length >= MAX_ACCOUNTS;
@@ -251,6 +252,45 @@ export function AccountsSettings({
               Keep computer awake while tasks are running (<code>powerSaveBlocker</code>)
             </span>
           </label>
+          <div style={{ marginTop: 12 }}>
+            <label
+              htmlFor="mg-custom-agy-path"
+              style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}
+            >
+              Custom <code>agy</code> binary path override (optional)
+            </label>
+            <div className="mg-inline-edit">
+              <input
+                id="mg-custom-agy-path"
+                type="text"
+                className="mg-input"
+                placeholder="/opt/homebrew/bin/agy or C:\Users\...\agy.exe"
+                value={customPathDraft}
+                onChange={(e) => setCustomPathDraft(e.target.value)}
+              />
+              <button
+                type="button"
+                className="mg-btn mg-btn--primary"
+                onClick={() =>
+                  void onUpdateSettings({ customAgyPath: customPathDraft.trim() || null })
+                }
+              >
+                Save Path
+              </button>
+              {settings.customAgyPath && (
+                <button
+                  type="button"
+                  className="mg-btn"
+                  onClick={() => {
+                    setCustomPathDraft('');
+                    void onUpdateSettings({ customAgyPath: null });
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
         </section>
       )}
 

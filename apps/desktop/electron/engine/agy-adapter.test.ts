@@ -21,7 +21,17 @@ describe('AgyCliAdapter discovery and version pinning', () => {
   it('builds cross-platform candidate binary paths and picks first existing', () => {
     const macPaths = getCandidateAgyPaths('darwin', '/Users/test', { PATH: '/usr/bin' });
     expect(macPaths[0]).toBe('/Users/test/.local/bin/agy');
+    expect(macPaths).toContain('/Users/test/.npm-global/bin/agy');
     expect(macPaths).toContain('/opt/homebrew/bin/agy');
+    expect(macPaths).toContain('/usr/local/bin/agy');
+    expect(macPaths).toContain('/opt/local/bin/agy');
+
+    const adapter = new AgyCliAdapter('/nonexistent/custom/agy');
+    expect(() => adapter.resolveBinaryOrThrow()).toThrow();
+    adapter.setCustomBinaryPath(null);
+    // Custom binary override takes precedence over PATH discovery when set
+    adapter.setCustomBinaryPath(process.execPath);
+    expect(adapter.resolveBinaryOrThrow()).toBe(process.execPath);
 
     const winPaths = getCandidateAgyPaths('win32', 'C:\\Users\\test', {
       LOCALAPPDATA: 'C:\\Users\\test\\AppData\\Local',

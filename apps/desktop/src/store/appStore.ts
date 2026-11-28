@@ -180,6 +180,10 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       return { settings: event.settings };
     }
 
+    case 'engine:health': {
+      return { engineHealth: event.engineHealth };
+    }
+
     case 'updater:status': {
       return { updateState: event.update };
     }

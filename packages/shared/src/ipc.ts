@@ -34,6 +34,7 @@ export const IPC_CHANNELS = {
   DIFF_REVIEW: 'mg:diff:review',
   SETTINGS_GET: 'mg:settings:get',
   SETTINGS_UPDATE: 'mg:settings:update',
+  ENGINE_HEALTH: 'mg:engine:health',
   UPDATER_STATUS: 'mg:updater:status',
   UPDATER_CHECK: 'mg:updater:check',
   UPDATER_DOWNLOAD: 'mg:updater:download',
@@ -123,6 +124,7 @@ export type AppEvent =
   | { type: 'changeset:updated'; changeSet: ChangeSet }
   | { type: 'usage:recorded'; usage: UsageRecord }
   | { type: 'settings:updated'; settings: AppSettings }
+  | { type: 'engine:health'; engineHealth: EngineHealthStatus }
   | { type: 'updater:status'; update: UpdateStatePayload }
   | {
       type: 'engine:error';
@@ -156,6 +158,7 @@ export interface MultiGravityBridge {
   getBootState(): Promise<BootStatePayload>;
   getSettings(): Promise<AppSettings>;
   updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
+  getEngineHealth(): Promise<EngineHealthStatus>;
   getUpdateStatus(): Promise<UpdateStatePayload>;
   checkForUpdates(): Promise<UpdateStatePayload>;
   downloadUpdate(): Promise<{ ok: true }>;
