@@ -277,5 +277,5 @@
   - _Verify:_ 100% pass rate with zero skipped/relaxed checks.
 - [x] **Step 119** — Verify final production packaging smoke tests (macOS `.app`/`.dmg`, PWA bundle, Relay server).
   - _Verify:_ Packaged artifacts boot and pass smoke checks.
-- [ ] **Step 120** — Publish `CHANGELOG.md`, complete final PRD traceability matrix (`docs/PRD_TRACEABILITY.md`), and commit `v1.0.0` release on `main`.
+- [x] **Step 120** — Publish `CHANGELOG.md`, complete final PRD traceability matrix (`docs/PRD_TRACEABILITY.md`), and commit `v1.0.0` release on `main`.
   - _Verify:_ `git status` clean, all 120 steps checked `[x]`, final commit on `main`.

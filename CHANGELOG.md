@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes across the 120-step implementation of **Multi-Gravity** are documented below.
+
+## [1.0.0] - 2026-11-29
+
+### Added
+
+- **Milestone 0 — Protocol Discovery & Gate 1 (Steps 001–012)**
+  - Documented Antigravity CLI compliance boundaries (`docs/TERMS_AND_COMPLIANCE.md`) and protocol specification (`docs/ENGINE_PROTOCOL_SPEC.md`, `docs/CLI_PROBE.md`, `docs/ENGINE_PIN.json`).
+  - Added profile-isolation, dual-login, ACP, stream-json, model-parser, and error-classification verification scripts under `scripts/`.
+- **Milestone 1 — Core Prototype & Gate 2 (Steps 013–036)**
+  - Initialized npm workspaces monorepo (`packages/shared`, `packages/crypto`, `apps/desktop`, `apps/relay`, `apps/pwa`).
+  - Added SQLite persistence (`node:sqlite` + versioned migrations), `ProfileDirectoryManager` (`0700` isolated directories), `IAgentEngineAdapter` / `AgyCliAdapter` / `EngineProcessSupervisor`, `AppEventBus`, `AccountStateMachine`, Zustand renderer store, `AccountRail`, `StatusBadge`, and `TaskView`.
+- **Milestone 2 — MVP / P0 Features & Gate 3 (Steps 037–078)**
+  - Enforced 6-account parallel orchestration (`MAX_ACCOUNTS = 6`) with crash isolation, quota/auth detection, and orphan cleanup.
+  - Added dynamic per-account model & effort selection (`ModelAndEffortPicker`), multi-root folder attachments (`editable` vs `read-only`), `.gitignore` / per-task ignore policies, Workspace Trust confirmation, and `GitWorktreeManager` branch isolation.
+  - Added interactive command approval gating (`ApprovalManager`, `ApprovalPromptBanner`), Git diff collection (`ChangeSetRepository`, `DiffReview`), approved change application (`WorktreeApplyService`), virtualized message streaming, full keyboard navigation + `ShortcutHelpModal`, accessible status badges, redacted logs & diagnostic bundle export, optional `keepAwake`, `electron-updater`, macOS `.dmg`/notarization & Windows NSIS packaging pipelines, Playwright E2E (`apps/desktop/e2e/fr1-fr9.spec.ts`), and P0 security audit (`docs/SECURITY_AUDIT_P0.md`).
+- **Milestone 3A — P1 Observability, Queues & E2EE Remote Control (Steps 079–108)**
+  - Added `UsageRepository` + `TokenMeterService` + `TokenMeter` popover widget, automatic long-chat compaction, multi-account `OverviewScreen`, native desktop `NotificationService`, and FIFO per-account `TaskQueueRepository` / `TaskQueuePanel`.
+  - Upgraded `DiffReview` to offline bundled Monaco Diff Editor with side-by-side/inline toggle.
+  - Built end-to-end encrypted Remote Control (`docs/REMOTE_PROTOCOL.md`, `packages/crypto`, blind `apps/relay` WebSocket & VAPID Web Push server, outbound-only desktop `RemoteBridge` + `PairedDeviceRepository` + QR pairing & least-privilege policy, and `apps/pwa` mobile companion with QR `#fragment` pairing, WebAuthn Passkey/PIN gate, offline banner, live output, remote prompt composer, approvals, and diff review).
+  - Verified full P1 security audit (`docs/SECURITY_AUDIT_P1.md`), relay Docker/Fly/Cloud Run configs (`docs/RELAY_HOSTING.md`), and Desktop <-> Relay <-> PWA E2E suite (`tests/remote-e2e.test.ts`).
+- **Milestone 3B — P2 Polish, Cross-Platform & Release Verification (Steps 109–120)**
+  - Added embedded Monaco Code Editor (`WorkspaceCodeEditor.tsx` & `editor-files.ts`) with multi-tabs, read-only folder lock, and live diff refresh on save.
+  - Added `WorkspacePresetRepository` + `WorkspacePresetsPanel` for one-click multi-workspace restoration.
+  - Added secret-redacted `Markdown` and `JSON` task history exporters (`task-exporter.ts`).
+  - Added opt-in Tailscale / private-IP direct E2EE transport (`direct-transport.ts`) with strict RFC1918 / `100.64.0.0/10` / `*.ts.net` validation.
+  - Added Linux `AppImage` / `.deb` packaging targets (`apps/desktop/electron-builder.yml`) and D-Bus / Secret Service diagnostics (`diagnostics.ts`).
+  - Audited accessibility across all desktop and PWA views, ran final NFR benchmark verification (`docs/BENCHMARK_REPORT.md`), published `README.md`, `docs/USER_GUIDE.md`, and `docs/SECURITY.md`, and validated production macOS `.app`/`.dmg`, PWA, and Relay artifacts.
