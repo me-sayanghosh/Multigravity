@@ -157,10 +157,12 @@ describe('PWA Mobile Accounts & Live Output Screens (Step 100)', () => {
     store.setModelsForAccount('a1', []);
     store.applyAppEvent({
       type: 'message:added',
+      accountId: 'a1',
       message: { id: 'old-1', taskId: 't1', role: 'user', content: 'Old', timestamp: 1 },
     });
     store.applyAppEvent({
       type: 'messages:replaced',
+      accountId: 'a1',
       taskId: 't1',
       messages: [
         {
