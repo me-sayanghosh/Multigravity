@@ -21,7 +21,7 @@
 
 - [x] **Step 001** — Initialize repository hygiene (`.gitignore`, unstage `.DS_Store`, commit `docs/IMPLEMENTATION_PLAN.md`).
   - *Verify:* `git status` clean of `.DS_Store`; `docs/IMPLEMENTATION_PLAN.md` contains 120 numbered steps.
-- [ ] **Step 002** — Document Antigravity Terms of Service & compliance boundaries (`docs/TERMS_AND_COMPLIANCE.md`).
+- [x] **Step 002** — Document Antigravity Terms of Service & compliance boundaries (`docs/TERMS_AND_COMPLIANCE.md`).
   - *Verify:* Explicit rules for user-owned accounts only, no token extraction/reuse, no quota pooling, official `agy` CLI subprocess only.
 - [ ] **Step 003** — Document `agy` Engine Protocol Specification (`docs/ENGINE_PROTOCOL_SPEC.md`) covering `agy acp` JSON-RPC, `--output-format stream-json`, `agy models`, and `settings.json`.
   - *Verify:* Protocol spec covers streaming events, interactive permission prompts, model/effort flags (`xhigh` for Extra), and exit/error codes.
