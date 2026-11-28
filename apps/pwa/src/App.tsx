@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Fingerprint, Lock, QrCode, Shield, Smartphone, Unplug } from 'lucide-react';
+import { Fingerprint, Lock, QrCode, Shield, Smartphone, Unplug, Wifi, WifiOff } from 'lucide-react';
 import { AuthGateScreen } from './components/AuthGateScreen';
 import { getPwaTitle } from './index';
 import { PwaAuthManager, type AuthGateStatus } from './lib/authGate';
@@ -10,11 +10,23 @@ import {
   loadPairingSession,
   type StoredPairingRecord,
 } from './lib/pairingStore';
+import {
+  formatDesktopStatusBanner,
+  PwaRelayClient,
+  type RelayClientStatus,
+} from './lib/relayClient';
 
 export function App() {
   const auth = useMemo(() => new PwaAuthManager(), []);
   const [pairingRecord, setPairingRecord] = useState<StoredPairingRecord | null>(null);
   const [gateStatus, setGateStatus] = useState<AuthGateStatus>('unpaired');
+  const [relayStatus, setRelayStatus] = useState<RelayClientStatus>({
+    socketState: 'disconnected',
+    desktopOnline: false,
+    lastSeenDesktopAt: null,
+    revoked: false,
+    error: null,
+  });
   const [urlInput, setUrlInput] = useState('');
   const [deviceLabel, setDeviceLabel] = useState('My Phone');
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +64,31 @@ export function App() {
       active = false;
     };
   }, [auth]);
+
+  useEffect(() => {
+    if (gateStatus !== 'unlocked' || !pairingRecord) return;
+    let disposed = false;
+    let client: PwaRelayClient | null = null;
+    let unsubStatus: (() => void) | null = null;
+
+    void loadPairingSession().then((loaded) => {
+      if (disposed || !loaded) return;
+      client = new PwaRelayClient({
+        record: loaded.record,
+        keys: loaded.keys,
+      });
+      unsubStatus = client.onStatusChange((next) => {
+        if (!disposed) setRelayStatus(next);
+      });
+      client.connect();
+    });
+
+    return () => {
+      disposed = true;
+      unsubStatus?.();
+      client?.disconnect();
+    };
+  }, [gateStatus, pairingRecord]);
 
   const handleManualPair = async (e: FormEvent) => {
     e.preventDefault();
@@ -105,6 +142,20 @@ export function App() {
           </span>
         </div>
       </header>
+
+      {gateStatus === 'unlocked' &&
+        (() => {
+          const banner = formatDesktopStatusBanner(relayStatus);
+          if (banner.tone === 'online') return null;
+          return (
+            <div className="mg-pwa-banner" role="status" aria-live="polite">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <WifiOff size={13} aria-hidden="true" />
+                <span>{banner.text}</span>
+              </span>
+            </div>
+          );
+        })()}
 
       <main className="mg-pwa-main">
         {error && (
@@ -172,7 +223,19 @@ export function App() {
           <section className="mg-pwa-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <strong>{pairingRecord.deviceLabel}</strong>
-              <span className="mg-pwa-badge">Unlocked</span>
+              <span className="mg-pwa-badge">
+                {relayStatus.desktopOnline ? (
+                  <>
+                    <Wifi size={12} aria-hidden="true" />
+                    <span>Online</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff size={12} aria-hidden="true" />
+                    <span>Offline</span>
+                  </>
+                )}
+              </span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--muted)' }}>
               Relay: <code>{pairingRecord.relayUrl}</code>
