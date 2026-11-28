@@ -13,6 +13,7 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET),
     updateSettings: (patch) => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_UPDATE, patch),
     getEngineHealth: () => ipcRenderer.invoke(IPC_CHANNELS.ENGINE_HEALTH),
+    exportDiagnosticBundle: () => ipcRenderer.invoke(IPC_CHANNELS.DIAGNOSTICS_EXPORT),
     getUpdateStatus: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_STATUS),
     checkForUpdates: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_CHECK),
     downloadUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_DOWNLOAD),

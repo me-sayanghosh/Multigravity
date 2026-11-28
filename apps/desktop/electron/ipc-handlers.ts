@@ -1,6 +1,7 @@
 import { dialog, type BrowserWindow, type IpcMain } from 'electron';
 import { IPC_CHANNELS, type AppSettings, type CreateTaskInput } from '@multigravity/shared';
 import type { AppCore } from './core/app-core.js';
+import { writeDiagnosticBundleFile } from './core/diagnostics.js';
 import { scanFolderStats } from './workspace/folder-scanner.js';
 
 export function registerAppIpcHandlers(
@@ -26,6 +27,19 @@ export function registerAppIpcHandlers(
     core.updateSettings(patch)
   );
   ipc.handle(IPC_CHANNELS.ENGINE_HEALTH, () => core.checkEngineHealth());
+  ipc.handle(IPC_CHANNELS.DIAGNOSTICS_EXPORT, async () => {
+    const bundle = await core.generateDiagnosticBundle();
+    const win = getMainWindow();
+    const defaultName = `multigravity-diagnostics-${Date.now()}.json`;
+    const res = win
+      ? await dialog.showSaveDialog(win, { defaultPath: defaultName })
+      : await dialog.showSaveDialog({ defaultPath: defaultName });
+    if (res.canceled || !res.filePath) {
+      return { savedPath: null, bundle };
+    }
+    writeDiagnosticBundleFile(res.filePath, bundle);
+    return { savedPath: res.filePath, bundle };
+  });
   ipc.handle(IPC_CHANNELS.UPDATER_STATUS, () => core.updater.getState());
   ipc.handle(IPC_CHANNELS.UPDATER_CHECK, () => core.updater.checkForUpdates());
   ipc.handle(IPC_CHANNELS.UPDATER_DOWNLOAD, () =>

@@ -6,6 +6,7 @@ import type {
   ChangeReviewState,
   ChangeSet,
   CreateTaskInput,
+  DiagnosticBundlePayload,
   EngineHealthStatus,
   Message,
   ModelDescriptor,
@@ -32,6 +33,7 @@ import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
 import { ApprovalManager } from './approval-manager.js';
 import { AppEventBus } from './event-bus.js';
+import { buildDiagnosticBundle } from './diagnostics.js';
 import { RedactedLogger } from './logger.js';
 import { PidRegistry, type KillProcessFn } from './orphan-cleanup.js';
 import { PowerManager, type PowerSaveBlockerDriver } from './power-manager.js';
@@ -186,6 +188,16 @@ export class AppCore {
     }
     this.bus.publish({ type: 'engine:health', engineHealth: health });
     return health;
+  }
+
+  async generateDiagnosticBundle(): Promise<DiagnosticBundlePayload> {
+    const engineHealth = await this.checkEngineHealth();
+    return buildDiagnosticBundle({
+      appVersion: this.appVersion,
+      engineHealth,
+      db: this.conn.db,
+      logger: this.logger,
+    });
   }
 
   async addAccount(label: string): Promise<Account> {

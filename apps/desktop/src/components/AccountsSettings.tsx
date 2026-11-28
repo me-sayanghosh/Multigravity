@@ -19,6 +19,7 @@ interface AccountsSettingsProps {
   onCheckForUpdates?: () => Promise<void> | void;
   onDownloadUpdate?: () => Promise<void> | void;
   onInstallUpdate?: () => Promise<void> | void;
+  onExportDiagnostics?: () => Promise<string | null> | void;
   onAddAccount: (label: string) => Promise<void>;
   onRenameAccount: (accountId: string, label: string) => Promise<void>;
   onReauthAccount: (accountId: string) => Promise<void>;
@@ -34,6 +35,7 @@ export function AccountsSettings({
   onCheckForUpdates,
   onDownloadUpdate,
   onInstallUpdate,
+  onExportDiagnostics,
   onAddAccount,
   onRenameAccount,
   onReauthAccount,
@@ -44,6 +46,7 @@ export function AccountsSettings({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState('');
   const [customPathDraft, setCustomPathDraft] = useState(settings.customAgyPath ?? '');
+  const [diagMessage, setDiagMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const atLimit = accounts.length >= MAX_ACCOUNTS;
@@ -355,6 +358,36 @@ export function AccountsSettings({
               style={{ width: '100%' }}
             />
           )}
+        </section>
+      )}
+
+      {onExportDiagnostics && (
+        <section className="mg-card" aria-label="Diagnostic bundle">
+          <div className="mg-card-row">
+            <div>
+              <strong>Diagnostic Bundle</strong>
+              <div className="mg-muted" style={{ fontSize: 12 }}>
+                Exports redacted logs, engine version, and table counts (zero credentials or code).
+              </div>
+              {diagMessage && (
+                <div className="mg-muted" style={{ fontSize: 12, marginTop: 4 }} aria-live="polite">
+                  {diagMessage}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="mg-btn"
+              onClick={async () => {
+                const saved = await onExportDiagnostics();
+                if (typeof saved === 'string' && saved) {
+                  setDiagMessage(`Saved to ${saved}`);
+                }
+              }}
+            >
+              Export Diagnostics
+            </button>
+          </div>
         </section>
       )}
     </section>

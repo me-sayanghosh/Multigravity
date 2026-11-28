@@ -177,7 +177,7 @@
   - _Verify:_ Component tests verify modal focus trap and restoration.
 - [x] **Step 074** — Harden `agy` PATH discovery across macOS/Windows GUI environments (`~/.local/bin`, Homebrew, `%LOCALAPPDATA%\agy\bin`, custom path setting).
   - _Verify:_ Locator tests cover all fallback paths and user override.
-- [ ] **Step 075** — Add redacted Diagnostic Bundle exporter (app version, `agy` version, redacted logs, DB stats) for bug reports.
+- [x] **Step 075** — Add redacted Diagnostic Bundle exporter (app version, `agy` version, redacted logs, DB stats) for bug reports.
   - _Verify:_ Export test verifies zip/json contains zero credentials or source code.
 - [ ] **Step 076** — Run full verification suite (`lint`, `typecheck`, `unit`, `integration`, `e2e`) across workspace.
   - _Verify:_ Zero errors/warnings across all checks.

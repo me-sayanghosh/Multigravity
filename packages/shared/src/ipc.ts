@@ -35,6 +35,7 @@ export const IPC_CHANNELS = {
   SETTINGS_GET: 'mg:settings:get',
   SETTINGS_UPDATE: 'mg:settings:update',
   ENGINE_HEALTH: 'mg:engine:health',
+  DIAGNOSTICS_EXPORT: 'mg:diagnostics:export',
   UPDATER_STATUS: 'mg:updater:status',
   UPDATER_CHECK: 'mg:updater:check',
   UPDATER_DOWNLOAD: 'mg:updater:download',
@@ -52,6 +53,25 @@ export interface UpdateStatePayload {
   progressPercent?: number;
   errorMessage?: string;
   checkedAt?: number;
+}
+
+export interface DiagnosticBundlePayload {
+  generatedAt: string;
+  appVersion: string;
+  platform: string;
+  arch: string;
+  nodeVersion: string;
+  engineHealth: Omit<EngineHealthStatus, 'binaryPath'> & { binaryDetected: boolean };
+  dbStats: {
+    accounts: number;
+    tasks: number;
+    workspaceRoots: number;
+    messages: number;
+    changeSets: number;
+    usageRecords: number;
+    pairedDevices: number;
+  };
+  recentLogs: string[];
 }
 
 export interface AppSettings {
@@ -159,6 +179,7 @@ export interface MultiGravityBridge {
   getSettings(): Promise<AppSettings>;
   updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   getEngineHealth(): Promise<EngineHealthStatus>;
+  exportDiagnosticBundle(): Promise<{ savedPath: string | null; bundle: DiagnosticBundlePayload }>;
   getUpdateStatus(): Promise<UpdateStatePayload>;
   checkForUpdates(): Promise<UpdateStatePayload>;
   downloadUpdate(): Promise<{ ok: true }>;

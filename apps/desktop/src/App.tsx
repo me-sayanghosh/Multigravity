@@ -312,6 +312,10 @@ export function App() {
           onInstallUpdate={async () => {
             await window.multigravity?.installUpdate();
           }}
+          onExportDiagnostics={async () => {
+            const res = await window.multigravity?.exportDiagnosticBundle();
+            return res?.savedPath ?? null;
+          }}
           onAddAccount={async (label) => {
             if (!window.multigravity) return;
             const created = await window.multigravity.addAccount(label);
