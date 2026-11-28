@@ -202,7 +202,7 @@
   - _Verify:_ Component + keyboard navigation tests pass for 1–6 accounts.
 - [x] **Step 084** — Implement `NotificationService` firing native desktop notifications on `task_done`, `approval_needed`, and `quota_hit` with click-to-focus (FR13).
   - _Verify:_ Unit tests verify notification throttling, deduplication, and deep-link focus.
-- [ ] **Step 085** — Implement `TaskQueueRepository` and `AccountTaskQueue` (`enqueue`, `reorder`, `remove`, `auto-dispatch` on idle) per account (FR14).
+- [x] **Step 085** — Implement `TaskQueueRepository` and `AccountTaskQueue` (`enqueue`, `reorder`, `remove`, `auto-dispatch` on idle) per account (FR14).
   - _Verify:_ Queue state machine tests verify strict per-account FIFO execution.
 - [ ] **Step 086** — Build `TaskQueuePanel` UI inside `TaskView` and `OverviewScreen` (FR14).
   - _Verify:_ Component tests cover queuing, reordering, and canceling pending tasks.

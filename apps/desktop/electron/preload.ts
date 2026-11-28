@@ -3,6 +3,7 @@ import {
   IPC_CHANNELS,
   type AppEvent,
   type CreateTaskInput,
+  type EnqueueTaskInput,
   type MultiGravityBridge,
 } from '@multigravity/shared';
 
@@ -33,6 +34,12 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     sendPrompt: (taskId: string, prompt: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.TASKS_SEND_PROMPT, taskId, prompt),
     stopTask: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_STOP, taskId),
+    listQueuedTasks: (accountId: string) => ipcRenderer.invoke(IPC_CHANNELS.QUEUE_LIST, accountId),
+    enqueueTask: (input: EnqueueTaskInput) => ipcRenderer.invoke(IPC_CHANNELS.QUEUE_ENQUEUE, input),
+    reorderQueuedTasks: (accountId: string, orderedIds: string[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.QUEUE_REORDER, accountId, orderedIds),
+    removeQueuedTask: (accountId: string, itemId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.QUEUE_REMOVE, accountId, itemId),
     listMessages: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.MESSAGES_LIST, taskId),
     pickFolders: () => ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_PICK),
     scanFolders: (folders) => ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_SCAN, folders),

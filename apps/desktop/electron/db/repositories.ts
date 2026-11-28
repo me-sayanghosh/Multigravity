@@ -12,6 +12,8 @@ import {
   type EffortLevel,
   type Message,
   type MessageRole,
+  type QueuedTaskFolder,
+  type QueuedTaskItem,
   type Task,
   type TaskState,
   type UsageRecord,
@@ -719,5 +721,120 @@ export class UsageRepository {
       cacheReadTokens: r.cache_read_tokens,
       totalTokens: r.tokens_in + r.tokens_out + r.thinking_tokens,
     }));
+  }
+}
+
+interface TaskQueueRow {
+  id: string;
+  account_id: string;
+  title: string;
+  prompt: string;
+  model: string;
+  effort: EffortLevel;
+  folders_json: string;
+  position: number;
+  created_at: number;
+}
+
+function mapQueueRow(row: TaskQueueRow): QueuedTaskItem {
+  return {
+    id: row.id,
+    accountId: row.account_id,
+    title: row.title,
+    prompt: row.prompt,
+    model: row.model,
+    effort: row.effort,
+    folders: JSON.parse(row.folders_json) as QueuedTaskFolder[],
+    position: row.position,
+    createdAt: row.created_at,
+  };
+}
+
+export class TaskQueueRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  listByAccount(accountId: string): QueuedTaskItem[] {
+    const rows = this.db
+      .prepare(
+        'SELECT * FROM task_queue WHERE account_id = ? ORDER BY position ASC, created_at ASC'
+      )
+      .all(accountId) as unknown as TaskQueueRow[];
+    return rows.map(mapQueueRow);
+  }
+
+  enqueue(input: {
+    id?: string;
+    accountId: string;
+    title: string;
+    prompt: string;
+    model: string;
+    effort: EffortLevel;
+    folders: QueuedTaskFolder[];
+  }): QueuedTaskItem {
+    const id = input.id ?? randomUUID();
+    const now = Date.now();
+    const maxRow = this.db
+      .prepare('SELECT COALESCE(MAX(position), -1) AS max_pos FROM task_queue WHERE account_id = ?')
+      .get(input.accountId) as { max_pos: number };
+    const position = maxRow.max_pos + 1;
+
+    this.db
+      .prepare(
+        `INSERT INTO task_queue (id, account_id, title, prompt, model, effort, folders_json, position, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        id,
+        input.accountId,
+        redactSecrets(input.title),
+        redactSecrets(input.prompt),
+        input.model,
+        input.effort,
+        JSON.stringify(input.folders),
+        position,
+        now
+      );
+
+    return this.listByAccount(input.accountId).find((item) => item.id === id)!;
+  }
+
+  reorder(accountId: string, orderedIds: readonly string[]): QueuedTaskItem[] {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const existing = this.listByAccount(accountId);
+      const idToOrder = new Map(orderedIds.map((id, idx) => [id, idx]));
+      const sorted = [...existing].sort((a, b) => {
+        const oa = idToOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+        const ob = idToOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+        return oa !== ob ? oa - ob : a.position - b.position;
+      });
+      const stmt = this.db.prepare(
+        'UPDATE task_queue SET position = ? WHERE id = ? AND account_id = ?'
+      );
+      sorted.forEach((item, idx) => stmt.run(idx, item.id, accountId));
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+    return this.listByAccount(accountId);
+  }
+
+  remove(accountId: string, itemId: string): QueuedTaskItem[] {
+    this.db
+      .prepare('DELETE FROM task_queue WHERE id = ? AND account_id = ?')
+      .run(itemId, accountId);
+    const remaining = this.listByAccount(accountId);
+    return this.reorder(
+      accountId,
+      remaining.map((r) => r.id)
+    );
+  }
+
+  shiftNext(accountId: string): QueuedTaskItem | null {
+    const first = this.listByAccount(accountId)[0] ?? null;
+    if (!first) return null;
+    this.remove(accountId, first.id);
+    return first;
   }
 }

@@ -159,6 +159,24 @@ export interface PairedDevice {
   revoked: boolean;
 }
 
+export interface QueuedTaskFolder {
+  folderPath: string;
+  mode: WorkspaceRootMode;
+  ignorePatterns?: string[];
+}
+
+export interface QueuedTaskItem {
+  id: string;
+  accountId: string;
+  title: string;
+  prompt: string;
+  model: string;
+  effort: EffortLevel;
+  folders: QueuedTaskFolder[];
+  position: number;
+  createdAt: number;
+}
+
 export function isAccountStatus(value: string): value is AccountStatus {
   return (ACCOUNT_STATUSES as readonly string[]).includes(value);
 }

@@ -102,7 +102,28 @@ export const MIGRATION_002_APP_SETTINGS: Migration = {
   `,
 };
 
+export const MIGRATION_003_TASK_QUEUE: Migration = {
+  version: 3,
+  name: '003_task_queue',
+  sql: `
+    CREATE TABLE task_queue (
+      id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      prompt TEXT NOT NULL,
+      model TEXT NOT NULL,
+      effort TEXT NOT NULL,
+      folders_json TEXT NOT NULL DEFAULT '[]',
+      position INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX idx_task_queue_account_pos ON task_queue(account_id, position ASC, created_at ASC);
+  `,
+};
+
 export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_001_INITIAL,
   MIGRATION_002_APP_SETTINGS,
+  MIGRATION_003_TASK_QUEUE,
 ];

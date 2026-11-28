@@ -4,6 +4,8 @@ import type {
   ChangeSet,
   EffortLevel,
   Message,
+  QueuedTaskFolder,
+  QueuedTaskItem,
   Task,
   UsageRecord,
   WorkspaceRoot,
@@ -24,6 +26,10 @@ export const IPC_CHANNELS = {
   TASKS_CREATE: 'mg:tasks:create',
   TASKS_SEND_PROMPT: 'mg:tasks:send-prompt',
   TASKS_STOP: 'mg:tasks:stop',
+  QUEUE_LIST: 'mg:queue:list',
+  QUEUE_ENQUEUE: 'mg:queue:enqueue',
+  QUEUE_REORDER: 'mg:queue:reorder',
+  QUEUE_REMOVE: 'mg:queue:remove',
   MESSAGES_LIST: 'mg:messages:list',
   FOLDERS_PICK: 'mg:folders:pick',
   FOLDERS_SCAN: 'mg:folders:scan',
@@ -132,6 +138,15 @@ export interface CreateTaskInput {
   }>;
 }
 
+export interface EnqueueTaskInput {
+  accountId: string;
+  title: string;
+  prompt: string;
+  model: string;
+  effort: EffortLevel;
+  folders: QueuedTaskFolder[];
+}
+
 export interface ApprovalRequestPayload {
   id: string;
   accountId: string;
@@ -166,6 +181,7 @@ export type AppEvent =
       approved: boolean;
     }
   | { type: 'changeset:updated'; changeSet: ChangeSet }
+  | { type: 'queue:updated'; accountId: string; items: QueuedTaskItem[] }
   | { type: 'usage:recorded'; usage: UsageRecord }
   | { type: 'settings:updated'; settings: AppSettings }
   | { type: 'engine:health'; engineHealth: EngineHealthStatus }
@@ -228,6 +244,10 @@ export interface MultiGravityBridge {
   createTask(input: CreateTaskInput): Promise<Task>;
   sendPrompt(taskId: string, prompt: string): Promise<{ ok: true }>;
   stopTask(taskId: string): Promise<{ ok: true }>;
+  listQueuedTasks(accountId: string): Promise<QueuedTaskItem[]>;
+  enqueueTask(input: EnqueueTaskInput): Promise<QueuedTaskItem[]>;
+  reorderQueuedTasks(accountId: string, orderedIds: string[]): Promise<QueuedTaskItem[]>;
+  removeQueuedTask(accountId: string, itemId: string): Promise<QueuedTaskItem[]>;
   listMessages(taskId: string): Promise<Message[]>;
   pickFolders(): Promise<string[]>;
   scanFolders(

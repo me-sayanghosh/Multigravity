@@ -19,6 +19,7 @@ import {
   ChangeSetRepository,
   MessageRepository,
   SettingsRepository,
+  TaskQueueRepository,
   TaskRepository,
   UsageRepository,
   WorkspaceRootRepository,
@@ -40,6 +41,7 @@ import { RedactedLogger } from './logger.js';
 import { NotificationService, type NotificationDriver } from './notification-service.js';
 import { PidRegistry, type KillProcessFn } from './orphan-cleanup.js';
 import { PowerManager, type PowerSaveBlockerDriver } from './power-manager.js';
+import { AccountTaskQueueService } from './task-queue.js';
 import { TokenMeterService } from './token-meter.js';
 import { AppUpdaterManager, type AutoUpdaterDriver } from './updater.js';
 
@@ -59,6 +61,7 @@ export class AppCore {
   readonly conn: SqliteConnection;
   readonly accounts: AccountRepository;
   readonly tasks: TaskRepository;
+  readonly queueRepo: TaskQueueRepository;
   readonly messages: MessageRepository;
   readonly workspaceRoots: WorkspaceRootRepository;
   readonly changeSets: ChangeSetRepository;
@@ -72,6 +75,7 @@ export class AppCore {
   readonly logger: RedactedLogger;
   readonly notifications: NotificationService;
   readonly powerManager: PowerManager;
+  readonly taskQueue: AccountTaskQueueService;
   readonly tokenMeter: TokenMeterService;
   readonly updater: AppUpdaterManager;
   readonly supervisor: EngineProcessSupervisor;
@@ -92,6 +96,7 @@ export class AppCore {
 
     this.accounts = new AccountRepository(this.conn.db);
     this.tasks = new TaskRepository(this.conn.db);
+    this.queueRepo = new TaskQueueRepository(this.conn.db);
     this.messages = new MessageRepository(this.conn.db);
     this.workspaceRoots = new WorkspaceRootRepository(this.conn.db);
     this.changeSets = new ChangeSetRepository(this.conn.db);
@@ -108,6 +113,18 @@ export class AppCore {
     this.powerManager.setKeepAwakeEnabled(initialSettings.keepAwake);
     this.adapter.setCustomBinaryPath?.(initialSettings.customAgyPath);
     this.tokenMeter = new TokenMeterService(this.usage, this.tasks, this.workspaceRoots, this.bus);
+    this.taskQueue = new AccountTaskQueueService(this.queueRepo, this.accounts, this.bus, {
+      createAndRunQueuedItem: async (item) => {
+        const task = await this.createTask({
+          accountId: item.accountId,
+          title: item.title,
+          model: item.model,
+          effort: item.effort,
+          folders: item.folders,
+        });
+        await this.sendPrompt(task.id, item.prompt);
+      },
+    });
     this.updater = new AppUpdaterManager(this.appVersion, this.bus, options.updaterDriver);
     this.notifications = new NotificationService({
       driver: options.notificationDriver,
@@ -136,6 +153,11 @@ export class AppCore {
     this.bus.subscribe((event) => {
       if (event.type === 'task:updated') {
         this.reconcilePowerBlocker();
+      }
+      if (event.type === 'account:status' && (event.status === 'done' || event.status === 'idle')) {
+        queueMicrotask(() => {
+          void this.taskQueue.dispatchNextIfIdle(event.accountId);
+        });
       }
       this.notifications.handleEvent(event);
     });

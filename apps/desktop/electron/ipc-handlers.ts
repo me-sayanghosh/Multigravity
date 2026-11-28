@@ -1,5 +1,10 @@
 import { dialog, type BrowserWindow, type IpcMain } from 'electron';
-import { IPC_CHANNELS, type AppSettings, type CreateTaskInput } from '@multigravity/shared';
+import {
+  IPC_CHANNELS,
+  type AppSettings,
+  type CreateTaskInput,
+  type EnqueueTaskInput,
+} from '@multigravity/shared';
 import type { AppCore } from './core/app-core.js';
 import { writeDiagnosticBundleFile } from './core/diagnostics.js';
 import { scanFolderStats } from './workspace/folder-scanner.js';
@@ -72,6 +77,18 @@ export function registerAppIpcHandlers(
   );
   ipc.handle(IPC_CHANNELS.TASKS_STOP, (_e, taskId: string) =>
     core.stopTask(taskId).then(() => ({ ok: true as const }))
+  );
+  ipc.handle(IPC_CHANNELS.QUEUE_LIST, (_e, accountId: string) =>
+    core.taskQueue.listByAccount(accountId)
+  );
+  ipc.handle(IPC_CHANNELS.QUEUE_ENQUEUE, (_e, input: EnqueueTaskInput) =>
+    core.taskQueue.enqueue(input)
+  );
+  ipc.handle(IPC_CHANNELS.QUEUE_REORDER, (_e, accountId: string, orderedIds: string[]) =>
+    core.taskQueue.reorder(accountId, orderedIds)
+  );
+  ipc.handle(IPC_CHANNELS.QUEUE_REMOVE, (_e, accountId: string, itemId: string) =>
+    core.taskQueue.remove(accountId, itemId)
   );
   ipc.handle(IPC_CHANNELS.MESSAGES_LIST, (_e, taskId: string) => core.listMessages(taskId));
   ipc.handle(IPC_CHANNELS.FOLDERS_LIST_BY_TASK, (_e, taskId: string) =>
