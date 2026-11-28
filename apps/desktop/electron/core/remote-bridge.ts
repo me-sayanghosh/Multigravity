@@ -749,7 +749,16 @@ export class RemoteBridge {
           }
 
           if (taskId) {
-            await this.core.sendPrompt(taskId, prompt);
+            if (!targetTask) {
+              await respond(false, undefined, 'TASK_NOT_FOUND', `Task not found: ${taskId}`);
+              return;
+            }
+            void this.core.sendPrompt(taskId, prompt).catch((err) => {
+              this.core.logger.warn('remote', 'Remote sendPrompt failed', {
+                taskId,
+                error: err instanceof Error ? err.message : String(err),
+              });
+            });
             await respond(true, { taskId });
             return;
           }
@@ -763,7 +772,12 @@ export class RemoteBridge {
             effort,
             folders: folderCheck.folders,
           });
-          await this.core.sendPrompt(task.id, prompt);
+          void this.core.sendPrompt(task.id, prompt).catch((err) => {
+            this.core.logger.warn('remote', 'Remote sendPrompt failed', {
+              taskId: task.id,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          });
           await respond(true, { task });
           return;
         }

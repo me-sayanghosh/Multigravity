@@ -242,7 +242,7 @@
   - _Verify:_ Push payload test triggers service worker notification for `task_done`, `approval_needed`, `quota_hit`.
 - [x] **Step 104** — Wire desktop `RemoteBridge` -> Relay Web Push dispatch when tasks hit `done`, `waiting_approval`, or `quota_hit` (FR19).
   - _Verify:_ Integration test verifies push dispatch on state transitions.
-- [ ] **Step 105** — Write Desktop <-> Relay <-> PWA end-to-end test suite (pairing, streaming `< 2s`, prompt `< 5s`, approval, device revocation).
+- [x] **Step 105** — Write Desktop <-> Relay <-> PWA end-to-end test suite (pairing, streaming `< 2s`, prompt `< 5s`, approval, device revocation).
   - _Verify:_ Full E2E remote control suite passes.
 - [ ] **Step 106** — Add Relay deployment assets (`Dockerfile`, `fly.toml` / Cloud Run config, `docs/RELAY_HOSTING.md`).
   - _Verify:_ Docker build and healthcheck pass.
