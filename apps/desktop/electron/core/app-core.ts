@@ -103,6 +103,7 @@ export class AppCore {
   private readonly appVersion: string;
   private readonly modelCatalog: ModelCatalogService;
   private readonly taskWorkingDirs = new Map<string, { cwd: string; extraDirs: string[] }>();
+  private shuttingDown = false;
 
   constructor(options: AppCoreOptions) {
     this.adapter = options.adapter;
@@ -595,6 +596,8 @@ export class AppCore {
   }
 
   async shutdown(): Promise<void> {
+    if (this.shuttingDown) return;
+    this.shuttingDown = true;
     await this.remoteBridge.stop();
     this.powerManager.dispose();
     await this.supervisor.stopAll();
