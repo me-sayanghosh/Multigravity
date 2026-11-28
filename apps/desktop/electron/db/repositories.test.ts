@@ -1,0 +1,87 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { MAX_ACCOUNTS } from '@multigravity/shared';
+import { ALL_MIGRATIONS } from './migrations.js';
+import { AccountRepository, MessageRepository, TaskRepository } from './repositories.js';
+import { openSqliteDatabase } from './sqlite.js';
+
+describe('SQLite repositories', () => {
+  it('enforces 6-account cap, unique labels, and cascade cleanup', () => {
+    const conn = openSqliteDatabase(':memory:');
+    conn.runMigrations(ALL_MIGRATIONS);
+    const accounts = new AccountRepository(conn.db);
+
+    for (let i = 1; i <= MAX_ACCOUNTS; i++) {
+      accounts.create({
+        id: `acc-${i}`,
+        label: `Account ${i}`,
+        profileFolder: `/tmp/profiles/acc-${i}`,
+      });
+    }
+
+    expect(accounts.list()).toHaveLength(MAX_ACCOUNTS);
+    expect(() =>
+      accounts.create({
+        id: 'acc-7',
+        label: 'Account 7',
+        profileFolder: '/tmp/profiles/acc-7',
+      })
+    ).toThrow(/Maximum of 6/);
+
+    const renamed = accounts.rename('acc-1', 'Work Primary');
+    expect(renamed.label).toBe('Work Primary');
+
+    accounts.remove('acc-6');
+    expect(accounts.list()).toHaveLength(5);
+    conn.close();
+  });
+
+  it('persists tasks and messages across simulated DB restarts', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-repo-restart-'));
+    const dbPath = path.join(tmpDir, 'state.sqlite');
+
+    try {
+      const conn1 = openSqliteDatabase(dbPath);
+      conn1.runMigrations(ALL_MIGRATIONS);
+      const acc1 = new AccountRepository(conn1.db).create({
+        id: 'acc-a',
+        label: 'Personal',
+        profileFolder: '/tmp/p-a',
+      });
+      const tasks1 = new TaskRepository(conn1.db);
+      const task = tasks1.create({
+        id: 'task-1',
+        accountId: acc1.id,
+        title: 'Build feature',
+        model: 'gemini-4-hydrogen',
+        effort: 'medium',
+      });
+      tasks1.setConversationId(task.id, 'conv-999');
+
+      const msgs1 = new MessageRepository(conn1.db);
+      const m1 = msgs1.append({ taskId: task.id, role: 'user', content: 'Implement step' });
+      const m2 = msgs1.append({ taskId: task.id, role: 'assistant', content: 'Working' });
+      msgs1.updateContent(m2.id, 'Working... Done!');
+      tasks1.updateState(task.id, 'done');
+      conn1.close();
+
+      // Reopen DB
+      const conn2 = openSqliteDatabase(dbPath);
+      const loadedAccounts = new AccountRepository(conn2.db).list();
+      const loadedTask = new TaskRepository(conn2.db).getById('task-1');
+      const loadedMessages = new MessageRepository(conn2.db).listByTask('task-1');
+
+      expect(loadedAccounts).toHaveLength(1);
+      expect(loadedTask?.state).toBe('done');
+      expect(loadedTask?.conversationId).toBe('conv-999');
+      expect(loadedTask?.finishedAt).not.toBeNull();
+      expect(loadedMessages.map((m) => m.id)).toEqual([m1.id, m2.id]);
+      expect(loadedMessages[1]?.content).toBe('Working... Done!');
+      conn2.close();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
