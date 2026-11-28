@@ -61,11 +61,14 @@ linux:
         - x64
         - arm64
   desktop:
-    StartupWMClass: multi-gravity
+    entry:
+      StartupWMClass: multi-gravity
 deb:
   depends:
     - libsecret-1-0
     - gnome-keyring | kwallet6 | libkf5wallet5
 publish:
   provider: github
+  owner: multigravity
+  repo: multigravity
   releaseType: release
