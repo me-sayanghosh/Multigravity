@@ -39,7 +39,7 @@
   - *Verify:* Multi-turn script preserves `conversation_id` and emits `usage` counts.
 - [x] **Step 010** — Test `agy acp` JSON-RPC session lifecycle, streaming updates, multi-root workspace folders, and interactive `Allow`/`Deny` permission roundtrip.
   - *Verify:* ACP spike script triggers a command approval request and resolves it via JSON-RPC.
-- [ ] **Step 011** — Verify quota-hit and auth-required error payloads from `agy` so `quota_hit` vs `error` states are distinguishable.
+- [x] **Step 011** — Verify quota-hit and auth-required error payloads from `agy` so `quota_hit` vs `error` states are distinguishable.
   - *Verify:* Error classification matrix documented and unit-tested.
 - [ ] **Step 012** — **GATE 1:** Publish `docs/GATE_1_REPORT.md` confirming CLI isolated concurrent logins, `agy models`, terms review, and structured output.
   - *Verify:* All Gate 1 criteria checked and signed off before Milestone 1 begins.
