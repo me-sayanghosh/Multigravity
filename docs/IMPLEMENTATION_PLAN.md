@@ -109,7 +109,7 @@
   - _Verify:_ Tests verify plan-restricted models are disabled/hidden per account.
 - [x] **Step 040** — Build `ModelAndEffortPicker` UI (Gemini 4 Hydrogen `Low/Medium/High/Extra->xhigh`, adjustable Gemini `Low/Medium/High`, fixed Orchestrator `Carbon`/`Argon` disabled with reason, new-task `Medium` default) (FR4).
   - _Verify:_ Component tests verify all 3 model types and default `Medium`.
-- [ ] **Step 041** — Implement `WorkspaceRootRepository` and Electron folder-picker IPC for attaching multiple folders (`editable` vs `read-only`) per task (FR7).
+- [x] **Step 041** — Implement `WorkspaceRootRepository` and Electron folder-picker IPC for attaching multiple folders (`editable` vs `read-only`) per task (FR7).
   - _Verify:_ Repo & IPC tests verify multi-root attachment and mode persistence.
 - [ ] **Step 042** — Implement `.gitignore` + per-task ignore-pattern matcher (`node_modules`, build output, `.git`, custom globs) and on-demand read guardrails (no preloading).
   - _Verify:_ Unit tests verify ignored paths are excluded from workspace scans/reads.

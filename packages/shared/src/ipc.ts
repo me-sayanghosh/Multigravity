@@ -6,6 +6,7 @@ import type {
   Message,
   Task,
   UsageRecord,
+  WorkspaceRoot,
   WorkspaceRootMode,
 } from './entities.js';
 import type { ModelDescriptor } from './models.js';
@@ -25,6 +26,7 @@ export const IPC_CHANNELS = {
   TASKS_STOP: 'mg:tasks:stop',
   MESSAGES_LIST: 'mg:messages:list',
   FOLDERS_PICK: 'mg:folders:pick',
+  FOLDERS_LIST_BY_TASK: 'mg:folders:list-by-task',
   APPROVAL_RESPOND: 'mg:approval:respond',
   DIFF_GET: 'mg:diff:get',
   DIFF_REVIEW: 'mg:diff:review',
@@ -119,6 +121,7 @@ export interface MultiGravityBridge {
   stopTask(taskId: string): Promise<{ ok: true }>;
   listMessages(taskId: string): Promise<Message[]>;
   pickFolders(): Promise<string[]>;
+  listTaskFolders(taskId: string): Promise<WorkspaceRoot[]>;
   respondToApproval(
     approvalId: string,
     approved: boolean,

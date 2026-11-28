@@ -9,6 +9,8 @@ import {
   type MessageRole,
   type Task,
   type TaskState,
+  type WorkspaceRoot,
+  type WorkspaceRootMode,
 } from '@multigravity/shared';
 
 interface AccountRow {
@@ -277,5 +279,78 @@ export class MessageRepository {
 
   updateContent(id: string, content: string): void {
     this.db.prepare('UPDATE messages SET content = ? WHERE id = ?').run(content, id);
+  }
+}
+
+interface WorkspaceRootRow {
+  id: string;
+  task_id: string;
+  folder_path: string;
+  mode: WorkspaceRootMode;
+  worktree_path: string | null;
+  branch_name: string | null;
+  ignore_patterns_json: string;
+}
+
+function mapWorkspaceRoot(row: WorkspaceRootRow): WorkspaceRoot {
+  return {
+    id: row.id,
+    taskId: row.task_id,
+    folderPath: row.folder_path,
+    mode: row.mode,
+    worktreePath: row.worktree_path,
+    branchName: row.branch_name,
+    ignorePatterns: JSON.parse(row.ignore_patterns_json) as string[],
+  };
+}
+
+export const DEFAULT_IGNORE_PATTERNS = [
+  'node_modules',
+  'dist',
+  'build',
+  'out',
+  '.git',
+  '.multigravity',
+];
+
+export class WorkspaceRootRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  listByTask(taskId: string): WorkspaceRoot[] {
+    const rows = this.db
+      .prepare('SELECT * FROM workspace_roots WHERE task_id = ?')
+      .all(taskId) as unknown as WorkspaceRootRow[];
+    return rows.map(mapWorkspaceRoot);
+  }
+
+  attach(input: {
+    id?: string;
+    taskId: string;
+    folderPath: string;
+    mode: WorkspaceRootMode;
+    ignorePatterns?: string[];
+  }): WorkspaceRoot {
+    const id = input.id ?? randomUUID();
+    const patterns = input.ignorePatterns ?? DEFAULT_IGNORE_PATTERNS;
+    this.db
+      .prepare(
+        'INSERT INTO workspace_roots (id, task_id, folder_path, mode, worktree_path, branch_name, ignore_patterns_json) VALUES (?, ?, ?, ?, NULL, NULL, ?)'
+      )
+      .run(id, input.taskId, input.folderPath, input.mode, JSON.stringify(patterns));
+    return this.listByTask(input.taskId).find((r) => r.id === id)!;
+  }
+
+  updateWorktree(id: string, worktreePath: string | null, branchName: string | null): void {
+    this.db
+      .prepare('UPDATE workspace_roots SET worktree_path = ?, branch_name = ? WHERE id = ?')
+      .run(worktreePath, branchName, id);
+  }
+
+  updateMode(id: string, mode: WorkspaceRootMode): void {
+    this.db.prepare('UPDATE workspace_roots SET mode = ? WHERE id = ?').run(mode, id);
+  }
+
+  remove(id: string): void {
+    this.db.prepare('DELETE FROM workspace_roots WHERE id = ?').run(id);
   }
 }

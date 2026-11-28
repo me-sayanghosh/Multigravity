@@ -11,7 +11,12 @@ import type {
 } from '@multigravity/shared';
 import { APP_NAME, MAX_ACCOUNTS } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from '../db/migrations.js';
-import { AccountRepository, MessageRepository, TaskRepository } from '../db/repositories.js';
+import {
+  AccountRepository,
+  MessageRepository,
+  TaskRepository,
+  WorkspaceRootRepository,
+} from '../db/repositories.js';
 import { openSqliteDatabase, type SqliteConnection } from '../db/sqlite.js';
 import type { IAgentEngineAdapter } from '../engine/adapter.js';
 import { ModelCatalogService } from '../engine/model-catalog.js';
@@ -32,6 +37,7 @@ export class AppCore {
   readonly accounts: AccountRepository;
   readonly tasks: TaskRepository;
   readonly messages: MessageRepository;
+  readonly workspaceRoots: WorkspaceRootRepository;
   readonly profiles: ProfileDirectoryManager;
   readonly bus: AppEventBus;
   readonly supervisor: EngineProcessSupervisor;
@@ -53,6 +59,7 @@ export class AppCore {
     this.accounts = new AccountRepository(this.conn.db);
     this.tasks = new TaskRepository(this.conn.db);
     this.messages = new MessageRepository(this.conn.db);
+    this.workspaceRoots = new WorkspaceRootRepository(this.conn.db);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.bus = new AppEventBus();
     this.supervisor = new EngineProcessSupervisor(this.adapter);
@@ -179,6 +186,15 @@ export class AppCore {
       effort: input.effort,
       state: 'running',
     });
+
+    for (const folder of input.folders) {
+      this.workspaceRoots.attach({
+        taskId: task.id,
+        folderPath: folder.folderPath,
+        mode: folder.mode,
+        ignorePatterns: folder.ignorePatterns,
+      });
+    }
 
     const primaryFolder = input.folders[0]?.folderPath ?? process.cwd();
     const extraDirs = input.folders.slice(1).map((f) => f.folderPath);

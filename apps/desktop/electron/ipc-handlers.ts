@@ -45,6 +45,9 @@ export function registerAppIpcHandlers(
     core.stopTask(taskId).then(() => ({ ok: true as const }))
   );
   ipc.handle(IPC_CHANNELS.MESSAGES_LIST, (_e, taskId: string) => core.listMessages(taskId));
+  ipc.handle(IPC_CHANNELS.FOLDERS_LIST_BY_TASK, (_e, taskId: string) =>
+    core.workspaceRoots.listByTask(taskId)
+  );
   ipc.handle(IPC_CHANNELS.APPROVAL_RESPOND, (_e, approvalId: string, approved: boolean) =>
     core.respondToApproval(approvalId, approved).then(() => ({ ok: true as const }))
   );
