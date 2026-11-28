@@ -25,10 +25,13 @@ export interface KeyboardNavigationOptions {
   activeAccountId: string | null;
   activeTaskId: string | null;
   activeScreen: ActiveScreen;
+  shortcutsOpen?: boolean;
   pendingApprovals: ApprovalRequestPayload[];
   onSelectAccount: (accountId: string) => void;
   onNavigate: (screen: ActiveScreen) => void;
   onOpenDiff?: (taskId: string) => void;
+  onToggleShortcutsHelp?: () => void;
+  onCloseShortcutsHelp?: () => void;
   onRespondToApproval?: (approvalId: string, approved: boolean) => void;
 }
 
@@ -41,13 +44,25 @@ export function handleGlobalShortcut(
     activeAccountId,
     activeTaskId,
     activeScreen,
+    shortcutsOpen = false,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onOpenDiff,
+    onToggleShortcutsHelp,
+    onCloseShortcutsHelp,
     onRespondToApproval,
   } = options;
   const mod = Boolean(event.metaKey || event.ctrlKey);
+
+  if (mod && !event.altKey && (event.key === '/' || event.key === '?')) {
+    if (onToggleShortcutsHelp) {
+      event.preventDefault();
+      onToggleShortcutsHelp();
+      return true;
+    }
+    return false;
+  }
 
   if (mod && !event.altKey && !event.shiftKey && /^[1-6]$/.test(event.key)) {
     const index = Number(event.key) - 1;
@@ -83,6 +98,11 @@ export function handleGlobalShortcut(
   }
 
   if (event.key === 'Escape') {
+    if (shortcutsOpen && onCloseShortcutsHelp) {
+      event.preventDefault();
+      onCloseShortcutsHelp();
+      return true;
+    }
     if (activeScreen === 'diff' || (activeScreen !== 'task' && activeAccountId)) {
       event.preventDefault();
       onNavigate('task');
@@ -123,10 +143,13 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
     activeAccountId,
     activeTaskId,
     activeScreen,
+    shortcutsOpen,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onOpenDiff,
+    onToggleShortcutsHelp,
+    onCloseShortcutsHelp,
     onRespondToApproval,
   } = options;
 
@@ -137,10 +160,13 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
         activeAccountId,
         activeTaskId,
         activeScreen,
+        shortcutsOpen,
         pendingApprovals,
         onSelectAccount,
         onNavigate,
         onOpenDiff,
+        onToggleShortcutsHelp,
+        onCloseShortcutsHelp,
         onRespondToApproval,
       });
     };
@@ -152,10 +178,13 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
     activeAccountId,
     activeTaskId,
     activeScreen,
+    shortcutsOpen,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onOpenDiff,
+    onToggleShortcutsHelp,
+    onCloseShortcutsHelp,
     onRespondToApproval,
   ]);
 }

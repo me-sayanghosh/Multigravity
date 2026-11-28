@@ -6,6 +6,7 @@ import { AppShell } from './components/AppShell';
 import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
 import type { DraftFolderAttachment } from './components/FolderChips';
+import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
 import {
@@ -48,6 +49,7 @@ export function App() {
     accountId: string;
     candidates: PendingTrustCandidate[];
   } | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [compatDismissed, setCompatDismissed] = useState(false);
 
   const accounts = accountOrder
@@ -240,10 +242,13 @@ export function App() {
     activeAccountId,
     activeTaskId,
     activeScreen,
+    shortcutsOpen,
     pendingApprovals: activeApprovals,
     onSelectAccount: selectAccount,
     onNavigate: setActiveScreen,
     onOpenDiff: (taskId) => void handleOpenDiff(taskId),
+    onToggleShortcutsHelp: () => setShortcutsOpen((prev) => !prev),
+    onCloseShortcutsHelp: () => setShortcutsOpen(false),
     onRespondToApproval: (approvalId, approved) => {
       void window.multigravity?.respondToApproval(approvalId, approved);
     },
@@ -273,6 +278,14 @@ export function App() {
                   : 'agy CLI missing'
                 : 'Connecting...'}
             </span>
+            <button
+              type="button"
+              className="mg-btn"
+              aria-label="Keyboard shortcuts (Cmd+/)"
+              onClick={() => setShortcutsOpen(true)}
+            >
+              Shortcuts
+            </button>
           </div>
         </>
       }
@@ -395,6 +408,7 @@ export function App() {
           setPendingTrust(null);
         }}
       />
+      <ShortcutHelpModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </AppShell>
   );
 }

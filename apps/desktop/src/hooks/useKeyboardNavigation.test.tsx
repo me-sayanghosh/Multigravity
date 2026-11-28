@@ -106,6 +106,24 @@ describe('useKeyboardNavigation & AccountRail keyboard navigation', () => {
       }
     );
     expect(onNavigate).toHaveBeenLastCalledWith('task');
+
+    const onToggleShortcutsHelp = vi.fn();
+    expect(
+      handleGlobalShortcut(
+        { key: '/', metaKey: true, preventDefault },
+        {
+          accounts,
+          activeAccountId: 'acc-1',
+          activeTaskId: 't1',
+          activeScreen: 'task',
+          pendingApprovals: [],
+          onSelectAccount,
+          onNavigate,
+          onToggleShortcutsHelp,
+        }
+      )
+    ).toBe(true);
+    expect(onToggleShortcutsHelp).toHaveBeenCalledTimes(1);
   });
 
   it('triggers y/n approval shortcuts only outside editable elements', () => {
