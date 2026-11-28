@@ -100,7 +100,8 @@ describe('RemoteBridge outbound E2EE bridge (Step 093)', () => {
 
   it('connects outbound-only to relay, pairs via QR fragment, and streams encrypted AppEventBus events', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-remote-bridge-'));
-    const core = new AppCore({ dataDir, adapter: new MockEngineAdapter() });
+    const adapter = new MockEngineAdapter();
+    const core = new AppCore({ dataDir, adapter });
     const bridge = new RemoteBridge({
       core,
       pairedDevices: core.pairedDevices,
@@ -183,7 +184,7 @@ describe('RemoteBridge outbound E2EE bridge (Step 093)', () => {
     expect(core.pairedDevices.getById(mobileId)?.label).toBe('Sayan iPhone');
 
     // Trigger AppCore state change -> AppEventBus -> encrypted push frame over relay
-    await core.addAccount('Work Account');
+    const account = await core.addAccount('Work Account');
     const eventFrame = (await waitFor(() =>
       mobileReceived.find((m) => m.type === 'relay_frame' && Number(m.seq) >= 2)
     )) as unknown as EncryptedEnvelope;
@@ -192,6 +193,42 @@ describe('RemoteBridge outbound E2EE bridge (Step 093)', () => {
       envelope: eventFrame,
     });
     expect(decryptedEvent.kind).toBe('event');
+
+    // Step 102 verification: risky engine prompt triggers permission_request, remote responds -> engine resumes to completion
+    adapter.requirePermissionOnPrompt = true;
+    const task = await core.createTask({
+      accountId: account.id,
+      title: 'Approval Resume Test',
+      model: 'gemini-4-hydrogen',
+      effort: 'medium',
+      folders: [],
+    });
+    const promptPromise = core.sendPrompt(task.id, 'Execute risky test');
+    await waitFor(() => core.approvals.listPending()[0]);
+    const pendingApproval = core.approvals.listPending()[0]!;
+
+    mobileWs.send(
+      JSON.stringify(
+        await encryptJson({
+          key: mobileKeys.m2dKey,
+          roomId: parsed.roomId,
+          fromDeviceId: mobileId,
+          toDeviceId: parsed.desktopId,
+          direction: 'm2d',
+          seq: 2,
+          payload: {
+            kind: 'rpc_request',
+            requestId: 'req-approve-1',
+            action: 'respond_approval',
+            payload: { approvalId: pendingApproval.id, approved: true },
+          },
+        })
+      )
+    );
+
+    await promptPromise;
+    expect(core.approvals.listPending()).toHaveLength(0);
+    expect(core.tasks.getById(task.id)?.state).toBe('done');
 
     // Verify relay never saw plaintext labels/secrets
     const relayDump = JSON.stringify(relay.observedFrames);

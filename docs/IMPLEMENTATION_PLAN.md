@@ -236,7 +236,7 @@
   - _Verify:_ Mobile viewport UI tests pass.
 - [x] **Step 101** — Build `apps/pwa` Remote Prompt Composer (send prompts, pick model & effort, start/stop tasks) (FR17).
   - _Verify:_ Round-trip test verifies prompt reaches desktop engine `< 5s`.
-- [ ] **Step 102** — Build `apps/pwa` Remote Approval Banner & Diff Review screen (approve/reject commands and diffs from phone) (FR18).
+- [x] **Step 102** — Build `apps/pwa` Remote Approval Banner & Diff Review screen (approve/reject commands and diffs from phone) (FR18).
   - _Verify:_ Remote approval resumes desktop engine cleanly.
 - [ ] **Step 103** — Implement Web Push (`web-push` VAPID) subscription API in `apps/relay` and push handler in `apps/pwa` service worker (FR19).
   - _Verify:_ Push payload test triggers service worker notification for `task_done`, `approval_needed`, `quota_hit`.

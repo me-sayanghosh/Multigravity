@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import type { AppEvent, Message, ModelDescriptor } from '@multigravity/shared';
+import type { AppEvent, ChangeSet, Message, ModelDescriptor } from '@multigravity/shared';
 import {
   Activity,
+  FileDiff,
   Fingerprint,
   LayoutGrid,
   Lock,
@@ -14,6 +15,8 @@ import {
 } from 'lucide-react';
 import { AuthGateScreen } from './components/AuthGateScreen';
 import { MobileAccountsScreen } from './components/MobileAccountsScreen';
+import { MobileApprovalBanner } from './components/MobileApprovalBanner';
+import { MobileDiffReviewScreen } from './components/MobileDiffReviewScreen';
 import { MobileLiveOutputScreen } from './components/MobileLiveOutputScreen';
 import { MobilePromptComposer } from './components/MobilePromptComposer';
 import { getPwaTitle } from './index';
@@ -38,7 +41,7 @@ export function App() {
   const clientRef = useRef<PwaRelayClient | null>(null);
   const [pairingRecord, setPairingRecord] = useState<StoredPairingRecord | null>(null);
   const [gateStatus, setGateStatus] = useState<AuthGateStatus>('unpaired');
-  const [activeTab, setActiveTab] = useState<'accounts' | 'live' | 'device'>('accounts');
+  const [activeTab, setActiveTab] = useState<'accounts' | 'live' | 'review' | 'device'>('accounts');
   const [relayStatus, setRelayStatus] = useState<RelayClientStatus>({
     socketState: 'disconnected',
     desktopOnline: false,
@@ -54,12 +57,14 @@ export function App() {
   const tasksByAccount = useRemoteStore((s) => s.tasksByAccount);
   const messagesByTask = useRemoteStore((s) => s.messagesByTask);
   const approvalsById = useRemoteStore((s) => s.approvalsById);
+  const changeSetsByTask = useRemoteStore((s) => s.changeSetsByTask);
   const modelsByAccount = useRemoteStore((s) => s.modelsByAccount);
   const selectedAccountId = useRemoteStore((s) => s.selectedAccountId);
   const selectedTaskByAccount = useRemoteStore((s) => s.selectedTaskByAccount);
   const setSelectedAccountId = useRemoteStore((s) => s.setSelectedAccountId);
   const setSelectedTask = useRemoteStore((s) => s.setSelectedTask);
   const setMessagesForTask = useRemoteStore((s) => s.setMessagesForTask);
+  const setChangeSetForTask = useRemoteStore((s) => s.setChangeSetForTask);
   const setModelsForAccount = useRemoteStore((s) => s.setModelsForAccount);
   const applySnapshot = useRemoteStore((s) => s.applySnapshot);
   const applyAppEvent = useRemoteStore((s) => s.applyAppEvent);
@@ -203,7 +208,21 @@ export function App() {
     : null;
   const activeTask = activeAccountTasks.find((t) => t.id === activeTaskId) ?? null;
   const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
+  const activeChangeSet = activeTaskId ? (changeSetsByTask[activeTaskId] ?? null) : null;
   const activeModels = selectedAccount ? (modelsByAccount[selectedAccount.id] ?? []) : [];
+  const allApprovals = Object.values(approvalsById);
+  const accountApprovals = selectedAccount
+    ? allApprovals.filter((a) => a.accountId === selectedAccount.id)
+    : allApprovals;
+
+  const refreshTaskDiff = (taskId: string) => {
+    const client = clientRef.current;
+    if (!client) return;
+    void client
+      .callRpc<{ changeSet: ChangeSet | null }>('get_diff', { taskId })
+      .then((res) => setChangeSetForTask(taskId, res.changeSet ?? null))
+      .catch(() => {});
+  };
 
   const refreshTaskMessages = (taskId: string) => {
     const client = clientRef.current;
@@ -355,6 +374,16 @@ export function App() {
           />
         ) : activeTab === 'live' ? (
           <>
+            <MobileApprovalBanner
+              approvals={accountApprovals}
+              onRespond={async (approvalId, approved, editedCommand) => {
+                await clientRef.current?.callRpc('respond_approval', {
+                  approvalId,
+                  approved,
+                  editedCommand,
+                });
+              }}
+            />
             <MobileLiveOutputScreen
               account={selectedAccount}
               tasks={activeAccountTasks}
@@ -392,6 +421,38 @@ export function App() {
                 }}
               />
             )}
+          </>
+        ) : activeTab === 'review' ? (
+          <>
+            <MobileApprovalBanner
+              approvals={allApprovals}
+              onRespond={async (approvalId, approved, editedCommand) => {
+                await clientRef.current?.callRpc('respond_approval', {
+                  approvalId,
+                  approved,
+                  editedCommand,
+                });
+              }}
+            />
+            <MobileDiffReviewScreen
+              taskTitle={activeTask?.title ?? null}
+              changeSet={activeChangeSet}
+              onRefresh={() => {
+                if (activeTaskId) refreshTaskDiff(activeTaskId);
+              }}
+              onReview={async (changeSetId, decision, comment) => {
+                const client = clientRef.current;
+                if (!client) return;
+                const res = await client.callRpc<{ changeSet: ChangeSet }>('review_diff', {
+                  changeSetId,
+                  decision,
+                  comment,
+                });
+                if (res?.changeSet && activeTaskId) {
+                  setChangeSetForTask(activeTaskId, res.changeSet);
+                }
+              }}
+            />
           </>
         ) : (
           <section className="mg-pwa-card">
@@ -462,6 +523,17 @@ export function App() {
           >
             <Activity size={16} aria-hidden="true" />
             <span>Live</span>
+          </button>
+          <button
+            type="button"
+            className={`mg-pwa-nav-btn ${activeTab === 'review' ? 'mg-pwa-nav-btn--active' : ''}`}
+            onClick={() => {
+              setActiveTab('review');
+              if (activeTaskId) refreshTaskDiff(activeTaskId);
+            }}
+          >
+            <FileDiff size={16} aria-hidden="true" />
+            <span>Review{allApprovals.length > 0 ? ` (${allApprovals.length})` : ''}</span>
           </button>
           <button
             type="button"
