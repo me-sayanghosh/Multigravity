@@ -146,9 +146,16 @@ export class AppCore {
     const existing = this.accounts.getById(accountId);
     if (!existing) throw new Error(`Account not found: ${accountId}`);
     await this.supervisor.stopAccount(accountId);
-    const auth = await this.adapter.authenticateInteractive(existing.profileFolder);
+    const profileFolder = this.profiles.ensureProfileDirectory(accountId);
+    const auth = await this.adapter.authenticateInteractive(profileFolder);
     if (!auth.authenticated) {
       throw new Error('Re-authentication did not complete.');
+    }
+    try {
+      const models = await this.adapter.listModels(profileFolder);
+      this.modelCache.set(accountId, models);
+    } catch {
+      // keep existing cache if refresh fails
     }
     const updated = this.accounts.updateStatus(accountId, 'idle');
     this.bus.publish({ type: 'account:updated', account: updated });

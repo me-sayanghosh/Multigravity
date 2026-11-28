@@ -101,7 +101,7 @@
 
 ## Milestone 2: MVP (v1) — All P0 Requirements (FR1–FR10) on Up to 6 Accounts (Steps 37–78)
 
-- [ ] **Step 037** — Enforce 6-account limit, label editing, account removal (cleaning profile folder + DB cascade), and re-authentication (FR1, FR2).
+- [x] **Step 037** — Enforce 6-account limit, label editing, account removal (cleaning profile folder + DB cascade), and re-authentication (FR1, FR2).
   - _Verify:_ Unit + UI tests enforce max 6 accounts and clean removal.
 - [ ] **Step 038** — Build `AccountsSettings` screen (Add, Rename, Re-authenticate, Remove, guided `agy` CLI install instructions when missing).
   - _Verify:_ Component tests cover empty state, CLI-missing wizard, and 6-account limit.

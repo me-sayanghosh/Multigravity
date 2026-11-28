@@ -108,6 +108,13 @@ export class AccountRepository {
       throw new Error('Account label cannot be empty.');
     }
 
+    const dup = this.db
+      .prepare('SELECT id FROM accounts WHERE LOWER(label) = LOWER(?)')
+      .get(trimmedLabel) as { id: string } | undefined;
+    if (dup) {
+      throw new Error(`Account label "${trimmedLabel}" is already in use.`);
+    }
+
     const now = Date.now();
     const id = input.id ?? randomUUID();
     this.db
@@ -123,6 +130,12 @@ export class AccountRepository {
     const trimmed = label.trim();
     if (!trimmed) {
       throw new Error('Account label cannot be empty.');
+    }
+    const dup = this.db
+      .prepare('SELECT id FROM accounts WHERE LOWER(label) = LOWER(?) AND id != ?')
+      .get(trimmed, id) as { id: string } | undefined;
+    if (dup) {
+      throw new Error(`Account label "${trimmed}" is already in use.`);
     }
     const now = Date.now();
     const info = this.db
