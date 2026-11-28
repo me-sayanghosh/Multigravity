@@ -115,7 +115,7 @@
   - _Verify:_ Unit tests verify ignored paths are excluded from workspace scans/reads.
 - [x] **Step 043** — Implement folder size & file-count scanner with configurable large-folder pre-start warning dialog.
   - _Verify:_ Large synthetic directory triggers warning before engine start.
-- [ ] **Step 044** — Build `FolderChips` UI component showing attached folders, `editable`/`read-only` toggle, ignore rules editor, and size badge (FR7).
+- [x] **Step 044** — Build `FolderChips` UI component showing attached folders, `editable`/`read-only` toggle, ignore rules editor, and size badge (FR7).
   - _Verify:_ Component tests verify adding/removing/toggling folder modes.
 - [ ] **Step 045** — Implement `GitWorktreeManager` (`simple-git`) creating one isolated git worktree per editable repository root per task (FR9).
   - _Verify:_ Integration test creates 2 worktrees on the same repo on separate branches and cleans up cleanly.

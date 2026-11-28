@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { APP_NAME, type Account, type EffortLevel } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
 import { AppShell } from './components/AppShell';
+import type { DraftFolderAttachment } from './components/FolderChips';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
 import { useAppStore } from './store/appStore';
@@ -26,6 +27,9 @@ export function App() {
   const setActiveScreen = useAppStore((s) => s.setActiveScreen);
   const setMessagesForTask = useAppStore((s) => s.setMessagesForTask);
   const setModelsForAccount = useAppStore((s) => s.setModelsForAccount);
+  const [foldersByAccount, setFoldersByAccount] = useState<Record<string, DraftFolderAttachment[]>>(
+    {}
+  );
 
   const accounts = accountOrder
     .map((id) => accountsById[id])
@@ -37,6 +41,7 @@ export function App() {
     : null;
   const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
   const activeModels = activeAccount ? (modelsByAccount[activeAccount.id] ?? []) : [];
+  const activeDraftFolders = activeAccount ? (foldersByAccount[activeAccount.id] ?? []) : [];
 
   useEffect(() => {
     const bridge = window.multigravity;
@@ -61,6 +66,58 @@ export function App() {
     });
   }, [activeTaskId, messagesByTask, setMessagesForTask]);
 
+  const handlePickFolders = async () => {
+    const bridge = window.multigravity;
+    if (!bridge || !activeAccount) return;
+    const picked = await bridge.pickFolders();
+    if (picked.length === 0) return;
+    const scans = await bridge.scanFolders(picked.map((folderPath) => ({ folderPath })));
+    const scanMap = new Map(scans.map((s) => [s.folderPath, s]));
+    setFoldersByAccount((prev) => {
+      const existing = prev[activeAccount.id] ?? [];
+      const existingPaths = new Set(existing.map((f) => f.folderPath));
+      const added: DraftFolderAttachment[] = picked
+        .filter((p) => !existingPaths.has(p))
+        .map((folderPath) => ({
+          folderPath,
+          mode: 'editable',
+          ignorePatterns: ['node_modules', 'dist', 'build', '.git'],
+          scan: scanMap.get(folderPath),
+        }));
+      return { ...prev, [activeAccount.id]: [...existing, ...added] };
+    });
+  };
+
+  const handleToggleFolderMode = (folderPath: string) => {
+    if (!activeAccount) return;
+    setFoldersByAccount((prev) => ({
+      ...prev,
+      [activeAccount.id]: (prev[activeAccount.id] ?? []).map((f) =>
+        f.folderPath === folderPath
+          ? { ...f, mode: f.mode === 'editable' ? 'read_only' : 'editable' }
+          : f
+      ),
+    }));
+  };
+
+  const handleUpdateFolderIgnore = (folderPath: string, patterns: string[]) => {
+    if (!activeAccount) return;
+    setFoldersByAccount((prev) => ({
+      ...prev,
+      [activeAccount.id]: (prev[activeAccount.id] ?? []).map((f) =>
+        f.folderPath === folderPath ? { ...f, ignorePatterns: patterns } : f
+      ),
+    }));
+  };
+
+  const handleRemoveFolder = (folderPath: string) => {
+    if (!activeAccount) return;
+    setFoldersByAccount((prev) => ({
+      ...prev,
+      [activeAccount.id]: (prev[activeAccount.id] ?? []).filter((f) => f.folderPath !== folderPath),
+    }));
+  };
+
   const handleCreateAndSend = async (prompt: string, model: string, effort: EffortLevel) => {
     const bridge = window.multigravity;
     if (!bridge || !activeAccount) return;
@@ -69,7 +126,11 @@ export function App() {
       title: prompt.slice(0, 48),
       model,
       effort,
-      folders: [],
+      folders: activeDraftFolders.map((f) => ({
+        folderPath: f.folderPath,
+        mode: f.mode,
+        ignorePatterns: f.ignorePatterns,
+      })),
     });
     selectTask(activeAccount.id, task.id);
     await bridge.sendPrompt(task.id, prompt);
@@ -137,6 +198,11 @@ export function App() {
           activeTaskId={activeTaskId}
           messages={activeMessages}
           models={activeModels}
+          draftFolders={activeDraftFolders}
+          onPickFolders={handlePickFolders}
+          onToggleFolderMode={handleToggleFolderMode}
+          onUpdateFolderIgnore={handleUpdateFolderIgnore}
+          onRemoveFolder={handleRemoveFolder}
           onSelectTask={(taskId) => selectTask(activeAccount.id, taskId)}
           onCreateAndSend={handleCreateAndSend}
           onSendPrompt={handleSendPrompt}

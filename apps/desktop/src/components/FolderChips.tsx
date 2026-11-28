@@ -1,0 +1,164 @@
+import { useState } from 'react';
+import { AlertTriangle, FolderPlus, Lock, Pencil, X } from 'lucide-react';
+import type { FolderScanResult, WorkspaceRootMode } from '@multigravity/shared';
+
+export interface DraftFolderAttachment {
+  folderPath: string;
+  mode: WorkspaceRootMode;
+  ignorePatterns: string[];
+  scan?: FolderScanResult;
+}
+
+interface FolderChipsProps {
+  folders: DraftFolderAttachment[];
+  locked?: boolean;
+  onAddFolders: () => Promise<void> | void;
+  onToggleMode: (folderPath: string) => void;
+  onUpdateIgnorePatterns: (folderPath: string, patterns: string[]) => void;
+  onRemoveFolder: (folderPath: string) => void;
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function FolderChips({
+  folders,
+  locked = false,
+  onAddFolders,
+  onToggleMode,
+  onUpdateIgnorePatterns,
+  onRemoveFolder,
+}: FolderChipsProps) {
+  const [editingIgnoreFor, setEditingIgnoreFor] = useState<string | null>(null);
+  const [ignoreDraft, setIgnoreDraft] = useState('');
+
+  const largeFolders = folders.filter((f) => f.scan?.exceedsWarningThreshold);
+
+  return (
+    <div className="mg-folder-section" aria-label="Attached workspace folders">
+      <div className="mg-folder-toolbar">
+        <button
+          type="button"
+          className="mg-btn"
+          disabled={locked}
+          onClick={() => void onAddFolders()}
+        >
+          <FolderPlus size={14} aria-hidden="true" />
+          <span>Attach Folders</span>
+        </button>
+        <span className="mg-muted" style={{ fontSize: 12, margin: 0 }}>
+          Files are read on demand; ignored rules apply automatically.
+        </span>
+      </div>
+
+      {folders.length > 0 && (
+        <div className="mg-folder-chips">
+          {folders.map((folder) => {
+            const baseName =
+              folder.folderPath.split(/[\\/]/).filter(Boolean).pop() ?? folder.folderPath;
+            const isEditable = folder.mode === 'editable';
+            return (
+              <div key={folder.folderPath} className="mg-folder-chip" title={folder.folderPath}>
+                <span className="mg-folder-name">{baseName}</span>
+                <button
+                  type="button"
+                  className="mg-chip-btn"
+                  disabled={locked}
+                  aria-label={`Toggle mode for ${baseName}, currently ${folder.mode}`}
+                  onClick={() => onToggleMode(folder.folderPath)}
+                >
+                  {isEditable ? (
+                    <Pencil size={12} aria-hidden="true" />
+                  ) : (
+                    <Lock size={12} aria-hidden="true" />
+                  )}
+                  <span>{isEditable ? 'Editable' : 'Read-only'}</span>
+                </button>
+                {folder.scan && (
+                  <span className="mg-chip-meta">
+                    {folder.scan.fileCount} files · {formatSize(folder.scan.totalBytes)}
+                  </span>
+                )}
+                {!locked && (
+                  <button
+                    type="button"
+                    className="mg-chip-btn"
+                    onClick={() => {
+                      if (editingIgnoreFor === folder.folderPath) {
+                        setEditingIgnoreFor(null);
+                      } else {
+                        setEditingIgnoreFor(folder.folderPath);
+                        setIgnoreDraft(folder.ignorePatterns.join(', '));
+                      }
+                    }}
+                  >
+                    Ignore ({folder.ignorePatterns.length})
+                  </button>
+                )}
+                {!locked && (
+                  <button
+                    type="button"
+                    className="mg-chip-remove"
+                    aria-label={`Remove ${baseName}`}
+                    onClick={() => onRemoveFolder(folder.folderPath)}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {editingIgnoreFor && (
+        <div className="mg-ignore-editor">
+          <label style={{ fontSize: 12, fontWeight: 600 }}>
+            Per-task ignore patterns (comma-separated):
+          </label>
+          <div className="mg-inline-edit">
+            <input
+              type="text"
+              className="mg-input"
+              value={ignoreDraft}
+              onChange={(e) => setIgnoreDraft(e.target.value)}
+            />
+            <button
+              type="button"
+              className="mg-btn mg-btn--primary"
+              onClick={() => {
+                const parsed = ignoreDraft
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean);
+                onUpdateIgnorePatterns(editingIgnoreFor, parsed);
+                setEditingIgnoreFor(null);
+              }}
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      )}
+
+      {largeFolders.length > 0 && (
+        <div className="mg-callout mg-callout--warning" role="alert">
+          <div className="mg-callout-title">
+            <AlertTriangle size={15} aria-hidden="true" />
+            <strong>Large folder warning</strong>
+          </div>
+          <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 12 }}>
+            {largeFolders.map((f) => (
+              <li key={f.folderPath}>
+                <code>{f.folderPath}</code>: {f.scan?.warningReason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

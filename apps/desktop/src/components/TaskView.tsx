@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Play, Square } from 'lucide-react';
 import type { Account, EffortLevel, Message, ModelDescriptor, Task } from '@multigravity/shared';
+import { FolderChips, type DraftFolderAttachment } from './FolderChips';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { StatusBadge } from './StatusBadge';
 
@@ -10,6 +11,11 @@ interface TaskViewProps {
   activeTaskId: string | null;
   messages: Message[];
   models?: ModelDescriptor[];
+  draftFolders?: DraftFolderAttachment[];
+  onPickFolders?: () => Promise<void> | void;
+  onToggleFolderMode?: (folderPath: string) => void;
+  onUpdateFolderIgnore?: (folderPath: string, patterns: string[]) => void;
+  onRemoveFolder?: (folderPath: string) => void;
   onSelectTask: (taskId: string) => void;
   onCreateAndSend: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
   onSendPrompt: (taskId: string, prompt: string) => Promise<void> | void;
@@ -22,6 +28,11 @@ export function TaskView({
   activeTaskId,
   messages,
   models = [],
+  draftFolders = [],
+  onPickFolders,
+  onToggleFolderMode,
+  onUpdateFolderIgnore,
+  onRemoveFolder,
   onSelectTask,
   onCreateAndSend,
   onSendPrompt,
@@ -114,6 +125,14 @@ export function TaskView({
       </div>
 
       <form className="mg-composer" onSubmit={handleSubmit}>
+        <FolderChips
+          folders={draftFolders}
+          locked={Boolean(activeTask)}
+          onAddFolders={() => onPickFolders?.()}
+          onToggleMode={(fp) => onToggleFolderMode?.(fp)}
+          onUpdateIgnorePatterns={(fp, patterns) => onUpdateFolderIgnore?.(fp, patterns)}
+          onRemoveFolder={(fp) => onRemoveFolder?.(fp)}
+        />
         <ModelAndEffortPicker
           models={models}
           selectedModelId={activeTask?.model ?? selectedModel}
