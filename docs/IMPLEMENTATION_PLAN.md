@@ -220,7 +220,7 @@
   - _Verify:_ CRUD and revocation persistence tests pass.
 - [x] **Step 093** — Implement `RemoteBridge` outbound WebSocket client in desktop main process (no inbound ports), bridging `AppEventBus` <-> encrypted relay messages (FR15–FR18).
   - _Verify:_ Bridge unit tests verify outbound-only connection and E2EE framing.
-- [ ] **Step 094** — Enforce remote security policy in `RemoteBridge` (block account add/remove/re-auth, out-of-root reads, device pairing, security edits, skip-approvals; add optional desktop confirmation for destructive/out-of-root commands).
+- [x] **Step 094** — Enforce remote security policy in `RemoteBridge` (block account add/remove/re-auth, out-of-root reads, device pairing, security edits, skip-approvals; add optional desktop confirmation for destructive/out-of-root commands).
   - _Verify:_ Security policy tests verify all forbidden remote RPCs are rejected server-side.
 - [ ] **Step 095** — Build QR Pairing modal (`qrcode`) and `PairedDevicesSettings` screen (list, rename, revoke devices, session TTL) on desktop (FR15, FR20).
   - _Verify:_ Component tests verify QR payload omits secrets to relay and revocation updates DB.

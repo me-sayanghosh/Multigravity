@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import WebSocket from 'ws';
@@ -17,10 +18,54 @@ import {
   type ExportedKeyPair,
   type PairingProofPayload,
 } from '@multigravity/crypto';
-import type { AppEvent, PairedDevice } from '@multigravity/shared';
+import type { AppEvent, PairedDevice, QueuedTaskFolder } from '@multigravity/shared';
 import { redactSecrets } from '../engine/profile-manager.js';
 import type { PairedDeviceRepository } from '../db/repositories.js';
 import type { AppCore } from './app-core.js';
+
+export const ALLOWED_REMOTE_ACTIONS = new Set([
+  'ping',
+  'get_snapshot',
+  'list_tasks',
+  'list_messages',
+  'list_queue',
+  'enqueue_task',
+  'reorder_queue',
+  'remove_queued_task',
+  'stop_task',
+  'respond_approval',
+  'get_diff',
+  'review_diff',
+  'send_prompt',
+  'register_push_subscription',
+]);
+
+export interface RemoteRiskAssessment {
+  risky: boolean;
+  reasons: string[];
+}
+
+const DESTRUCTIVE_PROMPT_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
+  { pattern: /\brm\s+-[a-z]*r[a-z]*f\b|\brm\s+-[a-z]*f[a-z]*r\b/i, reason: 'destructive rm -rf' },
+  { pattern: /(?:^|\s)sudo\s+/i, reason: 'privileged sudo execution' },
+  { pattern: /\bmkfs(?:\.[a-z0-9]+)?\b|\bdd\s+if=/i, reason: 'raw disk modification' },
+  { pattern: /\bgit\s+push\s+(?:--force|-f)\b/i, reason: 'force git push' },
+  { pattern: /\bdrop\s+(?:table|database)\b/i, reason: 'destructive SQL DROP' },
+  {
+    pattern: /(?:^|\s)(?:\/etc\/|\/System\/|~\/\.ssh\/?|\.\.\/\.\.|\/Users\/[^/\s]+\/\.ssh)/i,
+    reason: 'sensitive or out-of-root host path reference',
+  },
+];
+
+export function assessRemotePromptRisk(prompt: string): RemoteRiskAssessment {
+  const reasons: string[] = [];
+  for (const rule of DESTRUCTIVE_PROMPT_PATTERNS) {
+    if (rule.pattern.test(prompt)) {
+      reasons.push(rule.reason);
+    }
+  }
+  return { risky: reasons.length > 0, reasons };
+}
 
 export type RemoteEnvelope = EncryptedEnvelope & { senderPub?: string };
 
@@ -84,17 +129,43 @@ export class RemoteBridge {
   private readonly pendingTokens = new Map<string, PendingPairToken>();
   private readonly sessions = new Map<string, DeviceCryptoSession>();
   private readonly onlineMobileIds = new Set<string>();
+  private confirmRemoteCommand?: (req: {
+    deviceId: string;
+    accountId: string;
+    prompt: string;
+    reasons: string[];
+  }) => Promise<boolean>;
 
   constructor(options: {
     core: AppCore;
     pairedDevices: PairedDeviceRepository;
     db: DatabaseSync;
     pwaBaseUrl?: string;
+    confirmRemoteCommand?: (req: {
+      deviceId: string;
+      accountId: string;
+      prompt: string;
+      reasons: string[];
+    }) => Promise<boolean>;
   }) {
     this.core = options.core;
     this.pairedDevices = options.pairedDevices;
     this.db = options.db;
     this.pwaBaseUrl = options.pwaBaseUrl ?? 'https://remote.multigravity.app';
+    this.confirmRemoteCommand = options.confirmRemoteCommand;
+  }
+
+  setRemoteConfirmationHandler(
+    handler:
+      | ((req: {
+          deviceId: string;
+          accountId: string;
+          prompt: string;
+          reasons: string[];
+        }) => Promise<boolean>)
+      | undefined
+  ): void {
+    this.confirmRemoteCommand = handler;
   }
 
   async ensureIdentity(): Promise<RemoteHostIdentity> {
@@ -443,6 +514,71 @@ export class RemoteBridge {
     });
   }
 
+  private resolveAllowedFoldersForAccount(
+    accountId: string,
+    requestedFolders: unknown
+  ): { ok: true; folders: QueuedTaskFolder[] } | { ok: false; rejectedPath: string } {
+    if (!Array.isArray(requestedFolders) || requestedFolders.length === 0) {
+      return { ok: true, folders: [] };
+    }
+    const accountTasks = this.core.tasks.listByAccount(accountId);
+    const knownRoots = new Set<string>();
+    for (const t of accountTasks) {
+      for (const r of this.core.workspaceRoots.listByTask(t.id)) {
+        knownRoots.add(path.resolve(r.folderPath));
+      }
+    }
+
+    const validated: QueuedTaskFolder[] = [];
+    for (const item of requestedFolders) {
+      if (!item || typeof item !== 'object') {
+        return { ok: false, rejectedPath: String(item) };
+      }
+      const rawPath = String((item as { folderPath?: unknown }).folderPath ?? '');
+      const resolved = path.resolve(rawPath);
+      if (!rawPath || rawPath.includes('..') || !knownRoots.has(resolved)) {
+        return { ok: false, rejectedPath: rawPath || '(empty)' };
+      }
+      validated.push({
+        folderPath: resolved,
+        mode: (item as { mode?: unknown }).mode === 'read_only' ? 'read_only' : 'editable',
+      });
+    }
+    return { ok: true, folders: validated };
+  }
+
+  private async verifyPromptSafety(
+    deviceId: string,
+    accountId: string,
+    prompt: string
+  ): Promise<{ allowed: boolean; code?: string; message?: string }> {
+    const assessment = assessRemotePromptRisk(prompt);
+    if (!assessment.risky) {
+      return { allowed: true };
+    }
+    if (!this.confirmRemoteCommand) {
+      return {
+        allowed: false,
+        code: 'DESKTOP_CONFIRMATION_REQUIRED',
+        message: `Destructive or out-of-root remote command requires local desktop confirmation (${assessment.reasons.join(', ')}).`,
+      };
+    }
+    const confirmed = await this.confirmRemoteCommand({
+      deviceId,
+      accountId,
+      prompt,
+      reasons: assessment.reasons,
+    });
+    if (!confirmed) {
+      return {
+        allowed: false,
+        code: 'DESKTOP_CONFIRMATION_DECLINED',
+        message: 'Local desktop user declined risky remote command.',
+      };
+    }
+    return { allowed: true };
+  }
+
   private async handleRpcRequest(deviceId: string, req: RemoteRpcRequest): Promise<void> {
     const payload = req.payload ?? {};
     const respond = (ok: boolean, data?: unknown, errorCode?: string, errorMessage?: string) =>
@@ -452,6 +588,20 @@ export class RemoteBridge {
         ok,
         ...(ok ? { data } : { errorCode, errorMessage }),
       });
+
+    if (!ALLOWED_REMOTE_ACTIONS.has(req.action)) {
+      this.core.logger.warn('remote-security', 'Blocked forbidden remote RPC action', {
+        deviceId,
+        action: req.action,
+      });
+      await respond(
+        false,
+        undefined,
+        'FORBIDDEN_REMOTE_ACTION',
+        `Action "${req.action}" is prohibited over remote control.`
+      );
+      return;
+    }
 
     try {
       switch (req.action) {
@@ -480,6 +630,51 @@ export class RemoteBridge {
           await respond(true, { items: this.core.taskQueue.listByAccount(accountId) });
           return;
         }
+        case 'enqueue_task': {
+          const accountId = String(payload.accountId ?? '');
+          const prompt = String(payload.prompt ?? '');
+          const folderCheck = this.resolveAllowedFoldersForAccount(accountId, payload.folders);
+          if (!folderCheck.ok) {
+            await respond(
+              false,
+              undefined,
+              'FORBIDDEN_OUT_OF_ROOT',
+              `Folder is outside pre-attached workspace roots: ${folderCheck.rejectedPath}`
+            );
+            return;
+          }
+          const riskCheck = await this.verifyPromptSafety(deviceId, accountId, prompt);
+          if (!riskCheck.allowed) {
+            await respond(false, undefined, riskCheck.code, riskCheck.message);
+            return;
+          }
+          const item = this.core.taskQueue.enqueue({
+            accountId,
+            title: String(payload.title ?? (prompt.slice(0, 80) || 'Remote Queued Task')),
+            prompt,
+            model: String(payload.model ?? 'gemini-4-hydrogen'),
+            effort: (payload.effort as 'low' | 'medium' | 'high' | 'xhigh' | 'fixed') ?? 'medium',
+            folders: folderCheck.folders,
+          });
+          await respond(true, { item });
+          return;
+        }
+        case 'reorder_queue': {
+          const accountId = String(payload.accountId ?? '');
+          const orderedIds = Array.isArray(payload.orderedIds)
+            ? payload.orderedIds.map(String)
+            : [];
+          const items = this.core.taskQueue.reorder(accountId, orderedIds);
+          await respond(true, { items });
+          return;
+        }
+        case 'remove_queued_task': {
+          const accountId = String(payload.accountId ?? '');
+          const queueItemId = String(payload.queueItemId ?? '');
+          const items = this.core.taskQueue.remove(accountId, queueItemId);
+          await respond(true, { items });
+          return;
+        }
         case 'stop_task': {
           const taskId = String(payload.taskId ?? '');
           await this.core.stopTask(taskId);
@@ -487,6 +682,15 @@ export class RemoteBridge {
           return;
         }
         case 'respond_approval': {
+          if (payload.skipApproval === true || payload.autoApproveAll === true) {
+            await respond(
+              false,
+              undefined,
+              'FORBIDDEN_REMOTE_ACTION',
+              'Remote approval skipping is prohibited.'
+            );
+            return;
+          }
           const approvalId = String(payload.approvalId ?? '');
           const approved = Boolean(payload.approved);
           const editedCommand =
@@ -512,12 +716,31 @@ export class RemoteBridge {
         case 'send_prompt': {
           const taskId = typeof payload.taskId === 'string' ? payload.taskId : null;
           const prompt = String(payload.prompt ?? '');
+          const targetTask = taskId ? this.core.tasks.getById(taskId) : null;
+          const accountId = targetTask?.accountId ?? String(payload.accountId ?? '');
+
+          const folderCheck = this.resolveAllowedFoldersForAccount(accountId, payload.folders);
+          if (!folderCheck.ok) {
+            await respond(
+              false,
+              undefined,
+              'FORBIDDEN_OUT_OF_ROOT',
+              `Folder is outside pre-attached workspace roots: ${folderCheck.rejectedPath}`
+            );
+            return;
+          }
+
+          const riskCheck = await this.verifyPromptSafety(deviceId, accountId, prompt);
+          if (!riskCheck.allowed) {
+            await respond(false, undefined, riskCheck.code, riskCheck.message);
+            return;
+          }
+
           if (taskId) {
             await this.core.sendPrompt(taskId, prompt);
             await respond(true, { taskId });
             return;
           }
-          const accountId = String(payload.accountId ?? '');
           const model = String(payload.model ?? 'gemini-4-hydrogen');
           const effort =
             (payload.effort as 'low' | 'medium' | 'high' | 'xhigh' | 'fixed') ?? 'medium';
@@ -526,14 +749,26 @@ export class RemoteBridge {
             title: prompt.slice(0, 80) || 'Remote Task',
             model,
             effort,
-            folders: [],
+            folders: folderCheck.folders,
           });
           await this.core.sendPrompt(task.id, prompt);
           await respond(true, { task });
           return;
         }
+        case 'register_push_subscription': {
+          const subscription = payload.subscription;
+          const json = subscription ? JSON.stringify(subscription) : null;
+          const updated = this.pairedDevices.savePushSubscription(deviceId, json);
+          await respond(true, { saved: Boolean(updated.pushSubscriptionJson) });
+          return;
+        }
         default:
-          await respond(false, undefined, 'UNKNOWN_ACTION', `Unknown action: ${req.action}`);
+          await respond(
+            false,
+            undefined,
+            'FORBIDDEN_REMOTE_ACTION',
+            `Prohibited action: ${req.action}`
+          );
       }
     } catch (err) {
       await respond(
