@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { dialog, type BrowserWindow, type IpcMain } from 'electron';
 import QRCode from 'qrcode';
 import {
@@ -5,9 +6,11 @@ import {
   type AppSettings,
   type CreateTaskInput,
   type EnqueueTaskInput,
+  type TaskExportOptions,
 } from '@multigravity/shared';
 import type { AppCore } from './core/app-core.js';
 import { writeDiagnosticBundleFile } from './core/diagnostics.js';
+import { buildTaskExportBundle } from './core/task-exporter.js';
 import { scanFolderStats } from './workspace/folder-scanner.js';
 
 export function registerAppIpcHandlers(
@@ -124,6 +127,18 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.TASKS_STOP, (_e, taskId: string) =>
     core.stopTask(taskId).then(() => ({ ok: true as const }))
   );
+  ipc.handle(IPC_CHANNELS.TASKS_EXPORT, async (_e, taskId: string, options: TaskExportOptions) => {
+    const built = buildTaskExportBundle(core, taskId, options);
+    const win = getMainWindow();
+    const res = win
+      ? await dialog.showSaveDialog(win, { defaultPath: built.suggestedFilename })
+      : await dialog.showSaveDialog({ defaultPath: built.suggestedFilename });
+    if (res.canceled || !res.filePath) {
+      return { savedPath: null, format: built.format, content: built.content };
+    }
+    fs.writeFileSync(res.filePath, built.content, 'utf8');
+    return { savedPath: res.filePath, format: built.format, content: built.content };
+  });
   ipc.handle(IPC_CHANNELS.QUEUE_LIST, (_e, accountId: string) =>
     core.taskQueue.listByAccount(accountId)
   );

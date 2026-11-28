@@ -261,7 +261,7 @@
   - _Verify:_ Editing a file updates `ChangeSet` diff automatically.
 - [x] **Step 111** — Implement `WorkspacePresetRepository` and **Saved Workspace Presets** UI (e.g., "Open my 4 workspaces" one-click multi-account setup) (FR22).
   - _Verify:_ Preset save/load/launch tests restore account, folders, model, and effort.
-- [ ] **Step 112** — Implement **Export Task History** (`JSON` and `Markdown` exporters with secret redaction, optional diffs & usage summary) (FR23).
+- [x] **Step 112** — Implement **Export Task History** (`JSON` and `Markdown` exporters with secret redaction, optional diffs & usage summary) (FR23).
   - _Verify:_ Export unit & UI tests validate output format and redaction.
 - [ ] **Step 113** — Implement **Tailscale / Direct Private Network Transport** (`P2` advanced remote option) bypassing relay when reachable over private IP/Tailscale.
   - _Verify:_ Direct transport unit/integration test pairs and streams without relay.

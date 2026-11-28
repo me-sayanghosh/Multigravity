@@ -642,6 +642,13 @@ export function App() {
             setEditorFiles(files);
             setActiveScreen('editor');
           }}
+          onExportTask={async (taskId, format) => {
+            await window.multigravity?.exportTaskHistory(taskId, {
+              format,
+              includeDiff: true,
+              includeUsage: true,
+            });
+          }}
           onCreateAndSend={handleCreateAndSend}
           onSendPrompt={handleSendPrompt}
           onStopTask={handleStopTask}

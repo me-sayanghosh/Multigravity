@@ -34,6 +34,8 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     sendPrompt: (taskId: string, prompt: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.TASKS_SEND_PROMPT, taskId, prompt),
     stopTask: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_STOP, taskId),
+    exportTaskHistory: (taskId, options) =>
+      ipcRenderer.invoke(IPC_CHANNELS.TASKS_EXPORT, taskId, options),
     listQueuedTasks: (accountId: string) => ipcRenderer.invoke(IPC_CHANNELS.QUEUE_LIST, accountId),
     enqueueTask: (input: EnqueueTaskInput) => ipcRenderer.invoke(IPC_CHANNELS.QUEUE_ENQUEUE, input),
     reorderQueuedTasks: (accountId: string, orderedIds: string[]) =>

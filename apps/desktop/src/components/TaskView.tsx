@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Code2, FileDiff, Play, Square } from 'lucide-react';
+import { Code2, Download, FileDiff, Play, Square } from 'lucide-react';
 import type {
   Account,
   ApprovalRequestPayload,
@@ -44,6 +44,7 @@ interface TaskViewProps {
   onSelectTask: (taskId: string) => void;
   onOpenDiff?: (taskId: string) => void;
   onOpenEditor?: (taskId: string) => void;
+  onExportTask?: (taskId: string, format: 'json' | 'markdown') => Promise<void> | void;
   onCreateAndSend: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
   onSendPrompt: (taskId: string, prompt: string) => Promise<void> | void;
   onStopTask: (taskId: string) => Promise<void> | void;
@@ -71,6 +72,7 @@ export function TaskView({
   onSelectTask,
   onOpenDiff,
   onOpenEditor,
+  onExportTask,
   onCreateAndSend,
   onSendPrompt,
   onStopTask,
@@ -149,6 +151,26 @@ export function TaskView({
                 <FileDiff size={14} aria-hidden="true" />
                 <span>Review Diff</span>
               </button>
+              {onExportTask && (
+                <>
+                  <button
+                    type="button"
+                    className="mg-btn"
+                    onClick={() => void onExportTask(activeTask.id, 'markdown')}
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    <span>Export MD</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mg-btn"
+                    onClick={() => void onExportTask(activeTask.id, 'json')}
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    <span>Export JSON</span>
+                  </button>
+                </>
+              )}
             </>
           )}
           {activeTask && isRunning && (

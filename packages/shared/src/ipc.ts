@@ -29,6 +29,7 @@ export const IPC_CHANNELS = {
   TASKS_CREATE: 'mg:tasks:create',
   TASKS_SEND_PROMPT: 'mg:tasks:send-prompt',
   TASKS_STOP: 'mg:tasks:stop',
+  TASKS_EXPORT: 'mg:tasks:export',
   QUEUE_LIST: 'mg:queue:list',
   QUEUE_ENQUEUE: 'mg:queue:enqueue',
   QUEUE_REORDER: 'mg:queue:reorder',
@@ -87,6 +88,18 @@ export interface WorkspaceEditorFileItem {
   rootFolderPath: string;
   relativePath: string;
   readOnly: boolean;
+}
+
+export interface TaskExportOptions {
+  format: 'json' | 'markdown';
+  includeDiff?: boolean;
+  includeUsage?: boolean;
+}
+
+export interface TaskExportResult {
+  savedPath: string | null;
+  format: 'json' | 'markdown';
+  content: string;
 }
 
 export type UpdateStatusKind =
@@ -282,6 +295,7 @@ export interface MultiGravityBridge {
   createTask(input: CreateTaskInput): Promise<Task>;
   sendPrompt(taskId: string, prompt: string): Promise<{ ok: true }>;
   stopTask(taskId: string): Promise<{ ok: true }>;
+  exportTaskHistory(taskId: string, options: TaskExportOptions): Promise<TaskExportResult>;
   listQueuedTasks(accountId: string): Promise<QueuedTaskItem[]>;
   enqueueTask(input: EnqueueTaskInput): Promise<QueuedTaskItem[]>;
   reorderQueuedTasks(accountId: string, orderedIds: string[]): Promise<QueuedTaskItem[]>;

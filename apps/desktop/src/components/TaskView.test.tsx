@@ -44,6 +44,7 @@ describe('TaskView', () => {
         activeTaskId="task-1"
         messages={messages}
         onSelectTask={() => {}}
+        onExportTask={() => {}}
         onCreateAndSend={() => {}}
         onSendPrompt={() => {}}
         onStopTask={() => {}}
@@ -54,6 +55,8 @@ describe('TaskView', () => {
     expect(html).toContain('Check auth.ts');
     expect(html).toContain('Reading auth.ts...');
     expect(html).toContain('Stop');
+    expect(html).toContain('Export MD');
+    expect(html).toContain('Export JSON');
     expect(html).toContain('Model: gemini-4-hydrogen');
   });
 });
