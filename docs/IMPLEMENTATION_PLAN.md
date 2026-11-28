@@ -41,7 +41,7 @@
   - *Verify:* ACP spike script triggers a command approval request and resolves it via JSON-RPC.
 - [x] **Step 011** — Verify quota-hit and auth-required error payloads from `agy` so `quota_hit` vs `error` states are distinguishable.
   - *Verify:* Error classification matrix documented and unit-tested.
-- [ ] **Step 012** — **GATE 1:** Publish `docs/GATE_1_REPORT.md` confirming CLI isolated concurrent logins, `agy models`, terms review, and structured output.
+- [x] **Step 012** — **GATE 1:** Publish `docs/GATE_1_REPORT.md` confirming CLI isolated concurrent logins, `agy models`, terms review, and structured output.
   - *Verify:* All Gate 1 criteria checked and signed off before Milestone 1 begins.
 
 ---
