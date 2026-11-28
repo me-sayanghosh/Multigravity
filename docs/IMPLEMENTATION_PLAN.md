@@ -224,7 +224,7 @@
   - _Verify:_ Security policy tests verify all forbidden remote RPCs are rejected server-side.
 - [x] **Step 095** — Build QR Pairing modal (`qrcode`) and `PairedDevicesSettings` screen (list, rename, revoke devices, session TTL) on desktop (FR15, FR20).
   - _Verify:_ Component tests verify QR payload omits secrets to relay and revocation updates DB.
-- [ ] **Step 096** — Scaffold `apps/pwa` Mobile Web App (React + TypeScript + Vite + PWA `manifest.webmanifest` + Service Worker) (FR16).
+- [x] **Step 096** — Scaffold `apps/pwa` Mobile Web App (React + TypeScript + Vite + PWA `manifest.webmanifest` + Service Worker) (FR16).
   - _Verify:_ PWA builds cleanly and passes manifest/service-worker validation.
 - [ ] **Step 097** — Implement QR pairing URL ingestion & WebCrypto E2EE key persistence in `apps/pwa` (FR15).
   - _Verify:_ Pairing parser and WebCrypto decrypt tests pass against `packages/crypto` vectors.
