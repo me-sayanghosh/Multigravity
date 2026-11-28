@@ -228,7 +228,7 @@
   - _Verify:_ PWA builds cleanly and passes manifest/service-worker validation.
 - [x] **Step 097** — Implement QR pairing URL ingestion & WebCrypto E2EE key persistence in `apps/pwa` (FR15).
   - _Verify:_ Pairing parser and WebCrypto decrypt tests pass against `packages/crypto` vectors.
-- [ ] **Step 098** — Implement Passkey (WebAuthn) + PIN unlock screen and auto-expiring remote sessions in `apps/pwa`.
+- [x] **Step 098** — Implement Passkey (WebAuthn) + PIN unlock screen and auto-expiring remote sessions in `apps/pwa`.
   - _Verify:_ Auth gate tests verify locked state blocks data access until unlocked or re-paired.
 - [ ] **Step 099** — Implement `apps/pwa` WebSocket relay client with auto-reconnect and "Desktop offline (last seen ...)" status banner (FR16).
   - _Verify:_ Offline/online state tests pass.
