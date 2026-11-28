@@ -229,13 +229,24 @@ export class AppCore {
 
     const activeTaskId = this.supervisor.getActiveTaskId(account.id);
     if (!this.supervisor.hasActiveSession(account.id) || activeTaskId !== task.id) {
-      const dirs = this.taskWorkingDirs.get(task.id);
+      let dirs = this.taskWorkingDirs.get(task.id);
+      if (!dirs) {
+        const savedRoots = this.workspaceRoots.listByTask(task.id);
+        const resolvedDirs = savedRoots.map((r) =>
+          r.mode === 'editable' && r.worktreePath ? r.worktreePath : r.folderPath
+        );
+        dirs = {
+          cwd: resolvedDirs[0] ?? process.cwd(),
+          extraDirs: resolvedDirs.slice(1),
+        };
+        this.taskWorkingDirs.set(task.id, dirs);
+      }
       await this.supervisor.startTaskSession({
         accountId: account.id,
         taskId: task.id,
         profileFolder: account.profileFolder,
-        cwd: dirs?.cwd ?? process.cwd(),
-        additionalDirectories: dirs?.extraDirs,
+        cwd: dirs.cwd,
+        additionalDirectories: dirs.extraDirs,
         model: task.model,
         effort: task.effort,
         conversationId: task.conversationId,

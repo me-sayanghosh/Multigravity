@@ -123,7 +123,7 @@
   - _Verify:_ Unit tests cover non-git directory, dirty repo, and detached HEAD edge cases.
 - [x] **Step 047** — Write parallel-agent worktree isolation integration test proving 2+ concurrent tasks on the same repo never overwrite each other's files (FR9).
   - _Verify:_ Parallel edit test passes with distinct commits/files per worktree.
-- [ ] **Step 048** — Upgrade `TaskManager` to orchestrate up to 6 concurrent account engines, worktree setup, and task cancellation/resume (FR3).
+- [x] **Step 048** — Upgrade `TaskManager` to orchestrate up to 6 concurrent account engines, worktree setup, and task cancellation/resume (FR3).
   - _Verify:_ Unit + integration tests verify 6 simultaneous tasks with independent lifecycles.
 - [ ] **Step 049** — Implement `ApprovalManager` intercepting risky commands (shell exec, delete, outside-root path access) across all accounts and pausing engine in `waiting_approval` (FR8).
   - _Verify:_ Approval queue unit tests verify pause/resume on `allow`/`deny`.
