@@ -12,7 +12,7 @@ describe('WorkspaceRootRepository (FR7)', () => {
 
     try {
       const acc = await core.addAccount('Work');
-      const task = core.createTask({
+      const task = await core.createTask({
         accountId: acc.id,
         title: 'Multi-folder task',
         model: 'gemini-4-hydrogen',

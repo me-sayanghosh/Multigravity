@@ -22,14 +22,14 @@ describe('2-account parallel execution integration (Gate 2)', () => {
       const accB = await core.addAccount('Personal Pro');
       useAppStore.getState().applyBootState(await core.getBootState());
 
-      const taskA = core.createTask({
+      const taskA = await core.createTask({
         accountId: accA.id,
         title: 'Task A',
         model: 'gemini-4-hydrogen',
         effort: 'medium',
         folders: [],
       });
-      const taskB = core.createTask({
+      const taskB = await core.createTask({
         accountId: accB.id,
         title: 'Task B',
         model: 'gemini-4-hydrogen',

@@ -22,6 +22,7 @@ import type { IAgentEngineAdapter } from '../engine/adapter.js';
 import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
+import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
 import { AppEventBus } from './event-bus.js';
 
@@ -38,6 +39,7 @@ export class AppCore {
   readonly tasks: TaskRepository;
   readonly messages: MessageRepository;
   readonly workspaceRoots: WorkspaceRootRepository;
+  readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly bus: AppEventBus;
   readonly supervisor: EngineProcessSupervisor;
@@ -60,6 +62,7 @@ export class AppCore {
     this.tasks = new TaskRepository(this.conn.db);
     this.messages = new MessageRepository(this.conn.db);
     this.workspaceRoots = new WorkspaceRootRepository(this.conn.db);
+    this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.bus = new AppEventBus();
     this.supervisor = new EngineProcessSupervisor(this.adapter);
@@ -175,7 +178,7 @@ export class AppCore {
     return this.modelCatalog.getOrFetch(accountId, account.profileFolder);
   }
 
-  createTask(input: CreateTaskInput): Task {
+  async createTask(input: CreateTaskInput): Promise<Task> {
     const account = this.accounts.getById(input.accountId);
     if (!account) throw new Error(`Account not found: ${input.accountId}`);
 
@@ -187,17 +190,29 @@ export class AppCore {
       state: 'running',
     });
 
-    for (const folder of input.folders) {
-      this.workspaceRoots.attach({
+    const effectiveDirs: string[] = [];
+    for (let i = 0; i < input.folders.length; i++) {
+      const folder = input.folders[i]!;
+      const root = this.workspaceRoots.attach({
         taskId: task.id,
         folderPath: folder.folderPath,
         mode: folder.mode,
         ignorePatterns: folder.ignorePatterns,
       });
+
+      if (folder.mode === 'editable') {
+        const alloc = await this.worktrees.createTaskWorktree(task.id, i, folder.folderPath);
+        if (alloc.isGitRepo && alloc.branchName) {
+          this.workspaceRoots.updateWorktree(root.id, alloc.worktreePath, alloc.branchName);
+        }
+        effectiveDirs.push(alloc.worktreePath);
+      } else {
+        effectiveDirs.push(folder.folderPath);
+      }
     }
 
-    const primaryFolder = input.folders[0]?.folderPath ?? process.cwd();
-    const extraDirs = input.folders.slice(1).map((f) => f.folderPath);
+    const primaryFolder = effectiveDirs[0] ?? process.cwd();
+    const extraDirs = effectiveDirs.slice(1);
     this.taskWorkingDirs.set(task.id, { cwd: primaryFolder, extraDirs });
 
     this.bus.publish({ type: 'task:updated', task });

@@ -121,7 +121,7 @@
   - _Verify:_ Integration test creates 2 worktrees on the same repo on separate branches and cleans up cleanly.
 - [x] **Step 046** — Handle non-git editable folders and nested/shared repo edges safely with clear user warnings and rollback safety.
   - _Verify:_ Unit tests cover non-git directory, dirty repo, and detached HEAD edge cases.
-- [ ] **Step 047** — Write parallel-agent worktree isolation integration test proving 2+ concurrent tasks on the same repo never overwrite each other's files (FR9).
+- [x] **Step 047** — Write parallel-agent worktree isolation integration test proving 2+ concurrent tasks on the same repo never overwrite each other's files (FR9).
   - _Verify:_ Parallel edit test passes with distinct commits/files per worktree.
 - [ ] **Step 048** — Upgrade `TaskManager` to orchestrate up to 6 concurrent account engines, worktree setup, and task cancellation/resume (FR3).
   - _Verify:_ Unit + integration tests verify 6 simultaneous tasks with independent lifecycles.

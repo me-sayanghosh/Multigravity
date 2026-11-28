@@ -12,7 +12,7 @@ describe('AppCore restart persistence and graceful shutdown', () => {
     try {
       const core1 = new AppCore({ dataDir, adapter: new MockEngineAdapter() });
       const acc = await core1.addAccount('Work');
-      const task = core1.createTask({
+      const task = await core1.createTask({
         accountId: acc.id,
         title: 'Persist history',
         model: 'gemini-4-hydrogen',
