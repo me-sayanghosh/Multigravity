@@ -30,6 +30,7 @@ import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
 import { ApprovalManager } from './approval-manager.js';
 import { AppEventBus } from './event-bus.js';
+import { RedactedLogger } from './logger.js';
 
 export interface AppCoreOptions {
   dataDir: string;
@@ -48,6 +49,7 @@ export class AppCore {
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly bus: AppEventBus;
+  readonly logger: RedactedLogger;
   readonly supervisor: EngineProcessSupervisor;
   readonly stateMachine: AccountStateMachine;
   readonly approvals: ApprovalManager;
@@ -72,9 +74,11 @@ export class AppCore {
     this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.bus = new AppEventBus();
+    this.logger = new RedactedLogger(options.dataDir);
     this.supervisor = new EngineProcessSupervisor(this.adapter);
     this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
     this.approvals = new ApprovalManager();
+    this.logger.info('app-core', 'Initialized AppCore', { appVersion: this.appVersion });
 
     // Recover from any unclean shutdown before UI mounts
     this.tasks.markInterruptedTasksAsError();

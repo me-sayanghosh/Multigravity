@@ -15,6 +15,7 @@ import {
   type WorkspaceRoot,
   type WorkspaceRootMode,
 } from '@multigravity/shared';
+import { redactSecrets, redactUnknown } from '../engine/profile-manager.js';
 
 interface AccountRow {
   id: string;
@@ -264,24 +265,29 @@ export class MessageRepository {
   }): Message {
     const id = input.id ?? randomUUID();
     const ts = input.timestamp ?? Date.now();
-    const metaJson = input.metadata ? JSON.stringify(input.metadata) : null;
+    const safeContent = redactSecrets(input.content);
+    const safeMetadata = input.metadata
+      ? (redactUnknown(input.metadata) as Record<string, unknown>)
+      : undefined;
+    const metaJson = safeMetadata ? JSON.stringify(safeMetadata) : null;
     this.db
       .prepare(
         'INSERT INTO messages (id, task_id, role, content, metadata_json, timestamp) VALUES (?, ?, ?, ?, ?, ?)'
       )
-      .run(id, input.taskId, input.role, input.content, metaJson, ts);
+      .run(id, input.taskId, input.role, safeContent, metaJson, ts);
     return {
       id,
       taskId: input.taskId,
       role: input.role,
-      content: input.content,
-      metadata: input.metadata,
+      content: safeContent,
+      metadata: safeMetadata,
       timestamp: ts,
     };
   }
 
   updateContent(id: string, content: string): void {
-    this.db.prepare('UPDATE messages SET content = ? WHERE id = ?').run(content, id);
+    const safeContent = redactSecrets(content);
+    this.db.prepare('UPDATE messages SET content = ? WHERE id = ?').run(safeContent, id);
   }
 }
 

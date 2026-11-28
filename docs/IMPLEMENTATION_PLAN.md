@@ -143,7 +143,7 @@
   - _Verify:_ Keyboard-only E2E test navigates rail, composer, approvals, and diff review.
 - [x] **Step 057** — Audit & enforce accessible status badges (icons + text labels + `aria-live` announcements, never color alone).
   - _Verify:_ Accessibility automated check (`axe-core` or Playwright a11y snapshot) passes with zero critical violations.
-- [ ] **Step 058** — Implement central log redaction middleware scrubbing OAuth tokens, API keys, and auth URLs from all log files and SQLite records.
+- [x] **Step 058** — Implement central log redaction middleware scrubbing OAuth tokens, API keys, and auth URLs from all log files and SQLite records.
   - _Verify:_ Redaction unit tests assert secrets are masked in logs and never persisted in DB.
 - [ ] **Step 059** — Implement optional `keepAwake` toggle (`electron.powerSaveBlocker`) active only while tasks are running.
   - _Verify:_ Unit test verifies blocker starts on first running task and stops when all idle.
