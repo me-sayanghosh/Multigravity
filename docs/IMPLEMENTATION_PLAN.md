@@ -137,7 +137,7 @@
   - _Verify:_ Integration test applies approved worktree diff cleanly and rejects conflicting state safely.
 - [x] **Step 054** — Enhance `TaskView` streaming chat & logs with markdown/code rendering, collapsible tool-execution blocks, and log filtering (FR6).
   - _Verify:_ Component tests render tool calls, errors, and markdown code blocks cleanly.
-- [ ] **Step 055** — Virtualize chat/log message list in `TaskView` to keep UI interactions `< 100ms` when 6 agents stream rapidly.
+- [x] **Step 055** — Virtualize chat/log message list in `TaskView` to keep UI interactions `< 100ms` when 6 agents stream rapidly.
   - _Verify:_ Benchmark test with 6×1000-line streams keeps frame/input latency `< 100ms`.
 - [ ] **Step 056** — Implement full keyboard navigation (`Cmd+1..6` account switch, `Esc`, `Tab` focus rings, arrow navigation, `y`/`n` approval shortcuts).
   - _Verify:_ Keyboard-only E2E test navigates rail, composer, approvals, and diff review.

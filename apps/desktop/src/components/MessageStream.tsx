@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Filter } from 'lucide-react';
 import type { Message, MessageRole } from '@multigravity/shared';
 
@@ -32,6 +32,41 @@ export function splitCodeBlocks(content: string): TextSegment[] {
   return segments.length > 0 ? segments : [{ kind: 'text', body: content }];
 }
 
+export interface VirtualWindow {
+  startIndex: number;
+  endIndex: number;
+  topSpacerPx: number;
+  bottomSpacerPx: number;
+}
+
+const ESTIMATED_ROW_PX = 84;
+const DEFAULT_VIEWPORT_PX = 560;
+const OVERSCAN_ROWS = 8;
+
+export function computeVisibleWindow(
+  totalCount: number,
+  scrollTop: number,
+  viewportHeight = DEFAULT_VIEWPORT_PX,
+  estimatedRowHeight = ESTIMATED_ROW_PX,
+  overscan = OVERSCAN_ROWS
+): VirtualWindow {
+  if (totalCount <= 40) {
+    return { startIndex: 0, endIndex: totalCount, topSpacerPx: 0, bottomSpacerPx: 0 };
+  }
+
+  const visibleCount = Math.max(1, Math.ceil(viewportHeight / estimatedRowHeight));
+  const rawStart = Math.floor(scrollTop / estimatedRowHeight) - overscan;
+  const startIndex = Math.max(0, Math.min(rawStart, totalCount - 1));
+  const endIndex = Math.min(totalCount, startIndex + visibleCount + overscan * 2);
+
+  return {
+    startIndex,
+    endIndex,
+    topSpacerPx: startIndex * estimatedRowHeight,
+    bottomSpacerPx: Math.max(0, (totalCount - endIndex) * estimatedRowHeight),
+  };
+}
+
 interface MessageStreamProps {
   accountLabel: string;
   messages: Message[];
@@ -40,6 +75,12 @@ interface MessageStreamProps {
 export function MessageStream({ accountLabel, messages }: MessageStreamProps) {
   const [roleFilter, setRoleFilter] = useState<'all' | MessageRole>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [scrollTop, setScrollTop] = useState(() =>
+    Math.max(0, (messages.length - 12) * ESTIMATED_ROW_PX)
+  );
+  const [viewportHeight, setViewportHeight] = useState(DEFAULT_VIEWPORT_PX);
+  const [pinnedBottom, setPinnedBottom] = useState(true);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -49,6 +90,24 @@ export function MessageStream({ accountLabel, messages }: MessageStreamProps) {
       return true;
     });
   }, [messages, roleFilter, searchQuery]);
+
+  useEffect(() => {
+    if (!pinnedBottom) return;
+    const el = scrollerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+      setScrollTop(Math.max(0, filtered.length * ESTIMATED_ROW_PX - el.clientHeight));
+    } else {
+      setScrollTop(Math.max(0, (filtered.length - 12) * ESTIMATED_ROW_PX));
+    }
+  }, [filtered.length, pinnedBottom]);
+
+  const win = useMemo(
+    () => computeVisibleWindow(filtered.length, scrollTop, viewportHeight),
+    [filtered.length, scrollTop, viewportHeight]
+  );
+
+  const visibleItems = filtered.slice(win.startIndex, win.endIndex);
 
   return (
     <div className="mg-stream-container">
@@ -77,7 +136,20 @@ export function MessageStream({ accountLabel, messages }: MessageStreamProps) {
         />
       </div>
 
-      <div className="mg-stream" role="log" aria-live="polite" aria-label="Agent output">
+      <div
+        ref={scrollerRef}
+        className="mg-stream"
+        role="log"
+        aria-live="polite"
+        aria-label="Agent output"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setScrollTop(el.scrollTop);
+          setViewportHeight(el.clientHeight || DEFAULT_VIEWPORT_PX);
+          const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+          setPinnedBottom(nearBottom);
+        }}
+      >
         {filtered.length === 0 ? (
           <div className="mg-stream-empty">
             {messages.length === 0 ? (
@@ -89,42 +161,50 @@ export function MessageStream({ accountLabel, messages }: MessageStreamProps) {
             )}
           </div>
         ) : (
-          filtered.map((msg) => {
-            if (msg.role === 'tool') {
-              const firstLine = msg.content.split('\n')[0] ?? 'Tool call';
-              return (
-                <details key={msg.id} className="mg-msg mg-msg--tool">
-                  <summary className="mg-tool-summary">
-                    <span>TOOL</span> · <span>{firstLine}</span>
-                  </summary>
-                  <pre className="mg-msg-content">{msg.content}</pre>
-                </details>
-              );
-            }
+          <>
+            {win.topSpacerPx > 0 && (
+              <div style={{ height: win.topSpacerPx, flexShrink: 0 }} aria-hidden="true" />
+            )}
+            {visibleItems.map((msg) => {
+              if (msg.role === 'tool') {
+                const firstLine = msg.content.split('\n')[0] ?? 'Tool call';
+                return (
+                  <details key={msg.id} className="mg-msg mg-msg--tool">
+                    <summary className="mg-tool-summary">
+                      <span>TOOL</span> · <span>{firstLine}</span>
+                    </summary>
+                    <pre className="mg-msg-content">{msg.content}</pre>
+                  </details>
+                );
+              }
 
-            const segments = splitCodeBlocks(msg.content);
-            return (
-              <article key={msg.id} className={`mg-msg mg-msg--${msg.role}`}>
-                <header className="mg-msg-role">{msg.role.toUpperCase()}</header>
-                <div className="mg-msg-body">
-                  {segments.map((seg, i) =>
-                    seg.kind === 'code' ? (
-                      <div key={i} className="mg-code-block-wrap">
-                        <div className="mg-code-lang">{seg.lang}</div>
-                        <pre className="mg-code">
-                          <code>{seg.body}</code>
+              const segments = splitCodeBlocks(msg.content);
+              return (
+                <article key={msg.id} className={`mg-msg mg-msg--${msg.role}`}>
+                  <header className="mg-msg-role">{msg.role.toUpperCase()}</header>
+                  <div className="mg-msg-body">
+                    {segments.map((seg, i) =>
+                      seg.kind === 'code' ? (
+                        <div key={i} className="mg-code-block-wrap">
+                          <div className="mg-code-lang">{seg.lang}</div>
+                          <pre className="mg-code">
+                            <code>{seg.body}</code>
+                          </pre>
+                        </div>
+                      ) : (
+                        <pre key={i} className="mg-msg-content">
+                          {seg.body}
                         </pre>
-                      </div>
-                    ) : (
-                      <pre key={i} className="mg-msg-content">
-                        {seg.body}
-                      </pre>
-                    )
-                  )}
-                </div>
-              </article>
-            );
-          })
+                      )
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+            {win.bottomSpacerPx > 0 && (
+              <div style={{ height: win.bottomSpacerPx, flexShrink: 0 }} aria-hidden="true" />
+            )}
+          </>
         )}
       </div>
     </div>
