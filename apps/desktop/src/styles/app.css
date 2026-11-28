@@ -385,3 +385,94 @@ textarea:focus-visible,
   font-size: 12px;
   color: var(--text-muted);
 }
+
+.mg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 880px;
+}
+
+.mg-muted {
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.mg-callout {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.mg-callout--warning {
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-fg);
+}
+
+.mg-callout--danger {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
+}
+
+.mg-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-code {
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+.mg-add-account-form {
+  display: flex;
+  gap: 10px;
+}
+
+.mg-input {
+  flex: 1;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+}
+
+.mg-account-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.mg-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mg-card-info,
+.mg-card-actions,
+.mg-inline-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { APP_NAME, type Account } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
+import { AccountsSettings } from './components/AccountsSettings';
 import { AppShell } from './components/AppShell';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
@@ -93,7 +94,26 @@ export function App() {
         </>
       }
     >
-      {activeAccount && activeScreen === 'task' ? (
+      {activeScreen === 'accounts' ? (
+        <AccountsSettings
+          accounts={accounts}
+          engineHealth={engineHealth}
+          onAddAccount={async (label) => {
+            if (!window.multigravity) return;
+            const created = await window.multigravity.addAccount(label);
+            selectAccount(created.id);
+          }}
+          onRenameAccount={async (accountId, label) => {
+            await window.multigravity?.renameAccount(accountId, label);
+          }}
+          onReauthAccount={async (accountId) => {
+            await window.multigravity?.reauthAccount(accountId);
+          }}
+          onRemoveAccount={async (accountId) => {
+            await window.multigravity?.removeAccount(accountId);
+          }}
+        />
+      ) : activeAccount && activeScreen === 'task' ? (
         <TaskView
           account={activeAccount}
           tasks={activeTasks}
@@ -108,7 +128,7 @@ export function App() {
         <section>
           <h1 style={{ marginTop: 0 }}>Welcome to {APP_NAME}</h1>
           <p style={{ color: 'var(--text-secondary)' }}>
-            Add a Google AI Pro account from the left rail to start running parallel agent tasks.
+            Add a Google AI Pro account from Accounts to start running parallel agent tasks.
           </p>
         </section>
       )}

@@ -1,0 +1,224 @@
+import { useState, type FormEvent } from 'react';
+import { Pencil, RefreshCw, Terminal, Trash2, UserPlus } from 'lucide-react';
+import { MAX_ACCOUNTS, type Account, type EngineHealthStatus } from '@multigravity/shared';
+import { StatusBadge } from './StatusBadge';
+
+interface AccountsSettingsProps {
+  accounts: Account[];
+  engineHealth: EngineHealthStatus | null;
+  onAddAccount: (label: string) => Promise<void>;
+  onRenameAccount: (accountId: string, label: string) => Promise<void>;
+  onReauthAccount: (accountId: string) => Promise<void>;
+  onRemoveAccount: (accountId: string) => Promise<void>;
+}
+
+export function AccountsSettings({
+  accounts,
+  engineHealth,
+  onAddAccount,
+  onRenameAccount,
+  onReauthAccount,
+  onRemoveAccount,
+}: AccountsSettingsProps) {
+  const [newLabel, setNewLabel] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingLabel, setEditingLabel] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const atLimit = accounts.length >= MAX_ACCOUNTS;
+  const cliMissing = engineHealth !== null && !engineHealth.installed;
+
+  const handleAdd = async (e: FormEvent) => {
+    e.preventDefault();
+    const label = newLabel.trim();
+    if (!label || atLimit || busyId) return;
+    setError(null);
+    setBusyId('__add__');
+    try {
+      await onAddAccount(label);
+      setNewLabel('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveRename = async (accountId: string) => {
+    const trimmed = editingLabel.trim();
+    if (!trimmed) return;
+    setError(null);
+    setBusyId(accountId);
+    try {
+      await onRenameAccount(accountId, trimmed);
+      setEditingId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAction = async (accountId: string, fn: () => Promise<void>) => {
+    setError(null);
+    setBusyId(accountId);
+    try {
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <section className="mg-panel" aria-label="Accounts settings">
+      <div className="mg-panel-header">
+        <div>
+          <h1 className="mg-task-title">
+            Accounts ({accounts.length}/{MAX_ACCOUNTS})
+          </h1>
+          <p className="mg-muted">
+            Each account signs in through Google&apos;s own flow inside an isolated profile folder.
+            No passwords or tokens are stored by Multi-Gravity.
+          </p>
+        </div>
+      </div>
+
+      {cliMissing && (
+        <div className="mg-callout mg-callout--warning" role="alert">
+          <div className="mg-callout-title">
+            <Terminal size={16} aria-hidden="true" />
+            <strong>Antigravity CLI (`agy`) is not installed</strong>
+          </div>
+          <p style={{ margin: '6px 0' }}>
+            Install `agy` before signing in accounts, then relaunch Multi-Gravity:
+          </p>
+          <pre className="mg-code">
+            {`# macOS / Linux\ncurl -fsSL https://antigravity.google/cli/install.sh | bash\n\n# Windows PowerShell\nirm https://antigravity.google/cli/install.ps1 | iex`}
+          </pre>
+        </div>
+      )}
+
+      {engineHealth?.installed && !engineHealth.compatible && (
+        <div className="mg-callout mg-callout--warning" role="alert">
+          <strong>Engine version warning:</strong> {engineHealth.errorMessage}
+        </div>
+      )}
+
+      {error && (
+        <div className="mg-callout mg-callout--danger" role="alert">
+          {error}
+        </div>
+      )}
+
+      <form className="mg-add-account-form" onSubmit={(e) => void handleAdd(e)}>
+        <input
+          type="text"
+          className="mg-input"
+          aria-label="New account label"
+          placeholder={
+            atLimit
+              ? `Limit of ${MAX_ACCOUNTS} accounts reached`
+              : 'Account label (e.g. Work Pro, Client A)'
+          }
+          value={newLabel}
+          disabled={atLimit || cliMissing || busyId !== null}
+          onChange={(e) => setNewLabel(e.target.value)}
+        />
+        <button
+          type="submit"
+          className="mg-btn mg-btn--primary"
+          disabled={!newLabel.trim() || atLimit || cliMissing || busyId !== null}
+        >
+          <UserPlus size={14} aria-hidden="true" />
+          <span>{busyId === '__add__' ? 'Signing in via Google...' : 'Add & Sign In'}</span>
+        </button>
+      </form>
+
+      <div className="mg-account-cards">
+        {accounts.length === 0 ? (
+          <div className="mg-rail-empty">
+            No accounts configured. Add up to {MAX_ACCOUNTS} Google AI Pro accounts above.
+          </div>
+        ) : (
+          accounts.map((acc) => {
+            const isEditing = editingId === acc.id;
+            const isBusy = busyId === acc.id;
+            return (
+              <article key={acc.id} className="mg-card">
+                <div className="mg-card-row">
+                  <div className="mg-card-info">
+                    {isEditing ? (
+                      <div className="mg-inline-edit">
+                        <input
+                          type="text"
+                          className="mg-input"
+                          aria-label={`Rename ${acc.label}`}
+                          value={editingLabel}
+                          onChange={(e) => setEditingLabel(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="mg-btn mg-btn--primary"
+                          disabled={isBusy}
+                          onClick={() => void handleSaveRename(acc.id)}
+                        >
+                          Save
+                        </button>
+                        <button type="button" className="mg-btn" onClick={() => setEditingId(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <strong>{acc.label}</strong>
+                        <StatusBadge status={acc.status} />
+                      </>
+                    )}
+                  </div>
+                  <div className="mg-card-actions">
+                    <button
+                      type="button"
+                      className="mg-btn"
+                      disabled={isBusy}
+                      onClick={() => {
+                        setEditingId(acc.id);
+                        setEditingLabel(acc.label);
+                      }}
+                    >
+                      <Pencil size={13} aria-hidden="true" />
+                      <span>Rename</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="mg-btn"
+                      disabled={isBusy || cliMissing}
+                      onClick={() => void handleAction(acc.id, () => onReauthAccount(acc.id))}
+                    >
+                      <RefreshCw size={13} aria-hidden="true" />
+                      <span>Re-authenticate</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="mg-btn mg-btn--danger"
+                      disabled={isBusy}
+                      onClick={() => void handleAction(acc.id, () => onRemoveAccount(acc.id))}
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="mg-muted" style={{ fontSize: 12 }}>
+                  Profile: <code>{acc.profileFolder}</code>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}

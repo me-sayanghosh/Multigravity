@@ -1,0 +1,62 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { MAX_ACCOUNTS, type Account } from '@multigravity/shared';
+import { AccountsSettings } from './AccountsSettings';
+
+describe('AccountsSettings', () => {
+  it('shows guided agy install wizard when CLI is missing', () => {
+    const html = renderToStaticMarkup(
+      <AccountsSettings
+        accounts={[]}
+        engineHealth={{
+          installed: false,
+          binaryPath: null,
+          version: null,
+          pinnedVersion: '1.5.19',
+          compatible: false,
+        }}
+        onAddAccount={async () => {}}
+        onRenameAccount={async () => {}}
+        onReauthAccount={async () => {}}
+        onRemoveAccount={async () => {}}
+      />
+    );
+
+    expect(html).toContain('Antigravity CLI');
+    expect(html).toContain('https://antigravity.google/cli/install.sh');
+  });
+
+  it('renders account cards and disables adding when 6 accounts are reached', () => {
+    const accounts: Account[] = Array.from({ length: MAX_ACCOUNTS }, (_, i) => ({
+      id: `acc-${i + 1}`,
+      label: `Account ${i + 1}`,
+      profileFolder: `/tmp/p-${i + 1}`,
+      status: 'idle',
+      createdAt: i + 1,
+      updatedAt: i + 1,
+    }));
+
+    const html = renderToStaticMarkup(
+      <AccountsSettings
+        accounts={accounts}
+        engineHealth={{
+          installed: true,
+          binaryPath: '/usr/local/bin/agy',
+          version: '1.5.19',
+          pinnedVersion: '1.5.19',
+          compatible: true,
+        }}
+        onAddAccount={async () => {}}
+        onRenameAccount={async () => {}}
+        onReauthAccount={async () => {}}
+        onRemoveAccount={async () => {}}
+      />
+    );
+
+    expect(html).toContain('Accounts (6/6)');
+    expect(html).toContain('Limit of 6 accounts reached');
+    expect(html).toContain('Re-authenticate');
+    expect(html).toContain('Rename');
+    expect(html).toContain('Remove');
+  });
+});
