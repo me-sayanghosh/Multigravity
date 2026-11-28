@@ -194,7 +194,7 @@
   - _Verify:_ Repository tests verify accurate aggregation queries.
 - [x] **Step 080** — Implement `TokenMeterService` tracking per-folder-read, per-task, and per-account usage (`< 10%` variance vs engine-reported totals) (FR11).
   - _Verify:_ Reconciliation unit test asserts meter vs engine `usage` variance `< 10%`.
-- [ ] **Step 081** — Build `TokenMeter` UI widget beside the effort selector showing current effort, task tokens, folder-read breakdown, and account total (FR11).
+- [x] **Step 081** — Build `TokenMeter` UI widget beside the effort selector showing current effort, task tokens, folder-read breakdown, and account total (FR11).
   - _Verify:_ Component tests verify breakdown popover and live updates.
 - [ ] **Step 082** — Implement automatic long-chat compaction service summarizing older turns via engine/local summary while keeping recent context intact (P1).
   - _Verify:_ Compaction unit test reduces context tokens when turn threshold exceeded.

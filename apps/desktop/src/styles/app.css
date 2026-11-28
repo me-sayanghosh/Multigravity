@@ -812,3 +812,40 @@ textarea:focus-visible,
   margin: 0;
   font-size: 16px;
 }
+
+.mg-composer-controls {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mg-token-meter {
+  position: relative;
+}
+
+.mg-token-meter-trigger {
+  font-size: 12px;
+}
+
+.mg-token-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  width: 280px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  z-index: 30;
+}
+
+.mg-token-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}

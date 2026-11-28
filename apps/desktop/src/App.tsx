@@ -31,6 +31,8 @@ export function App() {
   const messagesByTask = useAppStore((s) => s.messagesByTask);
   const modelsByAccount = useAppStore((s) => s.modelsByAccount);
   const changeSetsByTask = useAppStore((s) => s.changeSetsByTask);
+  const usageByTask = useAppStore((s) => s.usageByTask);
+  const accountTokensByAccount = useAppStore((s) => s.accountTokensByAccount);
   const approvalsById = useAppStore((s) => s.approvalsById);
   const activeAccountId = useAppStore((s) => s.activeAccountId);
   const activeTaskByAccount = useAppStore((s) => s.activeTaskByAccount);
@@ -41,6 +43,8 @@ export function App() {
   const setMessagesForTask = useAppStore((s) => s.setMessagesForTask);
   const setModelsForAccount = useAppStore((s) => s.setModelsForAccount);
   const setChangeSetForTask = useAppStore((s) => s.setChangeSetForTask);
+  const setTaskUsage = useAppStore((s) => s.setTaskUsage);
+  const setAccountTotalTokens = useAppStore((s) => s.setAccountTotalTokens);
   const [foldersByAccount, setFoldersByAccount] = useState<Record<string, DraftFolderAttachment[]>>(
     {}
   );
@@ -62,6 +66,8 @@ export function App() {
     : null;
   const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
   const activeModels = activeAccount ? (modelsByAccount[activeAccount.id] ?? []) : [];
+  const activeUsage = activeTaskId ? (usageByTask[activeTaskId] ?? null) : null;
+  const activeAccountTokens = activeAccount ? (accountTokensByAccount[activeAccount.id] ?? 0) : 0;
   const activeApprovals = activeAccount
     ? Object.values(approvalsById).filter((a) => a.accountId === activeAccount.id)
     : [];
@@ -106,7 +112,21 @@ export function App() {
         }));
       });
     }
-  }, [activeTaskId, messagesByTask, foldersByTask, setMessagesForTask]);
+    if (!usageByTask[activeTaskId]) {
+      void bridge.getTaskUsage(activeTaskId).then((snap) => {
+        setTaskUsage(activeTaskId, snap);
+        if (snap.accountId) setAccountTotalTokens(snap.accountId, snap.accountTotalTokens);
+      });
+    }
+  }, [
+    activeTaskId,
+    messagesByTask,
+    foldersByTask,
+    usageByTask,
+    setMessagesForTask,
+    setTaskUsage,
+    setAccountTotalTokens,
+  ]);
 
   const attachDraftFolders = (
     accountId: string,
@@ -365,6 +385,8 @@ export function App() {
           activeTaskId={activeTaskId}
           messages={activeMessages}
           models={activeModels}
+          taskUsage={activeUsage}
+          accountTotalTokens={activeAccountTokens}
           pendingApprovals={activeApprovals}
           draftFolders={activeDraftFolders}
           onRespondToApproval={async (approvalId, approved, editedCommand) => {

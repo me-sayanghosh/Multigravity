@@ -11,6 +11,7 @@ import {
   type Message,
   type ModelDescriptor,
   type Task,
+  type TokenMeterSnapshot,
   type UpdateStatePayload,
 } from '@multigravity/shared';
 
@@ -27,6 +28,8 @@ export interface MultiGravityState {
   messagesByTask: Record<string, Message[]>;
   modelsByAccount: Record<string, ModelDescriptor[]>;
   changeSetsByTask: Record<string, ChangeSet | null>;
+  usageByTask: Record<string, TokenMeterSnapshot>;
+  accountTokensByAccount: Record<string, number>;
   approvalsById: Record<string, ApprovalRequestPayload>;
   activeAccountId: string | null;
   activeTaskByAccount: Record<string, string | null>;
@@ -40,6 +43,8 @@ export interface MultiGravityState {
   setMessagesForTask: (taskId: string, messages: Message[]) => void;
   setModelsForAccount: (accountId: string, models: ModelDescriptor[]) => void;
   setChangeSetForTask: (taskId: string, changeSet: ChangeSet | null) => void;
+  setTaskUsage: (taskId: string, usage: TokenMeterSnapshot) => void;
+  setAccountTotalTokens: (accountId: string, total: number) => void;
   setUpdateState: (updateState: UpdateStatePayload) => void;
   reset: () => void;
 }
@@ -55,6 +60,8 @@ const initialData = {
   messagesByTask: {} as Record<string, Message[]>,
   modelsByAccount: {} as Record<string, ModelDescriptor[]>,
   changeSetsByTask: {} as Record<string, ChangeSet | null>,
+  usageByTask: {} as Record<string, TokenMeterSnapshot>,
+  accountTokensByAccount: {} as Record<string, number>,
   approvalsById: {} as Record<string, ApprovalRequestPayload>,
   activeAccountId: null as string | null,
   activeTaskByAccount: {} as Record<string, string | null>,
@@ -188,6 +195,58 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       return { updateState: event.update };
     }
 
+    case 'usage:recorded': {
+      const rec = event.usage;
+      const delta = rec.tokensIn + rec.tokensOut + rec.thinkingTokens;
+      const prevAcct = state.accountTokensByAccount[rec.accountId] ?? 0;
+      const nextAcct = prevAcct + delta;
+      const prevTask = state.usageByTask[rec.taskId];
+      const nextBreakdown = [...(prevTask?.folderBreakdown ?? [])];
+      const fKey = rec.folderPath ?? '(general)';
+      const existingIdx = nextBreakdown.findIndex((f) => f.folderPath === fKey);
+      if (existingIdx >= 0) {
+        const cur = nextBreakdown[existingIdx]!;
+        nextBreakdown[existingIdx] = {
+          folderPath: fKey,
+          tokensIn: cur.tokensIn + rec.tokensIn,
+          tokensOut: cur.tokensOut + rec.tokensOut,
+          thinkingTokens: cur.thinkingTokens + rec.thinkingTokens,
+          cacheReadTokens: cur.cacheReadTokens + rec.cacheReadTokens,
+          totalTokens: cur.totalTokens + delta,
+        };
+      } else {
+        nextBreakdown.push({
+          folderPath: fKey,
+          tokensIn: rec.tokensIn,
+          tokensOut: rec.tokensOut,
+          thinkingTokens: rec.thinkingTokens,
+          cacheReadTokens: rec.cacheReadTokens,
+          totalTokens: delta,
+        });
+      }
+      return {
+        accountTokensByAccount: {
+          ...state.accountTokensByAccount,
+          [rec.accountId]: nextAcct,
+        },
+        usageByTask: {
+          ...state.usageByTask,
+          [rec.taskId]: {
+            accountId: rec.accountId,
+            taskId: rec.taskId,
+            effort: rec.effort,
+            tokensIn: (prevTask?.tokensIn ?? 0) + rec.tokensIn,
+            tokensOut: (prevTask?.tokensOut ?? 0) + rec.tokensOut,
+            thinkingTokens: (prevTask?.thinkingTokens ?? 0) + rec.thinkingTokens,
+            cacheReadTokens: (prevTask?.cacheReadTokens ?? 0) + rec.cacheReadTokens,
+            taskTotalTokens: (prevTask?.taskTotalTokens ?? 0) + delta,
+            accountTotalTokens: nextAcct,
+            folderBreakdown: nextBreakdown,
+          },
+        },
+      };
+    }
+
     default:
       return {};
   }
@@ -270,6 +329,16 @@ export const useAppStore = create<MultiGravityState>((set) => ({
   setChangeSetForTask: (taskId, changeSet) =>
     set((state) => ({
       changeSetsByTask: { ...state.changeSetsByTask, [taskId]: changeSet },
+    })),
+
+  setTaskUsage: (taskId, usage) =>
+    set((state) => ({
+      usageByTask: { ...state.usageByTask, [taskId]: usage },
+    })),
+
+  setAccountTotalTokens: (accountId, total) =>
+    set((state) => ({
+      accountTokensByAccount: { ...state.accountTokensByAccount, [accountId]: total },
     })),
 
   setUpdateState: (updateState) => set({ updateState }),

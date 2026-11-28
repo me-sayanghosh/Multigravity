@@ -7,12 +7,14 @@ import type {
   Message,
   ModelDescriptor,
   Task,
+  TokenMeterSnapshot,
 } from '@multigravity/shared';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 import { FolderChips, type DraftFolderAttachment } from './FolderChips';
 import { MessageStream } from './MessageStream';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { StatusBadge } from './StatusBadge';
+import { TokenMeter } from './TokenMeter';
 
 interface TaskViewProps {
   account: Account;
@@ -20,6 +22,8 @@ interface TaskViewProps {
   activeTaskId: string | null;
   messages: Message[];
   models?: ModelDescriptor[];
+  taskUsage?: TokenMeterSnapshot | null;
+  accountTotalTokens?: number;
   pendingApprovals?: ApprovalRequestPayload[];
   draftFolders?: DraftFolderAttachment[];
   onRespondToApproval?: (
@@ -44,6 +48,8 @@ export function TaskView({
   activeTaskId,
   messages,
   models = [],
+  taskUsage = null,
+  accountTotalTokens = 0,
   pendingApprovals = [],
   draftFolders = [],
   onRespondToApproval,
@@ -150,16 +156,23 @@ export function TaskView({
           onUpdateIgnorePatterns={(fp, patterns) => onUpdateFolderIgnore?.(fp, patterns)}
           onRemoveFolder={(fp) => onRemoveFolder?.(fp)}
         />
-        <ModelAndEffortPicker
-          models={models}
-          selectedModelId={activeTask?.model ?? selectedModel}
-          selectedEffort={activeTask?.effort ?? selectedEffort}
-          disabled={Boolean(activeTask)}
-          onChange={(modelId, effort) => {
-            setSelectedModel(modelId);
-            setSelectedEffort(effort);
-          }}
-        />
+        <div className="mg-composer-controls">
+          <ModelAndEffortPicker
+            models={models}
+            selectedModelId={activeTask?.model ?? selectedModel}
+            selectedEffort={activeTask?.effort ?? selectedEffort}
+            disabled={Boolean(activeTask)}
+            onChange={(modelId, effort) => {
+              setSelectedModel(modelId);
+              setSelectedEffort(effort);
+            }}
+          />
+          <TokenMeter
+            effort={activeTask?.effort ?? selectedEffort}
+            usage={taskUsage}
+            accountTotalFallback={accountTotalTokens}
+          />
+        </div>
         <textarea
           aria-label="Prompt input"
           className="mg-textarea"
