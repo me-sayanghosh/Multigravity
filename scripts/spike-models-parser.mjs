@@ -9,11 +9,14 @@
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const AGY_BIN = process.env.AGY_BIN || path.join(os.homedir(), '.local', 'bin', 'agy');
 
 export function parseAgyModelsOutput(rawOutput) {
   const cleaned = rawOutput
+    // Strip ANSI CSI sequences if attached to a PTY
+    .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
     .replace(/\r[^\n]*\r/g, '\n')
     .replace(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]\s*Fetching available models\.\.\./g, '')
     .replace(/\r/g, '\n');
@@ -22,7 +25,7 @@ export function parseAgyModelsOutput(rawOutput) {
   for (const line of cleaned.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    const match = trimmed.match(/^([a-z0-9._-]+)\s{2,}(.+)$/i);
+    const match = trimmed.match(/^([a-z0-9._-]+)(?:\t+|\s{2,})(.+)$/i);
     if (!match) continue;
     const [, id, label] = match;
     entries.push({ id, label: label.trim() });
@@ -77,7 +80,7 @@ function runModels(homeDir) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const homeIdx = process.argv.indexOf('--home');
   const homeDir = homeIdx !== -1 ? process.argv[homeIdx + 1] : undefined;
   runModels(homeDir)
