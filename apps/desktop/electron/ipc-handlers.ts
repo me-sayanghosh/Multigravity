@@ -1,0 +1,60 @@
+import { dialog, type BrowserWindow, type IpcMain } from 'electron';
+import { IPC_CHANNELS, type CreateTaskInput } from '@multigravity/shared';
+import type { AppCore } from './core/app-core.js';
+
+export function registerAppIpcHandlers(
+  ipc: IpcMain,
+  core: AppCore,
+  getMainWindow: () => BrowserWindow | null
+): () => void {
+  const unsubscribeBus = core.bus.subscribe((event) => {
+    const win = getMainWindow();
+    if (win && !win.isDestroyed()) {
+      win.webContents.send(IPC_CHANNELS.APP_EVENT, event);
+    }
+  });
+
+  ipc.handle(IPC_CHANNELS.PING, async () => ({
+    ok: true as const,
+    timestamp: Date.now(),
+  }));
+
+  ipc.handle(IPC_CHANNELS.APP_BOOT_STATE, () => core.getBootState());
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) => core.addAccount(label));
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_RENAME, (_e, accountId: string, label: string) =>
+    core.renameAccount(accountId, label)
+  );
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_REMOVE, (_e, accountId: string) =>
+    core.removeAccount(accountId)
+  );
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_REAUTH, (_e, accountId: string) =>
+    core.reauthAccount(accountId)
+  );
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_MODELS, (_e, accountId: string) =>
+    core.getAccountModels(accountId)
+  );
+  ipc.handle(IPC_CHANNELS.TASKS_LIST, (_e, accountId?: string) =>
+    accountId ? core.tasks.listByAccount(accountId) : core.tasks.listAll()
+  );
+  ipc.handle(IPC_CHANNELS.TASKS_CREATE, (_e, input: CreateTaskInput) => core.createTask(input));
+  ipc.handle(IPC_CHANNELS.TASKS_SEND_PROMPT, (_e, taskId: string, prompt: string) =>
+    core.sendPrompt(taskId, prompt).then(() => ({ ok: true as const }))
+  );
+  ipc.handle(IPC_CHANNELS.TASKS_STOP, (_e, taskId: string) =>
+    core.stopTask(taskId).then(() => ({ ok: true as const }))
+  );
+  ipc.handle(IPC_CHANNELS.MESSAGES_LIST, (_e, taskId: string) => core.listMessages(taskId));
+  ipc.handle(IPC_CHANNELS.APPROVAL_RESPOND, (_e, approvalId: string, approved: boolean) =>
+    core.respondToApproval(approvalId, approved).then(() => ({ ok: true as const }))
+  );
+  ipc.handle(IPC_CHANNELS.FOLDERS_PICK, async () => {
+    const win = getMainWindow();
+    const res = win
+      ? await dialog.showOpenDialog(win, { properties: ['openDirectory', 'multiSelections'] })
+      : await dialog.showOpenDialog({ properties: ['openDirectory', 'multiSelections'] });
+    return res.canceled ? [] : res.filePaths;
+  });
+
+  return unsubscribeBus;
+}

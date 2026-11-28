@@ -1,40 +1,14 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import path from 'node:path';
-import {
-  APP_NAME,
-  IPC_CHANNELS,
-  type BootStatePayload,
-  type EngineHealthStatus,
-} from '@multigravity/shared';
+import { APP_NAME } from '@multigravity/shared';
+import { AppCore } from './core/app-core.js';
+import { AgyCliAdapter } from './engine/agy-adapter.js';
+import { registerAppIpcHandlers } from './ipc-handlers.js';
 
 let mainWindow: BrowserWindow | null = null;
-
-function createDefaultEngineHealth(): EngineHealthStatus {
-  return {
-    installed: false,
-    binaryPath: null,
-    version: null,
-    pinnedVersion: '1.5.19',
-    compatible: false,
-  };
-}
-
-export function registerCoreIpcHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.PING, async () => {
-    return { ok: true as const, timestamp: Date.now() };
-  });
-
-  ipcMain.handle(IPC_CHANNELS.APP_BOOT_STATE, async (): Promise<BootStatePayload> => {
-    return {
-      appName: APP_NAME,
-      version: app.getVersion(),
-      engineHealth: createDefaultEngineHealth(),
-      accounts: [],
-      tasks: [],
-      pendingApprovals: [],
-    };
-  });
-}
+let appCore: AppCore | null = null;
+let unsubscribeBus: (() => void) | null = null;
+let quitting = false;
 
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -70,13 +44,29 @@ function createMainWindow(): BrowserWindow {
 }
 
 app.whenReady().then(() => {
-  registerCoreIpcHandlers();
+  appCore = new AppCore({
+    dataDir: app.getPath('userData'),
+    appVersion: app.getVersion(),
+    adapter: new AgyCliAdapter(),
+  });
+
+  unsubscribeBus = registerAppIpcHandlers(ipcMain, appCore, () => mainWindow);
   mainWindow = createMainWindow();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       mainWindow = createMainWindow();
     }
+  });
+});
+
+app.on('before-quit', (event) => {
+  if (quitting || !appCore) return;
+  event.preventDefault();
+  quitting = true;
+  unsubscribeBus?.();
+  void appCore.shutdown().finally(() => {
+    app.exit(0);
   });
 });
 

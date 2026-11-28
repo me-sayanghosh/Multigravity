@@ -88,7 +88,7 @@
   - _Verify:_ Switching between 2 accounts renders each account's live stream without stopping either.
 - [x] **Step 032** — Implement isolated Google OAuth sign-in flow (`Add Account` triggers isolated `agy` auth, polls auth completion, caches model list).
   - _Verify:_ Integration test with mock/real auth flow creates `Account` row without storing credentials in SQLite.
-- [ ] **Step 033** — Implement graceful shutdown (`app.before-quit` terminates child engines cleanly) and SQLite state reload on startup.
+- [x] **Step 033** — Implement graceful shutdown (`app.before-quit` terminates child engines cleanly) and SQLite state reload on startup.
   - _Verify:_ Restart test reloads saved accounts, tasks, and message history.
 - [ ] **Step 034** — Write 2-account parallel execution integration test (two engines running simultaneously while UI switches views).
   - _Verify:_ Automated test passes with zero cross-talk or engine interruption.
