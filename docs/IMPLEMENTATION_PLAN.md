@@ -58,7 +58,7 @@
   - _Verify:_ `vitest` validates effort mapping (`Extra` <-> `xhigh`) and disabled-state metadata.
 - [x] **Step 017** — Define typed IPC channel contracts & Event Bus payload types in `packages/shared`.
   - _Verify:_ Shared IPC contract compiles cleanly across main, preload, and renderer.
-- [ ] **Step 018** — Scaffold Electron main process, Vite + React + TypeScript renderer, and `contextBridge` preload in `apps/desktop`.
+- [x] **Step 018** — Scaffold Electron main process, Vite + React + TypeScript renderer, and `contextBridge` preload in `apps/desktop`.
   - _Verify:_ Electron dev window boots and renders React shell with IPC ping/pong passing.
 - [ ] **Step 019** — Implement system-following dark/light theme, CSS design tokens, and typography/layout shell (Rail + Main Pane).
   - _Verify:_ Theme reacts to `prefers-color-scheme`; component render test passes.

@@ -1,0 +1,47 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import {
+  IPC_CHANNELS,
+  type AppEvent,
+  type CreateTaskInput,
+  type MultiGravityBridge,
+} from '@multigravity/shared';
+
+export function createMultiGravityBridge(): MultiGravityBridge {
+  return {
+    ping: () => ipcRenderer.invoke(IPC_CHANNELS.PING),
+    getBootState: () => ipcRenderer.invoke(IPC_CHANNELS.APP_BOOT_STATE),
+    listAccounts: () => ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_LIST),
+    addAccount: (label: string) => ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_ADD, label),
+    renameAccount: (accountId: string, label: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_RENAME, accountId, label),
+    removeAccount: (accountId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_REMOVE, accountId),
+    reauthAccount: (accountId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_REAUTH, accountId),
+    getAccountModels: (accountId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_MODELS, accountId),
+    listTasks: (accountId?: string) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_LIST, accountId),
+    createTask: (input: CreateTaskInput) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_CREATE, input),
+    sendPrompt: (taskId: string, prompt: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.TASKS_SEND_PROMPT, taskId, prompt),
+    stopTask: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_STOP, taskId),
+    listMessages: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.MESSAGES_LIST, taskId),
+    pickFolders: () => ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_PICK),
+    respondToApproval: (approvalId: string, approved: boolean, editedCommand?: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.APPROVAL_RESPOND, approvalId, approved, editedCommand),
+    getTaskDiff: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.DIFF_GET, taskId),
+    reviewTaskDiff: (changeSetId, decision, comment) =>
+      ipcRenderer.invoke(IPC_CHANNELS.DIFF_REVIEW, changeSetId, decision, comment),
+    onEvent: (listener: (event: AppEvent) => void) => {
+      const handler = (_event: IpcRendererEvent, payload: AppEvent) => {
+        listener(payload);
+      };
+      ipcRenderer.on(IPC_CHANNELS.APP_EVENT, handler);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.APP_EVENT, handler);
+      };
+    },
+  };
+}
+
+contextBridge.exposeInMainWorld('multigravity', createMultiGravityBridge());
