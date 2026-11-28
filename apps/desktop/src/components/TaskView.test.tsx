@@ -44,6 +44,7 @@ describe('TaskView', () => {
         activeTaskId="task-1"
         messages={messages}
         onSelectTask={() => {}}
+        onNewTask={() => {}}
         onExportTask={() => {}}
         onCreateAndSend={() => {}}
         onSendPrompt={() => {}}
@@ -55,8 +56,25 @@ describe('TaskView', () => {
     expect(html).toContain('Check auth.ts');
     expect(html).toContain('Reading auth.ts...');
     expect(html).toContain('Stop');
+    expect(html).toContain('New Task');
     expect(html).toContain('Export MD');
     expect(html).toContain('Export JSON');
     expect(html).toContain('Model: gemini-4-hydrogen');
+
+    const draftHtml = renderToStaticMarkup(
+      <TaskView
+        account={account}
+        tasks={[task]}
+        activeTaskId={null}
+        messages={[]}
+        onSelectTask={() => {}}
+        onNewTask={() => {}}
+        onCreateAndSend={() => {}}
+        onSendPrompt={() => {}}
+        onStopTask={() => {}}
+      />
+    );
+    expect(draftHtml).toContain('New Task (Draft)');
+    expect(draftHtml).toContain('New task');
   });
 });

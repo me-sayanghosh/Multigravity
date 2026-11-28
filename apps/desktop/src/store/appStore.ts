@@ -41,6 +41,7 @@ export interface MultiGravityState {
   applyEventBatch: (events: readonly AppEvent[]) => void;
   selectAccount: (accountId: string) => void;
   selectTask: (accountId: string, taskId: string) => void;
+  selectNewTask: (accountId: string) => void;
   setActiveScreen: (screen: ActiveScreen) => void;
   setMessagesForTask: (taskId: string, messages: Message[]) => void;
   setModelsForAccount: (accountId: string, models: ModelDescriptor[]) => void;
@@ -119,7 +120,10 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
         tasksByAccount: { ...state.tasksByAccount, [event.task.accountId]: nextList },
         activeTaskByAccount: {
           ...state.activeTaskByAccount,
-          [event.task.accountId]: state.activeTaskByAccount[event.task.accountId] ?? event.task.id,
+          [event.task.accountId]:
+            state.activeTaskByAccount[event.task.accountId] === undefined
+              ? event.task.id
+              : state.activeTaskByAccount[event.task.accountId],
         },
       };
     }
@@ -337,6 +341,11 @@ export const useAppStore = create<MultiGravityState>((set) => ({
   selectTask: (accountId, taskId) =>
     set((state) => ({
       activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: taskId },
+    })),
+
+  selectNewTask: (accountId) =>
+    set((state) => ({
+      activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: null },
     })),
 
   setActiveScreen: (screen) => set({ activeScreen: screen }),

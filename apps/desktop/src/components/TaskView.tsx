@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Code2, Download, FileDiff, Play, Square } from 'lucide-react';
+import { Code2, Download, FileDiff, Play, Plus, Square } from 'lucide-react';
 import type {
   Account,
   ApprovalRequestPayload,
@@ -42,9 +42,13 @@ interface TaskViewProps {
   onUpdateFolderIgnore?: (folderPath: string, patterns: string[]) => void;
   onRemoveFolder?: (folderPath: string) => void;
   onSelectTask: (taskId: string) => void;
+  onNewTask?: () => void;
   onOpenDiff?: (taskId: string) => void;
   onOpenEditor?: (taskId: string) => void;
-  onExportTask?: (taskId: string, format: 'json' | 'markdown') => Promise<void> | void;
+  onExportTask?: (
+    taskId: string,
+    format: 'json' | 'markdown'
+  ) => Promise<string | null | void> | string | null | void;
   onCreateAndSend: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
   onSendPrompt: (taskId: string, prompt: string) => Promise<void> | void;
   onStopTask: (taskId: string) => Promise<void> | void;
@@ -70,6 +74,7 @@ export function TaskView({
   onUpdateFolderIgnore,
   onRemoveFolder,
   onSelectTask,
+  onNewTask,
   onOpenDiff,
   onOpenEditor,
   onExportTask,
@@ -81,8 +86,9 @@ export function TaskView({
   const [selectedModel, setSelectedModel] = useState('gemini-4-hydrogen');
   const [selectedEffort, setSelectedEffort] = useState<EffortLevel>('medium');
   const [submitting, setSubmitting] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
-  const activeTask = tasks.find((t) => t.id === activeTaskId) ?? tasks[0] ?? null;
+  const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null;
   const isRunning = activeTask?.state === 'running' || activeTask?.state === 'waiting_approval';
 
   const submitPrompt = async () => {
@@ -126,14 +132,24 @@ export function TaskView({
               aria-label="Select task"
               className="mg-select"
               value={activeTask?.id ?? ''}
-              onChange={(e) => onSelectTask(e.target.value)}
+              onChange={(e) => {
+                if (e.target.value) onSelectTask(e.target.value);
+                else onNewTask?.();
+              }}
             >
+              {activeTask === null && <option value="">New Task (Draft)</option>}
               {tasks.map((task) => (
                 <option key={task.id} value={task.id}>
                   {task.title} ({task.state})
                 </option>
               ))}
             </select>
+          )}
+          {tasks.length > 0 && activeTask && onNewTask && (
+            <button type="button" className="mg-btn" onClick={onNewTask}>
+              <Plus size={14} aria-hidden="true" />
+              <span>New Task</span>
+            </button>
           )}
           {activeTask && (
             <>
@@ -156,7 +172,16 @@ export function TaskView({
                   <button
                     type="button"
                     className="mg-btn"
-                    onClick={() => void onExportTask(activeTask.id, 'markdown')}
+                    onClick={() => {
+                      setExportNotice(null);
+                      void Promise.resolve(onExportTask(activeTask.id, 'markdown')).then(
+                        (savedPath) => {
+                          if (typeof savedPath === 'string' && savedPath) {
+                            setExportNotice(`Exported Markdown to ${savedPath}`);
+                          }
+                        }
+                      );
+                    }}
                   >
                     <Download size={14} aria-hidden="true" />
                     <span>Export MD</span>
@@ -164,7 +189,16 @@ export function TaskView({
                   <button
                     type="button"
                     className="mg-btn"
-                    onClick={() => void onExportTask(activeTask.id, 'json')}
+                    onClick={() => {
+                      setExportNotice(null);
+                      void Promise.resolve(onExportTask(activeTask.id, 'json')).then(
+                        (savedPath) => {
+                          if (typeof savedPath === 'string' && savedPath) {
+                            setExportNotice(`Exported JSON to ${savedPath}`);
+                          }
+                        }
+                      );
+                    }}
                   >
                     <Download size={14} aria-hidden="true" />
                     <span>Export JSON</span>
@@ -190,6 +224,12 @@ export function TaskView({
         approvals={pendingApprovals}
         onRespond={(id, approved, edited) => onRespondToApproval?.(id, approved, edited)}
       />
+
+      {exportNotice && (
+        <div className="mg-callout" role="status" aria-live="polite" style={{ fontSize: 12 }}>
+          {exportNotice}
+        </div>
+      )}
 
       <MessageStream accountLabel={account.label} messages={messages} />
 

@@ -97,4 +97,64 @@ describe('account-keyed Zustand store', () => {
     expect(state.accountsById['acc-1']?.status).toBe('done');
     expect(state.messagesByTask['task-1']?.[0]?.content).toBe('Hello world!');
   });
+
+  it('supports explicit New Task draft sentinel via selectNewTask without overriding on task updates', () => {
+    useAppStore.getState().applyBootState({
+      appName: 'Multi-Gravity',
+      version: '0.1.0',
+      engineHealth: {
+        installed: true,
+        binaryPath: '/usr/local/bin/agy',
+        version: '1.5.19',
+        pinnedVersion: '1.5.19',
+        compatible: true,
+      },
+      accounts: [
+        {
+          id: 'acc-1',
+          label: 'Work',
+          profileFolder: '/tmp/p1',
+          status: 'done',
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      tasks: [
+        {
+          id: 'task-1',
+          accountId: 'acc-1',
+          title: 'First task',
+          state: 'done',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          conversationId: null,
+          createdAt: 1,
+          finishedAt: 2,
+        },
+      ],
+      pendingApprovals: [],
+    });
+
+    expect(useAppStore.getState().activeTaskByAccount['acc-1']).toBe('task-1');
+    useAppStore.getState().selectNewTask('acc-1');
+    expect(useAppStore.getState().activeTaskByAccount['acc-1']).toBeNull();
+
+    useAppStore.getState().applyEventBatch([
+      {
+        type: 'task:updated',
+        task: {
+          id: 'task-1',
+          accountId: 'acc-1',
+          title: 'First task',
+          state: 'done',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          conversationId: null,
+          createdAt: 1,
+          finishedAt: 3,
+        },
+      },
+    ]);
+    expect(useAppStore.getState().activeTaskByAccount['acc-1']).toBeNull();
+  });
 });

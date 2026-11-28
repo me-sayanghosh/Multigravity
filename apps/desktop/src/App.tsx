@@ -54,6 +54,7 @@ export function App() {
   const activeScreen = useAppStore((s) => s.activeScreen);
   const selectAccount = useAppStore((s) => s.selectAccount);
   const selectTask = useAppStore((s) => s.selectTask);
+  const selectNewTask = useAppStore((s) => s.selectNewTask);
   const setActiveScreen = useAppStore((s) => s.setActiveScreen);
   const setMessagesForTask = useAppStore((s) => s.setMessagesForTask);
   const setModelsForAccount = useAppStore((s) => s.setModelsForAccount);
@@ -88,7 +89,9 @@ export function App() {
   const activeAccount = activeAccountId ? (accountsById[activeAccountId] ?? null) : null;
   const activeTasks = activeAccount ? (tasksByAccount[activeAccount.id] ?? []) : [];
   const activeTaskId = activeAccount
-    ? (activeTaskByAccount[activeAccount.id] ?? activeTasks[0]?.id ?? null)
+    ? activeTaskByAccount[activeAccount.id] === undefined
+      ? (activeTasks[0]?.id ?? null)
+      : (activeTaskByAccount[activeAccount.id] ?? null)
     : null;
   const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
   const activeModels = activeAccount ? (modelsByAccount[activeAccount.id] ?? []) : [];
@@ -298,7 +301,9 @@ export function App() {
   };
 
   const activeTask = activeAccount
-    ? (activeTasks.find((t) => t.id === activeTaskId) ?? activeTasks[0] ?? null)
+    ? activeTaskId
+      ? (activeTasks.find((t) => t.id === activeTaskId) ?? null)
+      : null
     : null;
   const activeChangeSet = activeTaskId ? (changeSetsByTask[activeTaskId] ?? null) : null;
 
@@ -550,8 +555,11 @@ export function App() {
           }}
           onSelectTab={(fileId) => setActiveEditorFileId(fileId)}
           onCloseTab={(fileId) => {
-            setEditorTabs((prev) => prev.filter((t) => t.fileId !== fileId));
-            setActiveEditorFileId((prev) => (prev === fileId ? null : prev));
+            const remaining = editorTabs.filter((t) => t.fileId !== fileId);
+            setEditorTabs(remaining);
+            setActiveEditorFileId((prev) =>
+              prev === fileId ? (remaining[0]?.fileId ?? null) : prev
+            );
           }}
           onChangeContent={(fileId, content) => {
             setEditorTabs((prev) => prev.map((t) => (t.fileId === fileId ? { ...t, content } : t)));
@@ -646,6 +654,7 @@ export function App() {
           onUpdateFolderIgnore={handleUpdateFolderIgnore}
           onRemoveFolder={handleRemoveFolder}
           onSelectTask={(taskId) => selectTask(activeAccount.id, taskId)}
+          onNewTask={() => selectNewTask(activeAccount.id)}
           onOpenDiff={(taskId) => void handleOpenDiff(taskId)}
           onOpenEditor={async (taskId) => {
             setEditorTabs([]);
@@ -655,11 +664,12 @@ export function App() {
             setActiveScreen('editor');
           }}
           onExportTask={async (taskId, format) => {
-            await window.multigravity?.exportTaskHistory(taskId, {
+            const res = await window.multigravity?.exportTaskHistory(taskId, {
               format,
               includeDiff: true,
               includeUsage: true,
             });
+            return res?.savedPath ?? null;
           }}
           onCreateAndSend={handleCreateAndSend}
           onSendPrompt={handleSendPrompt}
