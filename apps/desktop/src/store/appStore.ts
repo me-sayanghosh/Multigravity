@@ -1,0 +1,228 @@
+import { create } from 'zustand';
+import type {
+  Account,
+  AppEvent,
+  ApprovalRequestPayload,
+  BootStatePayload,
+  EngineHealthStatus,
+  Message,
+  Task,
+} from '@multigravity/shared';
+
+export type ActiveScreen = 'task' | 'accounts' | 'overview' | 'diff';
+
+export interface MultiGravityState {
+  booted: boolean;
+  engineHealth: EngineHealthStatus | null;
+  accountOrder: string[];
+  accountsById: Record<string, Account>;
+  tasksByAccount: Record<string, Task[]>;
+  messagesByTask: Record<string, Message[]>;
+  approvalsById: Record<string, ApprovalRequestPayload>;
+  activeAccountId: string | null;
+  activeTaskByAccount: Record<string, string | null>;
+  activeScreen: ActiveScreen;
+
+  applyBootState: (boot: BootStatePayload) => void;
+  applyEventBatch: (events: readonly AppEvent[]) => void;
+  selectAccount: (accountId: string) => void;
+  selectTask: (accountId: string, taskId: string) => void;
+  setActiveScreen: (screen: ActiveScreen) => void;
+  setMessagesForTask: (taskId: string, messages: Message[]) => void;
+  reset: () => void;
+}
+
+const initialData = {
+  booted: false,
+  engineHealth: null as EngineHealthStatus | null,
+  accountOrder: [] as string[],
+  accountsById: {} as Record<string, Account>,
+  tasksByAccount: {} as Record<string, Task[]>,
+  messagesByTask: {} as Record<string, Message[]>,
+  approvalsById: {} as Record<string, ApprovalRequestPayload>,
+  activeAccountId: null as string | null,
+  activeTaskByAccount: {} as Record<string, string | null>,
+  activeScreen: 'task' as ActiveScreen,
+};
+
+function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGravityState> {
+  switch (event.type) {
+    case 'account:updated': {
+      const exists = state.accountOrder.includes(event.account.id);
+      return {
+        accountsById: { ...state.accountsById, [event.account.id]: event.account },
+        accountOrder: exists ? state.accountOrder : [...state.accountOrder, event.account.id],
+        activeAccountId: state.activeAccountId ?? event.account.id,
+      };
+    }
+
+    case 'account:status': {
+      const prev = state.accountsById[event.accountId];
+      if (!prev) return {};
+      return {
+        accountsById: {
+          ...state.accountsById,
+          [event.accountId]: { ...prev, status: event.status, updatedAt: event.timestamp },
+        },
+      };
+    }
+
+    case 'account:removed': {
+      const nextAccounts = { ...state.accountsById };
+      delete nextAccounts[event.accountId];
+      const nextTasks = { ...state.tasksByAccount };
+      delete nextTasks[event.accountId];
+      const nextOrder = state.accountOrder.filter((id) => id !== event.accountId);
+      const nextActive =
+        state.activeAccountId === event.accountId ? (nextOrder[0] ?? null) : state.activeAccountId;
+      return {
+        accountsById: nextAccounts,
+        tasksByAccount: nextTasks,
+        accountOrder: nextOrder,
+        activeAccountId: nextActive,
+      };
+    }
+
+    case 'task:updated': {
+      const list = state.tasksByAccount[event.task.accountId] ?? [];
+      const idx = list.findIndex((t) => t.id === event.task.id);
+      const nextList =
+        idx === -1 ? [event.task, ...list] : list.map((t, i) => (i === idx ? event.task : t));
+      return {
+        tasksByAccount: { ...state.tasksByAccount, [event.task.accountId]: nextList },
+        activeTaskByAccount: {
+          ...state.activeTaskByAccount,
+          [event.task.accountId]: state.activeTaskByAccount[event.task.accountId] ?? event.task.id,
+        },
+      };
+    }
+
+    case 'message:added': {
+      const list = state.messagesByTask[event.message.taskId] ?? [];
+      if (list.some((m) => m.id === event.message.id)) return {};
+      return {
+        messagesByTask: {
+          ...state.messagesByTask,
+          [event.message.taskId]: [...list, event.message],
+        },
+      };
+    }
+
+    case 'message:delta': {
+      const list = state.messagesByTask[event.taskId] ?? [];
+      const idx = list.findIndex((m) => m.id === event.messageId);
+      if (idx === -1) {
+        return {
+          messagesByTask: {
+            ...state.messagesByTask,
+            [event.taskId]: [
+              ...list,
+              {
+                id: event.messageId,
+                taskId: event.taskId,
+                role: 'assistant',
+                content: event.delta,
+                timestamp: event.timestamp,
+              },
+            ],
+          },
+        };
+      }
+      const nextList = list.map((m, i) =>
+        i === idx ? { ...m, content: m.content + event.delta } : m
+      );
+      return {
+        messagesByTask: { ...state.messagesByTask, [event.taskId]: nextList },
+      };
+    }
+
+    case 'approval:requested': {
+      return {
+        approvalsById: {
+          ...state.approvalsById,
+          [event.approval.id]: event.approval,
+        },
+      };
+    }
+
+    case 'approval:resolved': {
+      const next = { ...state.approvalsById };
+      delete next[event.approvalId];
+      return { approvalsById: next };
+    }
+
+    default:
+      return {};
+  }
+}
+
+export const useAppStore = create<MultiGravityState>((set) => ({
+  ...initialData,
+
+  applyBootState: (boot) =>
+    set(() => {
+      const accountsById: Record<string, Account> = {};
+      const accountOrder: string[] = [];
+      const tasksByAccount: Record<string, Task[]> = {};
+      const activeTaskByAccount: Record<string, string | null> = {};
+
+      for (const acc of boot.accounts) {
+        accountsById[acc.id] = acc;
+        accountOrder.push(acc.id);
+        tasksByAccount[acc.id] = [];
+      }
+
+      for (const task of boot.tasks) {
+        const arr = tasksByAccount[task.accountId] ?? [];
+        arr.push(task);
+        tasksByAccount[task.accountId] = arr;
+        if (!activeTaskByAccount[task.accountId]) {
+          activeTaskByAccount[task.accountId] = task.id;
+        }
+      }
+
+      const approvalsById: Record<string, ApprovalRequestPayload> = {};
+      for (const apr of boot.pendingApprovals) {
+        approvalsById[apr.id] = apr;
+      }
+
+      return {
+        booted: true,
+        engineHealth: boot.engineHealth,
+        accountOrder,
+        accountsById,
+        tasksByAccount,
+        approvalsById,
+        activeAccountId: accountOrder[0] ?? null,
+        activeTaskByAccount,
+      };
+    }),
+
+  applyEventBatch: (events) =>
+    set((state) => {
+      if (events.length === 0) return state;
+      let next = { ...state };
+      for (const event of events) {
+        const patch = reduceEvent(next, event);
+        next = { ...next, ...patch };
+      }
+      return next;
+    }),
+
+  selectAccount: (accountId) =>
+    set((state) => (state.accountsById[accountId] ? { activeAccountId: accountId } : state)),
+
+  selectTask: (accountId, taskId) =>
+    set((state) => ({
+      activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: taskId },
+    })),
+
+  setActiveScreen: (screen) => set({ activeScreen: screen }),
+
+  setMessagesForTask: (taskId, messages) =>
+    set((state) => ({
+      messagesByTask: { ...state.messagesByTask, [taskId]: messages },
+    })),
+
+  reset: () => set({ ...initialData }),
+}));

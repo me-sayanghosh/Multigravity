@@ -80,7 +80,7 @@
   - _Verify:_ Fixture tests parse `init`, `step_update` deltas, `tool_call`, `permission_request`, `result`, and `quota_hit`.
 - [x] **Step 028** — Implement `AppEventBus` and `AccountStateMachine` driving live status transitions (`idle`, `running`, `waiting_approval`, `done`, `quota_hit`, `error`).
   - _Verify:_ State machine unit tests cover all valid transitions and timestamps.
-- [ ] **Step 029** — Implement Zustand store in React renderer keyed by `accountId` with throttled/batched IPC event subscription.
+- [x] **Step 029** — Implement Zustand store in React renderer keyed by `accountId` with throttled/batched IPC event subscription.
   - _Verify:_ Store unit tests verify switching `activeAccountId` preserves background streams.
 - [ ] **Step 030** — Build `AccountRail` UI component (label, non-color-only status badge with icon+text, running-task count, active highlight).
   - _Verify:_ Component tests assert all 6 statuses render distinct icon+text labels.

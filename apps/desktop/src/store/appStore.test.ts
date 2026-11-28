@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useAppStore } from './appStore';
+
+describe('account-keyed Zustand store', () => {
+  beforeEach(() => {
+    useAppStore.getState().reset();
+  });
+
+  it('preserves background streams for inactive accounts when switching active account', () => {
+    useAppStore.getState().applyBootState({
+      appName: 'Multi-Gravity',
+      version: '0.1.0',
+      engineHealth: {
+        installed: true,
+        binaryPath: '/usr/local/bin/agy',
+        version: '1.5.19',
+        pinnedVersion: '1.5.19',
+        compatible: true,
+      },
+      accounts: [
+        {
+          id: 'acc-1',
+          label: 'Work',
+          profileFolder: '/tmp/p1',
+          status: 'running',
+          createdAt: 1,
+          updatedAt: 1,
+        },
+        {
+          id: 'acc-2',
+          label: 'Personal',
+          profileFolder: '/tmp/p2',
+          status: 'running',
+          createdAt: 2,
+          updatedAt: 2,
+        },
+      ],
+      tasks: [
+        {
+          id: 'task-1',
+          accountId: 'acc-1',
+          title: 'Task 1',
+          state: 'running',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          conversationId: null,
+          createdAt: 1,
+          finishedAt: null,
+        },
+        {
+          id: 'task-2',
+          accountId: 'acc-2',
+          title: 'Task 2',
+          state: 'running',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          conversationId: null,
+          createdAt: 2,
+          finishedAt: null,
+        },
+      ],
+      pendingApprovals: [],
+    });
+
+    expect(useAppStore.getState().activeAccountId).toBe('acc-1');
+    useAppStore.getState().selectAccount('acc-2');
+    expect(useAppStore.getState().activeAccountId).toBe('acc-2');
+
+    // Background stream arrives for acc-1 while user is looking at acc-2
+    useAppStore.getState().applyEventBatch([
+      {
+        type: 'message:delta',
+        accountId: 'acc-1',
+        taskId: 'task-1',
+        messageId: 'm1',
+        delta: 'Hello ',
+        timestamp: 10,
+      },
+      {
+        type: 'message:delta',
+        accountId: 'acc-1',
+        taskId: 'task-1',
+        messageId: 'm1',
+        delta: 'world!',
+        timestamp: 11,
+      },
+      {
+        type: 'account:status',
+        accountId: 'acc-1',
+        status: 'done',
+        timestamp: 12,
+      },
+    ]);
+
+    const state = useAppStore.getState();
+    expect(state.activeAccountId).toBe('acc-2');
+    expect(state.accountsById['acc-1']?.status).toBe('done');
+    expect(state.messagesByTask['task-1']?.[0]?.content).toBe('Hello world!');
+  });
+});
