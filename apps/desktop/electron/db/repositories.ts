@@ -18,6 +18,8 @@ import {
   type Task,
   type TaskState,
   type UsageRecord,
+  type WorkspacePreset,
+  type WorkspacePresetSlot,
   type WorkspaceRoot,
   type WorkspaceRootMode,
 } from '@multigravity/shared';
@@ -972,5 +974,69 @@ export class PairedDeviceRepository {
     if (!device || device.revoked) return false;
     const expiresAt = device.expiresAt ?? device.pairedAt + DEFAULT_DEVICE_SESSION_TTL_MS;
     return now <= expiresAt;
+  }
+}
+
+interface WorkspacePresetRow {
+  id: string;
+  name: string;
+  slots_json: string;
+  created_at: number;
+  updated_at: number;
+}
+
+function mapPresetRow(row: WorkspacePresetRow): WorkspacePreset {
+  return {
+    id: row.id,
+    name: row.name,
+    slots: JSON.parse(row.slots_json) as WorkspacePresetSlot[],
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export class WorkspacePresetRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  list(): WorkspacePreset[] {
+    const rows = this.db
+      .prepare('SELECT * FROM workspace_presets ORDER BY updated_at DESC, created_at DESC')
+      .all() as unknown as WorkspacePresetRow[];
+    return rows.map(mapPresetRow);
+  }
+
+  getById(id: string): WorkspacePreset | null {
+    const row = this.db.prepare('SELECT * FROM workspace_presets WHERE id = ?').get(id) as
+      WorkspacePresetRow | undefined;
+    return row ? mapPresetRow(row) : null;
+  }
+
+  save(input: { id?: string; name: string; slots: WorkspacePresetSlot[] }): WorkspacePreset {
+    const now = Date.now();
+    const id = input.id ?? randomUUID();
+    const name = redactSecrets(input.name.trim() || 'Saved Workspace Preset');
+    const slotsJson = JSON.stringify(input.slots);
+
+    const existing = this.getById(id);
+    if (existing) {
+      this.db
+        .prepare(
+          'UPDATE workspace_presets SET name = ?, slots_json = ?, updated_at = ? WHERE id = ?'
+        )
+        .run(name, slotsJson, now, id);
+      return this.getById(id)!;
+    }
+
+    this.db
+      .prepare(
+        `INSERT INTO workspace_presets (id, name, slots_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .run(id, name, slotsJson, now, now);
+    return this.getById(id)!;
+  }
+
+  delete(id: string): void {
+    this.db.prepare('DELETE FROM workspace_presets WHERE id = ?').run(id);
   }
 }

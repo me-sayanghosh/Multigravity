@@ -5,6 +5,8 @@ import {
   type EffortLevel,
   type PairedDevice,
   type RemoteBridgeStatus,
+  type WorkspacePreset,
+  type WorkspacePresetSlot,
 } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
@@ -78,6 +80,7 @@ export function App() {
   const [editorTabs, setEditorTabs] = useState<OpenEditorTab[]>([]);
   const [activeEditorFileId, setActiveEditorFileId] = useState<string | null>(null);
   const [editorSaving, setEditorSaving] = useState(false);
+  const [presets, setPresets] = useState<WorkspacePreset[]>([]);
 
   const accounts = accountOrder
     .map((id) => accountsById[id])
@@ -104,15 +107,22 @@ export function App() {
 
   useEffect(() => {
     const bridge = window.multigravity;
-    if (!bridge || activeScreen !== 'accounts') return;
-    void bridge
-      .listPairedDevices()
-      .then(setPairedDevices)
-      .catch(() => {});
-    void bridge
-      .getRemoteStatus()
-      .then(setRemoteStatus)
-      .catch(() => {});
+    if (!bridge) return;
+    if (activeScreen === 'accounts') {
+      void bridge
+        .listPairedDevices()
+        .then(setPairedDevices)
+        .catch(() => {});
+      void bridge
+        .getRemoteStatus()
+        .then(setRemoteStatus)
+        .catch(() => {});
+    } else if (activeScreen === 'overview') {
+      void bridge
+        .listWorkspacePresets()
+        .then(setPresets)
+        .catch(() => {});
+    }
   }, [activeScreen]);
 
   useEffect(() => {
@@ -439,6 +449,49 @@ export function App() {
           usageByTask={usageByTask}
           accountTokensByAccount={accountTokensByAccount}
           queueByAccount={queueByAccount}
+          presets={presets}
+          onSavePreset={async (name) => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            const slots: WorkspacePresetSlot[] = accounts.map((acc) => {
+              const accTasks = tasksByAccount[acc.id] ?? [];
+              const taskId = activeTaskByAccount[acc.id] ?? accTasks[0]?.id ?? null;
+              const task = accTasks.find((t) => t.id === taskId) ?? accTasks[0];
+              const folders = taskId
+                ? (foldersByTask[taskId] ?? foldersByAccount[acc.id] ?? [])
+                : (foldersByAccount[acc.id] ?? []);
+              return {
+                accountId: acc.id,
+                title: `${name} (${acc.label})`,
+                model: task?.model ?? 'gemini-4-hydrogen',
+                effort: task?.effort ?? 'medium',
+                folders: folders.map((f) => ({
+                  folderPath: f.folderPath,
+                  mode: f.mode,
+                  ignorePatterns: f.ignorePatterns,
+                })),
+              };
+            });
+            await bridge.saveWorkspacePreset({ name, slots });
+            setPresets(await bridge.listWorkspacePresets());
+          }}
+          onLaunchPreset={async (presetId) => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            const created = await bridge.launchWorkspacePreset(presetId);
+            const first = created[0];
+            if (first) {
+              selectAccount(first.accountId);
+              selectTask(first.accountId, first.id);
+              setActiveScreen('task');
+            }
+          }}
+          onDeletePreset={async (presetId) => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            await bridge.deleteWorkspacePreset(presetId);
+            setPresets(await bridge.listWorkspacePresets());
+          }}
           onOpenAccount={(accountId) => {
             selectAccount(accountId);
             setActiveScreen('task');

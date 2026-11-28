@@ -181,6 +181,22 @@ export interface QueuedTaskItem {
   createdAt: number;
 }
 
+export interface WorkspacePresetSlot {
+  accountId: string;
+  title?: string;
+  model: string;
+  effort: EffortLevel;
+  folders: QueuedTaskFolder[];
+}
+
+export interface WorkspacePreset {
+  id: string;
+  name: string;
+  slots: WorkspacePresetSlot[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export function isAccountStatus(value: string): value is AccountStatus {
   return (ACCOUNT_STATUSES as readonly string[]).includes(value);
 }

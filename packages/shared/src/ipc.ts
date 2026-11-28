@@ -9,6 +9,8 @@ import type {
   QueuedTaskItem,
   Task,
   UsageRecord,
+  WorkspacePreset,
+  WorkspacePresetSlot,
   WorkspaceRoot,
   WorkspaceRootMode,
 } from './entities.js';
@@ -42,6 +44,10 @@ export const IPC_CHANNELS = {
   EDITOR_LIST_FILES: 'mg:editor:list-files',
   EDITOR_READ_FILE: 'mg:editor:read-file',
   EDITOR_WRITE_FILE: 'mg:editor:write-file',
+  PRESETS_LIST: 'mg:presets:list',
+  PRESETS_SAVE: 'mg:presets:save',
+  PRESETS_LAUNCH: 'mg:presets:launch',
+  PRESETS_DELETE: 'mg:presets:delete',
   USAGE_GET_TASK: 'mg:usage:task',
   USAGE_GET_ACCOUNT: 'mg:usage:account',
   SETTINGS_GET: 'mg:settings:get',
@@ -310,6 +316,14 @@ export interface MultiGravityBridge {
     relativePath: string,
     content: string
   ): Promise<ChangeSet | null>;
+  listWorkspacePresets(): Promise<WorkspacePreset[]>;
+  saveWorkspacePreset(input: {
+    id?: string;
+    name: string;
+    slots: WorkspacePresetSlot[];
+  }): Promise<WorkspacePreset>;
+  launchWorkspacePreset(presetId: string): Promise<Task[]>;
+  deleteWorkspacePreset(presetId: string): Promise<{ ok: true }>;
   listPairedDevices(): Promise<PairedDevice[]>;
   createPairingSession(options?: {
     relayUrl?: string;

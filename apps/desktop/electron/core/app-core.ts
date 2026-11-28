@@ -24,6 +24,7 @@ import {
   TaskQueueRepository,
   TaskRepository,
   UsageRepository,
+  WorkspacePresetRepository,
   WorkspaceRootRepository,
 } from '../db/repositories.js';
 import { openSqliteDatabase, type SqliteConnection } from '../db/sqlite.js';
@@ -76,6 +77,7 @@ export class AppCore {
   readonly settings: SettingsRepository;
   readonly usage: UsageRepository;
   readonly pairedDevices: PairedDeviceRepository;
+  readonly presets: WorkspacePresetRepository;
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly pidRegistry: PidRegistry;
@@ -113,6 +115,7 @@ export class AppCore {
     this.settings = new SettingsRepository(this.conn.db);
     this.usage = new UsageRepository(this.conn.db);
     this.pairedDevices = new PairedDeviceRepository(this.conn.db);
+    this.presets = new WorkspacePresetRepository(this.conn.db);
     this.remoteBridge = new RemoteBridge({
       core: this,
       pairedDevices: this.pairedDevices,
@@ -532,6 +535,27 @@ export class AppCore {
     const roots = this.workspaceRoots.listByTask(taskId);
     await writeTaskWorkspaceFile(roots, rootFolderPath, relativePath, content);
     return this.refreshTaskDiff(taskId);
+  }
+
+  async launchWorkspacePreset(presetId: string): Promise<Task[]> {
+    const preset = this.presets.getById(presetId);
+    if (!preset) {
+      throw new Error(`Workspace preset not found: ${presetId}`);
+    }
+    const createdTasks: Task[] = [];
+    for (const slot of preset.slots) {
+      const account = this.accounts.getById(slot.accountId);
+      if (!account) continue;
+      const task = await this.createTask({
+        accountId: account.id,
+        title: slot.title?.trim() || `${preset.name} (${account.label})`,
+        model: slot.model,
+        effort: slot.effort,
+        folders: slot.folders,
+      });
+      createdTasks.push(task);
+    }
+    return createdTasks;
   }
 
   async shutdown(): Promise<void> {

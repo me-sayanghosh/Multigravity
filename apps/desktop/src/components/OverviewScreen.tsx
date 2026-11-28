@@ -6,10 +6,12 @@ import {
   type QueuedTaskItem,
   type Task,
   type TokenMeterSnapshot,
+  type WorkspacePreset,
 } from '@multigravity/shared';
 import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
 import { formatTokenCount } from './TokenMeter';
+import { WorkspacePresetsPanel } from './WorkspacePresetsPanel';
 
 export function computeOverviewFocusIndex(
   key: string,
@@ -35,6 +37,10 @@ interface OverviewScreenProps {
   usageByTask: Record<string, TokenMeterSnapshot>;
   accountTokensByAccount: Record<string, number>;
   queueByAccount?: Record<string, QueuedTaskItem[]>;
+  presets?: WorkspacePreset[];
+  onSavePreset?: (name: string) => Promise<void> | void;
+  onLaunchPreset?: (presetId: string) => Promise<void> | void;
+  onDeletePreset?: (presetId: string) => Promise<void> | void;
   onOpenAccount: (accountId: string) => void;
   onStopTask: (taskId: string) => Promise<void> | void;
   onReorderQueue?: (accountId: string, orderedIds: string[]) => Promise<void> | void;
@@ -48,6 +54,10 @@ export function OverviewScreen({
   usageByTask,
   accountTokensByAccount,
   queueByAccount = {},
+  presets = [],
+  onSavePreset,
+  onLaunchPreset,
+  onDeletePreset,
   onOpenAccount,
   onStopTask,
   onReorderQueue,
@@ -170,6 +180,16 @@ export function OverviewScreen({
             );
           })}
         </div>
+      )}
+
+      {onSavePreset && onLaunchPreset && onDeletePreset && (
+        <WorkspacePresetsPanel
+          presets={presets}
+          canSaveCurrent={accounts.length > 0}
+          onSavePreset={onSavePreset}
+          onLaunchPreset={onLaunchPreset}
+          onDeletePreset={onDeletePreset}
+        />
       )}
     </section>
   );

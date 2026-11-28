@@ -259,7 +259,7 @@
   - _Verify:_ Editor mounts in Electron renderer with syntax highlighting and tabs.
 - [x] **Step 110** — Wire Monaco Editor workspace file tree, save-to-worktree IPC, read-only lock for reference folders, and live `DiffReview` refresh (FR21).
   - _Verify:_ Editing a file updates `ChangeSet` diff automatically.
-- [ ] **Step 111** — Implement `WorkspacePresetRepository` and **Saved Workspace Presets** UI (e.g., "Open my 4 workspaces" one-click multi-account setup) (FR22).
+- [x] **Step 111** — Implement `WorkspacePresetRepository` and **Saved Workspace Presets** UI (e.g., "Open my 4 workspaces" one-click multi-account setup) (FR22).
   - _Verify:_ Preset save/load/launch tests restore account, folders, model, and effort.
 - [ ] **Step 112** — Implement **Export Task History** (`JSON` and `Markdown` exporters with secret redaction, optional diffs & usage summary) (FR23).
   - _Verify:_ Export unit & UI tests validate output format and redaction.

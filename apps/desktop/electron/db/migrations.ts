@@ -132,9 +132,24 @@ export const MIGRATION_004_PAIRED_DEVICES_META: Migration = {
   `,
 };
 
+export const MIGRATION_005_WORKSPACE_PRESETS: Migration = {
+  version: 5,
+  name: '005_workspace_presets',
+  sql: `
+    CREATE TABLE workspace_presets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      slots_json TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+  `,
+};
+
 export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_001_INITIAL,
   MIGRATION_002_APP_SETTINGS,
   MIGRATION_003_TASK_QUEUE,
   MIGRATION_004_PAIRED_DEVICES_META,
+  MIGRATION_005_WORKSPACE_PRESETS,
 ];

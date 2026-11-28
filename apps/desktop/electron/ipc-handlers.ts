@@ -186,6 +186,35 @@ export function registerAppIpcHandlers(
     (_e, taskId: string, rootFolderPath: string, relativePath: string, content: string) =>
       core.writeTaskEditorFile(taskId, rootFolderPath, relativePath, content)
   );
+  ipc.handle(IPC_CHANNELS.PRESETS_LIST, () => core.presets.list());
+  ipc.handle(
+    IPC_CHANNELS.PRESETS_SAVE,
+    (
+      _e,
+      input: {
+        id?: string;
+        name: string;
+        slots: Array<{
+          accountId: string;
+          title?: string;
+          model: string;
+          effort: 'low' | 'medium' | 'high' | 'xhigh' | 'fixed';
+          folders: Array<{
+            folderPath: string;
+            mode: 'editable' | 'read_only';
+            ignorePatterns?: string[];
+          }>;
+        }>;
+      }
+    ) => core.presets.save(input)
+  );
+  ipc.handle(IPC_CHANNELS.PRESETS_LAUNCH, (_e, presetId: string) =>
+    core.launchWorkspacePreset(presetId)
+  );
+  ipc.handle(IPC_CHANNELS.PRESETS_DELETE, (_e, presetId: string) => {
+    core.presets.delete(presetId);
+    return { ok: true as const };
+  });
   ipc.handle(IPC_CHANNELS.FOLDERS_PICK, async () => {
     if (process.env['MG_E2E_MOCK'] === '1' && process.env['MG_E2E_PICKED_FOLDER']) {
       return [process.env['MG_E2E_PICKED_FOLDER']];

@@ -66,6 +66,10 @@ export function createMultiGravityBridge(): MultiGravityBridge {
         relativePath,
         content
       ),
+    listWorkspacePresets: () => ipcRenderer.invoke(IPC_CHANNELS.PRESETS_LIST),
+    saveWorkspacePreset: (input) => ipcRenderer.invoke(IPC_CHANNELS.PRESETS_SAVE, input),
+    launchWorkspacePreset: (presetId) => ipcRenderer.invoke(IPC_CHANNELS.PRESETS_LAUNCH, presetId),
+    deleteWorkspacePreset: (presetId) => ipcRenderer.invoke(IPC_CHANNELS.PRESETS_DELETE, presetId),
     listPairedDevices: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_LIST_DEVICES),
     createPairingSession: (options) => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_PAIR_CREATE, options),
     renamePairedDevice: (deviceId, label) =>
