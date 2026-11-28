@@ -6,6 +6,7 @@ import { AppShell } from './components/AppShell';
 import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
 import type { DraftFolderAttachment } from './components/FolderChips';
+import { OverviewScreen } from './components/OverviewScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
@@ -350,6 +351,19 @@ export function App() {
           onRemoveAccount={async (accountId) => {
             await window.multigravity?.removeAccount(accountId);
           }}
+        />
+      ) : activeScreen === 'overview' ? (
+        <OverviewScreen
+          accounts={accounts}
+          tasksByAccount={tasksByAccount}
+          activeTaskByAccount={activeTaskByAccount}
+          usageByTask={usageByTask}
+          accountTokensByAccount={accountTokensByAccount}
+          onOpenAccount={(accountId) => {
+            selectAccount(accountId);
+            setActiveScreen('task');
+          }}
+          onStopTask={handleStopTask}
         />
       ) : activeAccount && activeScreen === 'diff' && activeTask ? (
         <DiffReview

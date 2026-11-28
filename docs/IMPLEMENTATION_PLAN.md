@@ -198,7 +198,7 @@
   - _Verify:_ Component tests verify breakdown popover and live updates.
 - [x] **Step 082** — Implement automatic long-chat compaction service summarizing older turns via engine/local summary while keeping recent context intact (P1).
   - _Verify:_ Compaction unit test reduces context tokens when turn threshold exceeded.
-- [ ] **Step 083** — Build `OverviewScreen` displaying one live card per account (status badge, current task, model/effort, token meter, quick jump/stop) (FR12).
+- [x] **Step 083** — Build `OverviewScreen` displaying one live card per account (status badge, current task, model/effort, token meter, quick jump/stop) (FR12).
   - _Verify:_ Component + keyboard navigation tests pass for 1–6 accounts.
 - [ ] **Step 084** — Implement `NotificationService` firing native desktop notifications on `task_done`, `approval_needed`, and `quota_hit` with click-to-focus (FR13).
   - _Verify:_ Unit tests verify notification throttling, deduplication, and deep-link focus.
