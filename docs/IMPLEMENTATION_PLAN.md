@@ -25,7 +25,7 @@
   - *Verify:* Explicit rules for user-owned accounts only, no token extraction/reuse, no quota pooling, official `agy` CLI subprocess only.
 - [x] **Step 003** — Document `agy` Engine Protocol Specification (`docs/ENGINE_PROTOCOL_SPEC.md`) covering `agy acp` JSON-RPC, `--output-format stream-json`, `agy models`, and `settings.json`.
   - *Verify:* Protocol spec covers streaming events, interactive permission prompts, model/effort flags (`xhigh` for Extra), and exit/error codes.
-- [ ] **Step 004** — Install Antigravity CLI (`agy`) locally and verify `agy --version` and binary path discovery.
+- [x] **Step 004** — Install Antigravity CLI (`agy`) locally and verify `agy --version` and binary path discovery.
   - *Verify:* `agy --version` exits 0; exact version recorded for adapter pinning.
 - [ ] **Step 005** — Probe `agy --help`, `agy acp --help`, and `agy models --help` to capture exact CLI flags supported on this machine.
   - *Verify:* Probe output archived in `docs/CLI_PROBE.md`.

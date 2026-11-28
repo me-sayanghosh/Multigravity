@@ -1,0 +1,8 @@
+{
+  "engine": "agy",
+  "pinnedVersion": "1.5.19",
+  "supportedRange": ">=1.5.19 <2.0.0",
+  "verifiedPlatform": "darwin_arm64",
+  "verifiedBinaryPath": "~/.local/bin/agy",
+  "verifiedAt": "2026-11-28"
+}
