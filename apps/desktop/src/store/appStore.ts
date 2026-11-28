@@ -4,6 +4,7 @@ import type {
   AppEvent,
   ApprovalRequestPayload,
   BootStatePayload,
+  ChangeSet,
   EngineHealthStatus,
   Message,
   ModelDescriptor,
@@ -20,6 +21,7 @@ export interface MultiGravityState {
   tasksByAccount: Record<string, Task[]>;
   messagesByTask: Record<string, Message[]>;
   modelsByAccount: Record<string, ModelDescriptor[]>;
+  changeSetsByTask: Record<string, ChangeSet | null>;
   approvalsById: Record<string, ApprovalRequestPayload>;
   activeAccountId: string | null;
   activeTaskByAccount: Record<string, string | null>;
@@ -32,6 +34,7 @@ export interface MultiGravityState {
   setActiveScreen: (screen: ActiveScreen) => void;
   setMessagesForTask: (taskId: string, messages: Message[]) => void;
   setModelsForAccount: (accountId: string, models: ModelDescriptor[]) => void;
+  setChangeSetForTask: (taskId: string, changeSet: ChangeSet | null) => void;
   reset: () => void;
 }
 
@@ -43,6 +46,7 @@ const initialData = {
   tasksByAccount: {} as Record<string, Task[]>,
   messagesByTask: {} as Record<string, Message[]>,
   modelsByAccount: {} as Record<string, ModelDescriptor[]>,
+  changeSetsByTask: {} as Record<string, ChangeSet | null>,
   approvalsById: {} as Record<string, ApprovalRequestPayload>,
   activeAccountId: null as string | null,
   activeTaskByAccount: {} as Record<string, string | null>,
@@ -155,6 +159,15 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       return { approvalsById: next };
     }
 
+    case 'changeset:updated': {
+      return {
+        changeSetsByTask: {
+          ...state.changeSetsByTask,
+          [event.changeSet.taskId]: event.changeSet,
+        },
+      };
+    }
+
     default:
       return {};
   }
@@ -231,6 +244,11 @@ export const useAppStore = create<MultiGravityState>((set) => ({
   setModelsForAccount: (accountId, models) =>
     set((state) => ({
       modelsByAccount: { ...state.modelsByAccount, [accountId]: models },
+    })),
+
+  setChangeSetForTask: (taskId, changeSet) =>
+    set((state) => ({
+      changeSetsByTask: { ...state.changeSetsByTask, [taskId]: changeSet },
     })),
 
   reset: () => set({ ...initialData }),

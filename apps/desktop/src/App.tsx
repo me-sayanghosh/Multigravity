@@ -3,6 +3,7 @@ import { APP_NAME, type Account, type EffortLevel } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
 import { AppShell } from './components/AppShell';
+import { DiffReview } from './components/DiffReview';
 import type { DraftFolderAttachment } from './components/FolderChips';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
@@ -19,6 +20,7 @@ export function App() {
   const tasksByAccount = useAppStore((s) => s.tasksByAccount);
   const messagesByTask = useAppStore((s) => s.messagesByTask);
   const modelsByAccount = useAppStore((s) => s.modelsByAccount);
+  const changeSetsByTask = useAppStore((s) => s.changeSetsByTask);
   const approvalsById = useAppStore((s) => s.approvalsById);
   const activeAccountId = useAppStore((s) => s.activeAccountId);
   const activeTaskByAccount = useAppStore((s) => s.activeTaskByAccount);
@@ -28,6 +30,7 @@ export function App() {
   const setActiveScreen = useAppStore((s) => s.setActiveScreen);
   const setMessagesForTask = useAppStore((s) => s.setMessagesForTask);
   const setModelsForAccount = useAppStore((s) => s.setModelsForAccount);
+  const setChangeSetForTask = useAppStore((s) => s.setChangeSetForTask);
   const [foldersByAccount, setFoldersByAccount] = useState<Record<string, DraftFolderAttachment[]>>(
     {}
   );
@@ -148,6 +151,19 @@ export function App() {
     await window.multigravity?.stopTask(taskId);
   };
 
+  const activeTask = activeAccount
+    ? (activeTasks.find((t) => t.id === activeTaskId) ?? activeTasks[0] ?? null)
+    : null;
+  const activeChangeSet = activeTaskId ? (changeSetsByTask[activeTaskId] ?? null) : null;
+
+  const handleOpenDiff = async (taskId: string) => {
+    setActiveScreen('diff');
+    if (window.multigravity) {
+      const cs = await window.multigravity.getTaskDiff(taskId);
+      setChangeSetForTask(taskId, cs);
+    }
+  };
+
   return (
     <AppShell
       railContent={
@@ -195,6 +211,33 @@ export function App() {
             await window.multigravity?.removeAccount(accountId);
           }}
         />
+      ) : activeAccount && activeScreen === 'diff' && activeTask ? (
+        <DiffReview
+          taskTitle={activeTask.title}
+          changeSet={activeChangeSet}
+          onBack={() => setActiveScreen('task')}
+          onRefresh={async () => {
+            if (!window.multigravity) return;
+            const cs = await window.multigravity.getTaskDiff(activeTask.id);
+            setChangeSetForTask(activeTask.id, cs);
+          }}
+          onReview={async (changeSetId, decision, comment) => {
+            if (!window.multigravity) return;
+            const updated = await window.multigravity.reviewTaskDiff(
+              changeSetId,
+              decision,
+              comment
+            );
+            setChangeSetForTask(activeTask.id, updated);
+            if (decision === 'changes_requested' && comment) {
+              setActiveScreen('task');
+              await window.multigravity.sendPrompt(
+                activeTask.id,
+                `Please address these review comments:\n${comment}`
+              );
+            }
+          }}
+        />
       ) : activeAccount && activeScreen === 'task' ? (
         <TaskView
           account={activeAccount}
@@ -212,6 +255,7 @@ export function App() {
           onUpdateFolderIgnore={handleUpdateFolderIgnore}
           onRemoveFolder={handleRemoveFolder}
           onSelectTask={(taskId) => selectTask(activeAccount.id, taskId)}
+          onOpenDiff={(taskId) => void handleOpenDiff(taskId)}
           onCreateAndSend={handleCreateAndSend}
           onSendPrompt={handleSendPrompt}
           onStopTask={handleStopTask}

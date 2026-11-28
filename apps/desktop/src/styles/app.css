@@ -627,3 +627,105 @@ textarea:focus-visible,
   background: var(--bg-surface);
   color: var(--text-primary);
 }
+
+.mg-diff-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 12px;
+}
+
+.mg-diff-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.mg-diff-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 8px;
+}
+
+.mg-diff-file-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.mg-diff-file-btn--active {
+  background: var(--bg-active);
+  border-color: var(--accent);
+}
+
+.mg-diff-file-path {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.mg-diff-stats {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mg-diff-pane {
+  overflow: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.mg-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.mg-diff-table th {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+.mg-diff-num {
+  width: 38px;
+  text-align: right;
+  padding: 1px 6px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.mg-diff-code {
+  padding: 1px 8px;
+  white-space: pre;
+}
+
+.mg-diff-cell--del {
+  background: var(--tone-danger-bg);
+}
+
+.mg-diff-cell--add {
+  background: var(--tone-success-bg);
+}
+
+.mg-diff-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
