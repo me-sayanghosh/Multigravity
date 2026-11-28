@@ -183,7 +183,7 @@
   - _Verify:_ Zero errors/warnings across all checks.
 - [x] **Step 077** — **GATE 3:** Verify 4+ (up to 6) accounts running tasks concurrently with 0 sign-outs, `< 2 min` account onboarding, and uninterrupted fault isolation.
   - _Verify:_ Gate 3 benchmark and manual/E2E checklist pass.
-- [ ] **Step 078** — Publish `docs/GATE_3_REPORT.md` and tag `v1.0.0-rc1` MVP readiness on `main`.
+- [x] **Step 078** — Publish `docs/GATE_3_REPORT.md` and tag `v1.0.0-rc1` MVP readiness on `main`.
   - _Verify:_ Report committed and git tag verified.
 
 ---
