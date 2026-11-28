@@ -48,7 +48,7 @@
 
 ## Milestone 1: Prototype — Electron Shell, 2 Engines, Streaming & Badges (Steps 13–36)
 
-- [ ] **Step 013** — Initialize npm workspaces monorepo (`package.json`, `tsconfig.base.json`, `apps/desktop`, `apps/relay`, `apps/pwa`, `packages/shared`).
+- [x] **Step 013** — Initialize npm workspaces monorepo (`package.json`, `tsconfig.base.json`, `apps/desktop`, `apps/relay`, `apps/pwa`, `packages/shared`).
   - *Verify:* `npm workspaces` resolves all packages; `tsc --noEmit` passes.
 - [ ] **Step 014** — Configure `eslint`, `prettier`, and `vitest` across workspaces with root `lint`, `typecheck`, and `test` scripts.
   - *Verify:* `npm run lint && npm run typecheck && npm test` passes.

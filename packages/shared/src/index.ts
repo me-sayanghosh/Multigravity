@@ -1,0 +1,2 @@
+export const APP_NAME = 'Multi-Gravity';
+export const MAX_ACCOUNTS = 6;

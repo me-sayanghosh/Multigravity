@@ -1,0 +1,13 @@
+{
+  "name": "@multigravity/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@multigravity/shared": "*"
+  }
+}
