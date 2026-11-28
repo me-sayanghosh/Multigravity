@@ -77,6 +77,7 @@ export function App() {
   const [editorFiles, setEditorFiles] = useState<WorkspaceFileEntry[]>([]);
   const [editorTabs, setEditorTabs] = useState<OpenEditorTab[]>([]);
   const [activeEditorFileId, setActiveEditorFileId] = useState<string | null>(null);
+  const [editorSaving, setEditorSaving] = useState(false);
 
   const accounts = accountOrder
     .map((id) => accountsById[id])
@@ -456,23 +457,30 @@ export function App() {
           files={editorFiles}
           tabs={editorTabs}
           activeFileId={activeEditorFileId}
+          saving={editorSaving}
           onBack={() => setActiveScreen('task')}
-          onSelectFile={(file) => {
-            setEditorTabs((prev) =>
-              prev.some((t) => t.fileId === file.id)
-                ? prev
-                : [
-                    ...prev,
-                    {
-                      fileId: file.id,
-                      rootFolderPath: file.rootFolderPath,
-                      relativePath: file.relativePath,
-                      content: '',
-                      savedContent: '',
-                      readOnly: file.readOnly,
-                    },
-                  ]
-            );
+          onSelectFile={async (file) => {
+            if (editorTabs.some((t) => t.fileId === file.id)) {
+              setActiveEditorFileId(file.id);
+              return;
+            }
+            const content =
+              (await window.multigravity?.readTaskEditorFile(
+                activeTask.id,
+                file.rootFolderPath,
+                file.relativePath
+              )) ?? '';
+            setEditorTabs((prev) => [
+              ...prev,
+              {
+                fileId: file.id,
+                rootFolderPath: file.rootFolderPath,
+                relativePath: file.relativePath,
+                content,
+                savedContent: content,
+                readOnly: file.readOnly,
+              },
+            ]);
             setActiveEditorFileId(file.id);
           }}
           onSelectTab={(fileId) => setActiveEditorFileId(fileId)}
@@ -483,12 +491,26 @@ export function App() {
           onChangeContent={(fileId, content) => {
             setEditorTabs((prev) => prev.map((t) => (t.fileId === fileId ? { ...t, content } : t)));
           }}
-          onSaveFile={(fileId) => {
-            setEditorTabs((prev) =>
-              prev.map((t) =>
-                t.fileId === fileId && !t.readOnly ? { ...t, savedContent: t.content } : t
-              )
-            );
+          onSaveFile={async (fileId) => {
+            const tab = editorTabs.find((t) => t.fileId === fileId);
+            if (!tab || tab.readOnly || !window.multigravity) return;
+            setEditorSaving(true);
+            try {
+              const updatedCs = await window.multigravity.writeTaskEditorFile(
+                activeTask.id,
+                tab.rootFolderPath,
+                tab.relativePath,
+                tab.content
+              );
+              setEditorTabs((prev) =>
+                prev.map((t) => (t.fileId === fileId ? { ...t, savedContent: t.content } : t))
+              );
+              if (updatedCs) {
+                setChangeSetForTask(activeTask.id, updatedCs);
+              }
+            } finally {
+              setEditorSaving(false);
+            }
           }}
         />
       ) : activeAccount && activeScreen === 'diff' && activeTask ? (
@@ -560,8 +582,11 @@ export function App() {
           onRemoveFolder={handleRemoveFolder}
           onSelectTask={(taskId) => selectTask(activeAccount.id, taskId)}
           onOpenDiff={(taskId) => void handleOpenDiff(taskId)}
-          onOpenEditor={() => {
-            setEditorFiles([]);
+          onOpenEditor={async (taskId) => {
+            setEditorTabs([]);
+            setActiveEditorFileId(null);
+            const files = (await window.multigravity?.listTaskEditorFiles(taskId)) ?? [];
+            setEditorFiles(files);
             setActiveScreen('editor');
           }}
           onCreateAndSend={handleCreateAndSend}

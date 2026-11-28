@@ -55,6 +55,17 @@ export function createMultiGravityBridge(): MultiGravityBridge {
       ipcRenderer.invoke(IPC_CHANNELS.USAGE_GET_ACCOUNT, accountId),
     reviewTaskDiff: (changeSetId, decision, comment) =>
       ipcRenderer.invoke(IPC_CHANNELS.DIFF_REVIEW, changeSetId, decision, comment),
+    listTaskEditorFiles: (taskId) => ipcRenderer.invoke(IPC_CHANNELS.EDITOR_LIST_FILES, taskId),
+    readTaskEditorFile: (taskId, rootFolderPath, relativePath) =>
+      ipcRenderer.invoke(IPC_CHANNELS.EDITOR_READ_FILE, taskId, rootFolderPath, relativePath),
+    writeTaskEditorFile: (taskId, rootFolderPath, relativePath, content) =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.EDITOR_WRITE_FILE,
+        taskId,
+        rootFolderPath,
+        relativePath,
+        content
+      ),
     listPairedDevices: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_LIST_DEVICES),
     createPairingSession: (options) => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_PAIR_CREATE, options),
     renamePairedDevice: (deviceId, label) =>

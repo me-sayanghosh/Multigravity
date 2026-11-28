@@ -11,6 +11,7 @@ import type {
   Message,
   ModelDescriptor,
   Task,
+  WorkspaceEditorFileItem,
 } from '@multigravity/shared';
 import { APP_NAME, MAX_ACCOUNTS } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from '../db/migrations.js';
@@ -31,6 +32,11 @@ import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
 import { collectWorktreeDiff } from '../workspace/diff-collector.js';
+import {
+  listTaskWorkspaceFiles,
+  readTaskWorkspaceFile,
+  writeTaskWorkspaceFile,
+} from '../workspace/editor-files.js';
 import { applyApprovedTaskRoots } from '../workspace/worktree-apply.js';
 import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
@@ -501,6 +507,31 @@ export class AppCore {
     const updated = this.changeSets.updateReviewState(changeSetId, decision, comment);
     this.bus.publish({ type: 'changeset:updated', changeSet: updated });
     return updated;
+  }
+
+  async listTaskEditorFiles(taskId: string): Promise<WorkspaceEditorFileItem[]> {
+    const roots = this.workspaceRoots.listByTask(taskId);
+    return listTaskWorkspaceFiles(roots);
+  }
+
+  async readTaskEditorFile(
+    taskId: string,
+    rootFolderPath: string,
+    relativePath: string
+  ): Promise<string> {
+    const roots = this.workspaceRoots.listByTask(taskId);
+    return readTaskWorkspaceFile(roots, rootFolderPath, relativePath);
+  }
+
+  async writeTaskEditorFile(
+    taskId: string,
+    rootFolderPath: string,
+    relativePath: string,
+    content: string
+  ): Promise<ChangeSet | null> {
+    const roots = this.workspaceRoots.listByTask(taskId);
+    await writeTaskWorkspaceFile(roots, rootFolderPath, relativePath, content);
+    return this.refreshTaskDiff(taskId);
   }
 
   async shutdown(): Promise<void> {

@@ -257,7 +257,7 @@
 
 - [x] **Step 109** — Integrate **Embedded Monaco Code Editor** (`P2` / FR21) for browsing and editing files in attached editable worktrees.
   - _Verify:_ Editor mounts in Electron renderer with syntax highlighting and tabs.
-- [ ] **Step 110** — Wire Monaco Editor workspace file tree, save-to-worktree IPC, read-only lock for reference folders, and live `DiffReview` refresh (FR21).
+- [x] **Step 110** — Wire Monaco Editor workspace file tree, save-to-worktree IPC, read-only lock for reference folders, and live `DiffReview` refresh (FR21).
   - _Verify:_ Editing a file updates `ChangeSet` diff automatically.
 - [ ] **Step 111** — Implement `WorkspacePresetRepository` and **Saved Workspace Presets** UI (e.g., "Open my 4 workspaces" one-click multi-account setup) (FR22).
   - _Verify:_ Preset save/load/launch tests restore account, folders, model, and effort.

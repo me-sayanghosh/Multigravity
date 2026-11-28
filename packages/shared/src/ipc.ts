@@ -39,6 +39,9 @@ export const IPC_CHANNELS = {
   APPROVAL_RESPOND: 'mg:approval:respond',
   DIFF_GET: 'mg:diff:get',
   DIFF_REVIEW: 'mg:diff:review',
+  EDITOR_LIST_FILES: 'mg:editor:list-files',
+  EDITOR_READ_FILE: 'mg:editor:read-file',
+  EDITOR_WRITE_FILE: 'mg:editor:write-file',
   USAGE_GET_TASK: 'mg:usage:task',
   USAGE_GET_ACCOUNT: 'mg:usage:account',
   SETTINGS_GET: 'mg:settings:get',
@@ -71,6 +74,13 @@ export interface RemotePairingPayload {
 export interface RemoteBridgeStatus {
   connected: boolean;
   relayUrl: string | null;
+}
+
+export interface WorkspaceEditorFileItem {
+  id: string;
+  rootFolderPath: string;
+  relativePath: string;
+  readOnly: boolean;
 }
 
 export type UpdateStatusKind =
@@ -292,6 +302,14 @@ export interface MultiGravityBridge {
     decision: 'approved' | 'rejected' | 'changes_requested',
     comment?: string
   ): Promise<ChangeSet>;
+  listTaskEditorFiles(taskId: string): Promise<WorkspaceEditorFileItem[]>;
+  readTaskEditorFile(taskId: string, rootFolderPath: string, relativePath: string): Promise<string>;
+  writeTaskEditorFile(
+    taskId: string,
+    rootFolderPath: string,
+    relativePath: string,
+    content: string
+  ): Promise<ChangeSet | null>;
   listPairedDevices(): Promise<PairedDevice[]>;
   createPairingSession(options?: {
     relayUrl?: string;

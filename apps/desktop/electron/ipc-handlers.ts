@@ -173,6 +173,19 @@ export function registerAppIpcHandlers(
       comment?: string
     ) => core.reviewTaskDiff(changeSetId, decision, comment)
   );
+  ipc.handle(IPC_CHANNELS.EDITOR_LIST_FILES, (_e, taskId: string) =>
+    core.listTaskEditorFiles(taskId)
+  );
+  ipc.handle(
+    IPC_CHANNELS.EDITOR_READ_FILE,
+    (_e, taskId: string, rootFolderPath: string, relativePath: string) =>
+      core.readTaskEditorFile(taskId, rootFolderPath, relativePath)
+  );
+  ipc.handle(
+    IPC_CHANNELS.EDITOR_WRITE_FILE,
+    (_e, taskId: string, rootFolderPath: string, relativePath: string, content: string) =>
+      core.writeTaskEditorFile(taskId, rootFolderPath, relativePath, content)
+  );
   ipc.handle(IPC_CHANNELS.FOLDERS_PICK, async () => {
     if (process.env['MG_E2E_MOCK'] === '1' && process.env['MG_E2E_PICKED_FOLDER']) {
       return [process.env['MG_E2E_PICKED_FOLDER']];
