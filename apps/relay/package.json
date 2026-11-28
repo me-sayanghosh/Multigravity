@@ -12,6 +12,7 @@
     "ws": "^8.23.1"
   },
   "devDependencies": {
+    "@multigravity/crypto": "*",
     "@types/ws": "^8.18.2"
   }
 }

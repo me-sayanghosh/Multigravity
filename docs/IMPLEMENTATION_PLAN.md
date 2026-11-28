@@ -214,7 +214,7 @@
   - _Verify:_ Crypto test suite verifies tamper detection, replay rejection, and cross-runtime Node/WebCrypto compatibility.
 - [x] **Step 090** — Build `apps/relay` small Node WebSocket relay service (room registration, blind ciphertext forwarding, heartbeat/presence, rate limits).
   - _Verify:_ Relay starts cleanly with zero plaintext inspection.
-- [ ] **Step 091** — Write `apps/relay` integration tests (pair handshake forwarding, reconnect recovery, `< 2s` relay latency).
+- [x] **Step 091** — Write `apps/relay` integration tests (pair handshake forwarding, reconnect recovery, `< 2s` relay latency).
   - _Verify:_ Integration suite passes.
 - [ ] **Step 092** — Implement `PairedDeviceRepository` (`paired_devices` table) in desktop App Core (FR15, FR20).
   - _Verify:_ CRUD and revocation persistence tests pass.
