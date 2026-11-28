@@ -64,7 +64,7 @@
   - _Verify:_ Theme reacts to `prefers-color-scheme`; component render test passes.
 - [x] **Step 020** — Implement SQLite bootstrap (`node:sqlite`, WAL mode, foreign keys ON) and versioned migration runner in `apps/desktop/electron/db`.
   - _Verify:_ Migration runner unit test creates/upgrades DB cleanly in temp dir.
-- [ ] **Step 021** — Write SQLite migration `001_initial.sql` for all 7 entities keyed by `account_id` / `task_id`.
+- [x] **Step 021** — Write SQLite migration `001_initial.sql` for all 7 entities keyed by `account_id` / `task_id`.
   - _Verify:_ Schema test asserts all tables, columns, indexes, and FK cascades exist.
 - [ ] **Step 022** — Implement `AccountRepository`, `TaskRepository`, and `MessageRepository` with unit tests.
   - _Verify:_ CRUD and restart-persistence tests pass on SQLite.

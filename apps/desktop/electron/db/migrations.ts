@@ -1,0 +1,93 @@
+import type { Migration } from './sqlite.js';
+
+export const MIGRATION_001_INITIAL: Migration = {
+  version: 1,
+  name: '001_initial_entities',
+  sql: `
+    CREATE TABLE accounts (
+      id TEXT PRIMARY KEY,
+      label TEXT NOT NULL UNIQUE,
+      profile_folder TEXT NOT NULL UNIQUE,
+      status TEXT NOT NULL DEFAULT 'idle',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE tasks (
+      id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      state TEXT NOT NULL,
+      model TEXT NOT NULL,
+      effort TEXT NOT NULL,
+      conversation_id TEXT,
+      created_at INTEGER NOT NULL,
+      finished_at INTEGER
+    );
+
+    CREATE INDEX idx_tasks_account_id ON tasks(account_id, created_at DESC);
+
+    CREATE TABLE workspace_roots (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      folder_path TEXT NOT NULL,
+      mode TEXT NOT NULL CHECK (mode IN ('editable', 'read_only')),
+      worktree_path TEXT,
+      branch_name TEXT,
+      ignore_patterns_json TEXT NOT NULL DEFAULT '[]'
+    );
+
+    CREATE INDEX idx_workspace_roots_task_id ON workspace_roots(task_id);
+
+    CREATE TABLE messages (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      metadata_json TEXT,
+      timestamp INTEGER NOT NULL
+    );
+
+    CREATE INDEX idx_messages_task_id ON messages(task_id, timestamp ASC);
+
+    CREATE TABLE change_sets (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      files_json TEXT NOT NULL DEFAULT '[]',
+      diff TEXT NOT NULL DEFAULT '',
+      review_state TEXT NOT NULL DEFAULT 'pending',
+      review_comment TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX idx_change_sets_task_id ON change_sets(task_id);
+
+    CREATE TABLE usage_records (
+      id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      tokens_in INTEGER NOT NULL DEFAULT 0,
+      tokens_out INTEGER NOT NULL DEFAULT 0,
+      thinking_tokens INTEGER NOT NULL DEFAULT 0,
+      cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+      effort TEXT NOT NULL,
+      folder_path TEXT,
+      timestamp INTEGER NOT NULL
+    );
+
+    CREATE INDEX idx_usage_records_account_id ON usage_records(account_id, timestamp DESC);
+    CREATE INDEX idx_usage_records_task_id ON usage_records(task_id);
+
+    CREATE TABLE paired_devices (
+      id TEXT PRIMARY KEY,
+      label TEXT NOT NULL,
+      public_key TEXT NOT NULL UNIQUE,
+      paired_at INTEGER NOT NULL,
+      last_seen INTEGER,
+      revoked INTEGER NOT NULL DEFAULT 0
+    );
+  `,
+};
+
+export const ALL_MIGRATIONS: readonly Migration[] = [MIGRATION_001_INITIAL];
