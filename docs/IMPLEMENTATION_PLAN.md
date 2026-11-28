@@ -60,7 +60,7 @@
   - _Verify:_ Shared IPC contract compiles cleanly across main, preload, and renderer.
 - [x] **Step 018** — Scaffold Electron main process, Vite + React + TypeScript renderer, and `contextBridge` preload in `apps/desktop`.
   - _Verify:_ Electron dev window boots and renders React shell with IPC ping/pong passing.
-- [ ] **Step 019** — Implement system-following dark/light theme, CSS design tokens, and typography/layout shell (Rail + Main Pane).
+- [x] **Step 019** — Implement system-following dark/light theme, CSS design tokens, and typography/layout shell (Rail + Main Pane).
   - _Verify:_ Theme reacts to `prefers-color-scheme`; component render test passes.
 - [ ] **Step 020** — Implement SQLite bootstrap (`better-sqlite3`, WAL mode, foreign keys ON) and versioned migration runner in `apps/desktop/electron/db`.
   - _Verify:_ Migration runner unit test creates/upgrades DB cleanly in temp dir.
