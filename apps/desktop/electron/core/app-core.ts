@@ -20,6 +20,7 @@ import {
   MessageRepository,
   SettingsRepository,
   TaskRepository,
+  UsageRepository,
   WorkspaceRootRepository,
 } from '../db/repositories.js';
 import { openSqliteDatabase, type SqliteConnection } from '../db/sqlite.js';
@@ -37,6 +38,7 @@ import { buildDiagnosticBundle } from './diagnostics.js';
 import { RedactedLogger } from './logger.js';
 import { PidRegistry, type KillProcessFn } from './orphan-cleanup.js';
 import { PowerManager, type PowerSaveBlockerDriver } from './power-manager.js';
+import { TokenMeterService } from './token-meter.js';
 import { AppUpdaterManager, type AutoUpdaterDriver } from './updater.js';
 
 export interface AppCoreOptions {
@@ -57,12 +59,14 @@ export class AppCore {
   readonly workspaceRoots: WorkspaceRootRepository;
   readonly changeSets: ChangeSetRepository;
   readonly settings: SettingsRepository;
+  readonly usage: UsageRepository;
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly pidRegistry: PidRegistry;
   readonly bus: AppEventBus;
   readonly logger: RedactedLogger;
   readonly powerManager: PowerManager;
+  readonly tokenMeter: TokenMeterService;
   readonly updater: AppUpdaterManager;
   readonly supervisor: EngineProcessSupervisor;
   readonly stateMachine: AccountStateMachine;
@@ -86,6 +90,7 @@ export class AppCore {
     this.workspaceRoots = new WorkspaceRootRepository(this.conn.db);
     this.changeSets = new ChangeSetRepository(this.conn.db);
     this.settings = new SettingsRepository(this.conn.db);
+    this.usage = new UsageRepository(this.conn.db);
     this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.pidRegistry = new PidRegistry(options.dataDir);
@@ -95,6 +100,7 @@ export class AppCore {
     this.powerManager = new PowerManager(options.powerDriver);
     this.powerManager.setKeepAwakeEnabled(initialSettings.keepAwake);
     this.adapter.setCustomBinaryPath?.(initialSettings.customAgyPath);
+    this.tokenMeter = new TokenMeterService(this.usage, this.tasks, this.workspaceRoots, this.bus);
     this.updater = new AppUpdaterManager(this.appVersion, this.bus, options.updaterDriver);
     this.supervisor = new EngineProcessSupervisor(this.adapter, this.pidRegistry);
     this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
@@ -127,6 +133,14 @@ export class AppCore {
     }
 
     this.supervisor.onEvent(({ accountId, taskId, event }) => {
+      if (event.type === 'tool_call') {
+        this.tokenMeter.recordToolRead(taskId, event.title, event.output ?? '');
+      } else if (event.type === 'usage') {
+        this.tokenMeter.recordInterimUsage(taskId, event.usage);
+      } else if (event.type === 'turn_done') {
+        const task = this.tasks.getById(taskId);
+        this.tokenMeter.commitTurnUsage(accountId, taskId, task?.effort ?? 'medium', event.usage);
+      }
       if (event.type === 'permission_request') {
         const dirs = this.taskWorkingDirs.get(taskId);
         const allowedRoots = dirs ? [dirs.cwd, ...dirs.extraDirs] : [];
@@ -322,6 +336,7 @@ export class AppCore {
     if (!account) throw new Error(`Account not found: ${task.accountId}`);
 
     this.stateMachine.handleUserPrompt(account.id, task.id, prompt);
+    this.tokenMeter.beginTurn(task.id);
 
     const activeTaskId = this.supervisor.getActiveTaskId(account.id);
     if (!this.supervisor.hasActiveSession(account.id) || activeTaskId !== task.id) {

@@ -95,6 +95,12 @@ export function registerAppIpcHandlers(
         .then(() => ({ ok: true as const }))
   );
   ipc.handle(IPC_CHANNELS.DIFF_GET, (_e, taskId: string) => core.refreshTaskDiff(taskId));
+  ipc.handle(IPC_CHANNELS.USAGE_GET_TASK, (_e, taskId: string) =>
+    core.tokenMeter.getTaskSnapshot(taskId)
+  );
+  ipc.handle(IPC_CHANNELS.USAGE_GET_ACCOUNT, (_e, accountId: string) =>
+    core.tokenMeter.getAccountSummary(accountId)
+  );
   ipc.handle(
     IPC_CHANNELS.DIFF_REVIEW,
     (

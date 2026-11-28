@@ -43,6 +43,9 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     respondToApproval: (approvalId: string, approved: boolean, editedCommand?: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.APPROVAL_RESPOND, approvalId, approved, editedCommand),
     getTaskDiff: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.DIFF_GET, taskId),
+    getTaskUsage: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.USAGE_GET_TASK, taskId),
+    getAccountUsage: (accountId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.USAGE_GET_ACCOUNT, accountId),
     reviewTaskDiff: (changeSetId, decision, comment) =>
       ipcRenderer.invoke(IPC_CHANNELS.DIFF_REVIEW, changeSetId, decision, comment),
     onEvent: (listener: (event: AppEvent) => void) => {

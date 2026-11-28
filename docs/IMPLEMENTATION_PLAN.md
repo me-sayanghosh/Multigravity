@@ -192,7 +192,7 @@
 
 - [x] **Step 079** — Implement `UsageRepository` (`usage_records` table) persisting per-account, per-task, and per-folder token metrics (FR11).
   - _Verify:_ Repository tests verify accurate aggregation queries.
-- [ ] **Step 080** — Implement `TokenMeterService` tracking per-folder-read, per-task, and per-account usage (`< 10%` variance vs engine-reported totals) (FR11).
+- [x] **Step 080** — Implement `TokenMeterService` tracking per-folder-read, per-task, and per-account usage (`< 10%` variance vs engine-reported totals) (FR11).
   - _Verify:_ Reconciliation unit test asserts meter vs engine `usage` variance `< 10%`.
 - [ ] **Step 081** — Build `TokenMeter` UI widget beside the effort selector showing current effort, task tokens, folder-read breakdown, and account total (FR11).
   - _Verify:_ Component tests verify breakdown popover and live updates.

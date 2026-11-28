@@ -32,6 +32,8 @@ export const IPC_CHANNELS = {
   APPROVAL_RESPOND: 'mg:approval:respond',
   DIFF_GET: 'mg:diff:get',
   DIFF_REVIEW: 'mg:diff:review',
+  USAGE_GET_TASK: 'mg:usage:task',
+  USAGE_GET_ACCOUNT: 'mg:usage:account',
   SETTINGS_GET: 'mg:settings:get',
   SETTINGS_UPDATE: 'mg:settings:update',
   ENGINE_HEALTH: 'mg:engine:health',
@@ -53,6 +55,28 @@ export interface UpdateStatePayload {
   progressPercent?: number;
   errorMessage?: string;
   checkedAt?: number;
+}
+
+export interface FolderUsageEntry {
+  folderPath: string;
+  tokensIn: number;
+  tokensOut: number;
+  thinkingTokens: number;
+  cacheReadTokens: number;
+  totalTokens: number;
+}
+
+export interface TokenMeterSnapshot {
+  accountId: string;
+  taskId: string;
+  effort: EffortLevel;
+  tokensIn: number;
+  tokensOut: number;
+  thinkingTokens: number;
+  cacheReadTokens: number;
+  taskTotalTokens: number;
+  accountTotalTokens: number;
+  folderBreakdown: FolderUsageEntry[];
 }
 
 export interface DiagnosticBundlePayload {
@@ -179,6 +203,15 @@ export interface MultiGravityBridge {
   getSettings(): Promise<AppSettings>;
   updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   getEngineHealth(): Promise<EngineHealthStatus>;
+  getTaskUsage(taskId: string): Promise<TokenMeterSnapshot>;
+  getAccountUsage(accountId: string): Promise<{
+    accountId: string;
+    tokensIn: number;
+    tokensOut: number;
+    thinkingTokens: number;
+    cacheReadTokens: number;
+    totalTokens: number;
+  }>;
   exportDiagnosticBundle(): Promise<{ savedPath: string | null; bundle: DiagnosticBundlePayload }>;
   getUpdateStatus(): Promise<UpdateStatePayload>;
   checkForUpdates(): Promise<UpdateStatePayload>;
