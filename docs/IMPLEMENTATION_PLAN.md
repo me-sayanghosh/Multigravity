@@ -74,7 +74,7 @@
   - _Verify:_ Unit tests verify version parsing and missing-CLI error path.
 - [x] **Step 025** — Implement `ProfileDirectoryManager` creating isolated per-account profile roots (`profiles/<accountId>`) and guaranteeing zero secrets in DB/logs.
   - _Verify:_ Unit test asserts separate profile paths per account and strict `0700` permissions.
-- [ ] **Step 026** — Implement `EngineProcessSupervisor` spawning one isolated Node child process per account lazily with crash isolation.
+- [x] **Step 026** — Implement `EngineProcessSupervisor` spawning one isolated Node child process per account lazily with crash isolation.
   - _Verify:_ Crash test kills Engine A and asserts Engine B continues streaming uninterrupted.
 - [ ] **Step 027** — Implement NDJSON / ACP stream parser translating CLI stdout/stderr into typed `EngineEvent`s.
   - _Verify:_ Fixture tests parse `init`, `step_update` deltas, `tool_call`, `permission_request`, `result`, and `quota_hit`.
