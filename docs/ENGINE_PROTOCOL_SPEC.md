@@ -14,6 +14,7 @@
 ## 2. Two Engine Transport Modes Behind `IAgentEngineAdapter`
 
 ### Mode A: Agent Client Protocol (`agy acp`) — Primary Interactive Engine Candidate
+
 - **Launch**: `agy acp [flags]` (JSON-RPC 2.0 over `stdin` / `stdout`).
 - **Capabilities documented**:
   - Streaming agent responses, tool calls, and file diffs.
@@ -24,6 +25,7 @@
   - Auth methods: `oauth-personal` (browser Google OAuth), `oauth-business`, `terminal-login`, `gemini-api-key`, `agent-platform`.
 
 ### Mode B: Headless Streaming NDJSON (`agy --input-format stream-json --output-format stream-json`)
+
 - **Launch**: `agy --input-format stream-json --output-format stream-json [--model <id>] [--effort <level>] [--add-dir <path> ...] [--conversation <id>]`
 - **Input events (`stdin`, 1 JSON object/line)**:
   ```json
@@ -37,12 +39,12 @@
 
 ## 3. Models & Effort Mapping
 
-| Model Category | Supported Effort Levels | Multi-Gravity Default | CLI Mapping |
-| --- | --- | --- | --- |
-| **Gemini 4 Hydrogen** | `Low`, `Medium`, `High`, `Extra` | `Medium` (new task override; docs note model starts at High) | `Extra` -> `--effort xhigh` |
-| **Gemini 4 Neon** | `Low`, `Medium`, `High`, `Extra` | `Medium` | `Extra` -> `--effort xhigh` |
-| **Other adjustable Gemini models** | `Low`, `Medium`, `High` | `Medium` | `--effort low\|medium\|high` |
-| **Orchestrator models (Carbon, Argon, `gemini-pro-orchestrator`)** | Fixed (not adjustable) | Fixed | Effort picker disabled + explanation |
+| Model Category                                                     | Supported Effort Levels          | Multi-Gravity Default                                        | CLI Mapping                          |
+| ------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------ | ------------------------------------ |
+| **Gemini 4 Hydrogen**                                              | `Low`, `Medium`, `High`, `Extra` | `Medium` (new task override; docs note model starts at High) | `Extra` -> `--effort xhigh`          |
+| **Gemini 4 Neon**                                                  | `Low`, `Medium`, `High`, `Extra` | `Medium`                                                     | `Extra` -> `--effort xhigh`          |
+| **Other adjustable Gemini models**                                 | `Low`, `Medium`, `High`          | `Medium`                                                     | `--effort low\|medium\|high`         |
+| **Orchestrator models (Carbon, Argon, `gemini-pro-orchestrator`)** | Fixed (not adjustable)           | Fixed                                                        | Effort picker disabled + explanation |
 
 - Per-account model discovery: run `agy models` (or ACP capability query) on sign-in; hide or disable models unavailable on that account's plan.
 

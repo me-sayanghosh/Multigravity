@@ -49,7 +49,13 @@ async function main() {
     const dir = path.resolve(process.argv[checkArgIdx + 1]);
     await fs.mkdir(dir, { recursive: true, mode: 0o700 });
     const res = await runAgy(['models'], dir);
-    console.log(JSON.stringify({ dir, exitCode: res.code, stdout: res.stdout.trim(), stderr: res.stderr.trim() }, null, 2));
+    console.log(
+      JSON.stringify(
+        { dir, exitCode: res.code, stdout: res.stdout.trim(), stderr: res.stderr.trim() },
+        null,
+        2
+      )
+    );
     return;
   }
 
@@ -66,10 +72,7 @@ async function main() {
       runAgy(['models'], profileB),
     ]);
 
-    const [idA, idB] = await Promise.all([
-      readInstallId(profileA),
-      readInstallId(profileB),
-    ]);
+    const [idA, idB] = await Promise.all([readInstallId(profileA), readInstallId(profileB)]);
 
     const filesA = await fs.readdir(path.join(profileA, '.gemini', 'antigravity-cli'));
     const filesB = await fs.readdir(path.join(profileB, '.gemini', 'antigravity-cli'));
@@ -77,16 +80,33 @@ async function main() {
     if (!idA || !idB || idA === idB) {
       throw new Error(`Expected distinct installation IDs, got A=${idA}, B=${idB}`);
     }
-    if (!filesA.includes('conversation_summaries.db') || !filesB.includes('conversation_summaries.db')) {
+    if (
+      !filesA.includes('conversation_summaries.db') ||
+      !filesB.includes('conversation_summaries.db')
+    ) {
       throw new Error('Expected independent conversation_summaries.db per profile');
     }
 
     console.log('PASS: Isolated HOME profiles verified.');
-    console.log(JSON.stringify({
-      agyBin: AGY_BIN,
-      profileA: { installId: idA, exitCode: resA.code, authRequired: /sign in/i.test(resA.stdout + resA.stderr) },
-      profileB: { installId: idB, exitCode: resB.code, authRequired: /sign in/i.test(resB.stdout + resB.stderr) },
-    }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          agyBin: AGY_BIN,
+          profileA: {
+            installId: idA,
+            exitCode: resA.code,
+            authRequired: /sign in/i.test(resA.stdout + resA.stderr),
+          },
+          profileB: {
+            installId: idB,
+            exitCode: resB.code,
+            authRequired: /sign in/i.test(resB.stdout + resB.stderr),
+          },
+        },
+        null,
+        2
+      )
+    );
   } finally {
     await fs.rm(tmpRoot, { recursive: true, force: true });
   }

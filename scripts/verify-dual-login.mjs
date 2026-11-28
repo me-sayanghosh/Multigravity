@@ -61,7 +61,8 @@ function runModels(homeDir) {
     child.stdout.on('data', (d) => (stdout += d.toString()));
     child.stderr.on('data', (d) => (stderr += d.toString()));
     child.on('close', (code) => {
-      if (code !== 0) reject(new Error(`agy models failed (${code}): ${(stderr || stdout).trim()}`));
+      if (code !== 0)
+        reject(new Error(`agy models failed (${code}): ${(stderr || stdout).trim()}`));
       else resolve(stdout.trim());
     });
   });
@@ -116,7 +117,12 @@ async function runConcurrentAcpTurn(slot, word) {
       sessionId: session.sessionId,
       prompt: [{ type: 'text', text: `Reply with exactly the single word: ${word}` }],
     });
-    return { slot, sessionId: session.sessionId, stopReason: promptRes.stopReason, response: text.trim() };
+    return {
+      slot,
+      sessionId: session.sessionId,
+      stopReason: promptRes.stopReason,
+      response: text.trim(),
+    };
   } finally {
     child.kill();
     await fs.rm(workDir, { recursive: true, force: true });
@@ -154,7 +160,9 @@ async function main() {
     await verifyBoth();
     return;
   }
-  console.log('Usage:\n  node scripts/verify-dual-login.mjs --login a\n  node scripts/verify-dual-login.mjs --login b\n  node scripts/verify-dual-login.mjs --verify');
+  console.log(
+    'Usage:\n  node scripts/verify-dual-login.mjs --login a\n  node scripts/verify-dual-login.mjs --login b\n  node scripts/verify-dual-login.mjs --verify'
+  );
 }
 
 main().catch((err) => {

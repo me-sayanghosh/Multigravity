@@ -16,9 +16,12 @@ const AGY_BIN = process.env.AGY_BIN || path.join(os.homedir(), '.local', 'bin', 
 
 async function main() {
   const args = [
-    '--input-format', 'stream-json',
-    '--output-format', 'stream-json',
-    '--model', 'gemini-3.8-flash-low',
+    '--input-format',
+    'stream-json',
+    '--output-format',
+    'stream-json',
+    '--model',
+    'gemini-3.8-flash-low',
   ];
 
   const child = spawn(AGY_BIN, args, {
@@ -71,7 +74,9 @@ async function main() {
   const turn1Promise = sendTurn('Reply with exactly the single word: alpha');
   const turn1 = await turn1Promise;
 
-  const turn2Promise = sendTurn('What exact single word did I ask you to reply with previously? Reply with just that word.');
+  const turn2Promise = sendTurn(
+    'What exact single word did I ask you to reply with previously? Reply with just that word.'
+  );
   const turn2 = await turn2Promise;
 
   child.stdin.end();
@@ -84,22 +89,30 @@ async function main() {
     throw new Error(`Expected 2 result events, got ${results.length}`);
   }
   if (turn1.conversation_id !== turn2.conversation_id) {
-    throw new Error(`Conversation ID changed between turns: ${turn1.conversation_id} vs ${turn2.conversation_id}`);
+    throw new Error(
+      `Conversation ID changed between turns: ${turn1.conversation_id} vs ${turn2.conversation_id}`
+    );
   }
   if (!turn2.usage || typeof turn2.usage.total_tokens !== 'number') {
     throw new Error('Missing usage metrics on result event');
   }
 
   console.log('PASS: Multi-turn stream-json verified.');
-  console.log(JSON.stringify({
-    exitCode,
-    conversationId: initEvent.conversation_id,
-    eventCount: events.length,
-    stepUpdateCount: events.filter((e) => e.event === 'step_update').length,
-    turn1: { status: turn1.status, response: turn1.response.trim(), usage: turn1.usage },
-    turn2: { status: turn2.status, response: turn2.response.trim(), usage: turn2.usage },
-    stderrCount: stderrLines.length,
-  }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        exitCode,
+        conversationId: initEvent.conversation_id,
+        eventCount: events.length,
+        stepUpdateCount: events.filter((e) => e.event === 'step_update').length,
+        turn1: { status: turn1.status, response: turn1.response.trim(), usage: turn1.usage },
+        turn2: { status: turn2.status, response: turn2.response.trim(), usage: turn2.usage },
+        stderrCount: stderrLines.length,
+      },
+      null,
+      2
+    )
+  );
 }
 
 main().catch((err) => {

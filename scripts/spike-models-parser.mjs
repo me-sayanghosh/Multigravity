@@ -38,7 +38,9 @@ export function parseAgyModelsOutput(rawOutput) {
     const suffixMatch = entry.id.match(effortSuffixRe);
     const effort = suffixMatch ? suffixMatch[1].toLowerCase() : 'fixed';
     const baseId = suffixMatch ? entry.id.replace(effortSuffixRe, '') : entry.id;
-    const baseLabel = entry.label.replace(/\s*\((Low|Medium|High|XHigh|Extra|Max)\)\s*$/i, '').trim();
+    const baseLabel = entry.label
+      .replace(/\s*\((Low|Medium|High|XHigh|Extra|Max)\)\s*$/i, '')
+      .trim();
 
     if (!grouped.has(baseId)) {
       grouped.set(baseId, {

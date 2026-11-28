@@ -82,7 +82,9 @@ async function main() {
     if (msg.method === 'session/request_permission' && msg.id !== undefined) {
       permissionRequests.push(msg.params);
       const options = msg.params?.options || [];
-      const allowOpt = options.find((o) => o.kind === 'allow_once' || /allow/i.test(o.name || o.optionId || '')) || options[0];
+      const allowOpt =
+        options.find((o) => o.kind === 'allow_once' || /allow/i.test(o.name || o.optionId || '')) ||
+        options[0];
       sendResponse(msg.id, {
         outcome: allowOpt
           ? { outcome: 'selected', optionId: allowOpt.optionId }
@@ -115,25 +117,35 @@ async function main() {
     });
 
     console.log('PASS: agy acp lifecycle verified.');
-    console.log(JSON.stringify({
-      agentInfo: initRes.agentInfo,
-      sessionId: sessionRes.sessionId,
-      sessionModels: sessionRes.models || null,
-      sessionConfigOptions: sessionRes.configOptions || null,
-      sessionModes: sessionRes.modes || null,
-      updateCount: updates.length,
-      updateTypes: [...new Set(updates.map((u) => u.update?.sessionUpdate).filter(Boolean))],
-      permissionRequestsCount: permissionRequests.length,
-      permissionSample: permissionRequests[0]
-        ? {
-            title: permissionRequests[0].toolCall?.title,
-            kind: permissionRequests[0].toolCall?.kind,
-            options: permissionRequests[0].options?.map((o) => ({ optionId: o.optionId, kind: o.kind, name: o.name })),
-          }
-        : null,
-      promptResult: promptRes,
-      stderrCount: stderrLogs.length,
-    }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          agentInfo: initRes.agentInfo,
+          sessionId: sessionRes.sessionId,
+          sessionModels: sessionRes.models || null,
+          sessionConfigOptions: sessionRes.configOptions || null,
+          sessionModes: sessionRes.modes || null,
+          updateCount: updates.length,
+          updateTypes: [...new Set(updates.map((u) => u.update?.sessionUpdate).filter(Boolean))],
+          permissionRequestsCount: permissionRequests.length,
+          permissionSample: permissionRequests[0]
+            ? {
+                title: permissionRequests[0].toolCall?.title,
+                kind: permissionRequests[0].toolCall?.kind,
+                options: permissionRequests[0].options?.map((o) => ({
+                  optionId: o.optionId,
+                  kind: o.kind,
+                  name: o.name,
+                })),
+              }
+            : null,
+          promptResult: promptRes,
+          stderrCount: stderrLogs.length,
+        },
+        null,
+        2
+      )
+    );
   } finally {
     child.kill();
     await fs.rm(workDir, { recursive: true, force: true });

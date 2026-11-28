@@ -5,6 +5,7 @@
 ## Top-Level `agy --help`
 
 Key flags relevant to Multi-Gravity:
+
 - `--add-dir` (repeatable): Attach multiple workspace folders.
 - `--model`: Model ID for session.
 - `--effort`: `low | medium | high | xhigh | max`.
@@ -19,11 +20,13 @@ Key flags relevant to Multi-Gravity:
 - `--dangerously-skip-permissions`: Auto-approve (never enabled by default in Multi-Gravity).
 
 Available subcommands:
+
 - `acp`, `agent`/`agents`, `changelog`, `conversations` (`list`, `clean`), `help`, `install`, `mcp`, `mic-serve`, `models`, `plugin`/`plugins`, `remote-control` (`start`, `status`, `stop`), `update`.
 
 ## `agy acp --help` (Key Discovery)
 
 `agy acp` exposes critical isolation & runtime flags:
+
 - `--stdio` (default JSON-RPC transport)
 - `--add-dir` (repeatable multi-root workspace support)
 - `--app-data-dir` (default `antigravity-cli`) & `--cli_dir_name`

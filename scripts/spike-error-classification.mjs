@@ -23,7 +23,9 @@ export function classifyEngineError({ code, message = '', stderr = '' }) {
 
   if (
     code === -32000 ||
-    /authentication required|please sign in|not authenticated|login required|unauthenticated/i.test(combined)
+    /authentication required|please sign in|not authenticated|login required|unauthenticated/i.test(
+      combined
+    )
   ) {
     return 'auth_required';
   }
@@ -98,17 +100,35 @@ async function main() {
     assert.equal(authClass, 'auth_required');
 
     // Verify classification matrix
-    assert.equal(classifyEngineError({ code: 429, message: 'RESOURCE_EXHAUSTED: Quota exceeded' }), 'quota_hit');
-    assert.equal(classifyEngineError({ message: 'Model quota limit reached for Gemini 4 Hydrogen' }), 'quota_hit');
-    assert.equal(classifyEngineError({ message: 'Too many requests, rate limit hit' }), 'quota_hit');
-    assert.equal(classifyEngineError({ message: 'Model foo is unavailable on your plan' }), 'model_unavailable');
+    assert.equal(
+      classifyEngineError({ code: 429, message: 'RESOURCE_EXHAUSTED: Quota exceeded' }),
+      'quota_hit'
+    );
+    assert.equal(
+      classifyEngineError({ message: 'Model quota limit reached for Gemini 4 Hydrogen' }),
+      'quota_hit'
+    );
+    assert.equal(
+      classifyEngineError({ message: 'Too many requests, rate limit hit' }),
+      'quota_hit'
+    );
+    assert.equal(
+      classifyEngineError({ message: 'Model foo is unavailable on your plan' }),
+      'model_unavailable'
+    );
     assert.equal(classifyEngineError({ code: -32603, message: 'Internal failure' }), 'error');
 
     console.log('PASS: Error & quota classification verified.');
-    console.log(JSON.stringify({
-      liveUnauthAcpError: session.error,
-      classifiedAs: authClass,
-    }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          liveUnauthAcpError: session.error,
+          classifiedAs: authClass,
+        },
+        null,
+        2
+      )
+    );
   } finally {
     await fs.rm(unauthHome, { recursive: true, force: true });
   }
