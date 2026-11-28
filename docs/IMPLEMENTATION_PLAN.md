@@ -117,7 +117,7 @@
   - _Verify:_ Large synthetic directory triggers warning before engine start.
 - [x] **Step 044** — Build `FolderChips` UI component showing attached folders, `editable`/`read-only` toggle, ignore rules editor, and size badge (FR7).
   - _Verify:_ Component tests verify adding/removing/toggling folder modes.
-- [ ] **Step 045** — Implement `GitWorktreeManager` (`simple-git`) creating one isolated git worktree per editable repository root per task (FR9).
+- [x] **Step 045** — Implement `GitWorktreeManager` (`simple-git`) creating one isolated git worktree per editable repository root per task (FR9).
   - _Verify:_ Integration test creates 2 worktrees on the same repo on separate branches and cleans up cleanly.
 - [ ] **Step 046** — Handle non-git editable folders and nested/shared repo edges safely with clear user warnings and rollback safety.
   - _Verify:_ Unit tests cover non-git directory, dirty repo, and detached HEAD edge cases.
