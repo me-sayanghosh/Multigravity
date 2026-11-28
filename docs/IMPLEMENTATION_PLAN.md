@@ -244,7 +244,7 @@
   - _Verify:_ Integration test verifies push dispatch on state transitions.
 - [x] **Step 105** — Write Desktop <-> Relay <-> PWA end-to-end test suite (pairing, streaming `< 2s`, prompt `< 5s`, approval, device revocation).
   - _Verify:_ Full E2E remote control suite passes.
-- [ ] **Step 106** — Add Relay deployment assets (`Dockerfile`, `fly.toml` / Cloud Run config, `docs/RELAY_HOSTING.md`).
+- [x] **Step 106** — Add Relay deployment assets (`Dockerfile`, `fly.toml` / Cloud Run config, `docs/RELAY_HOSTING.md`).
   - _Verify:_ Docker build and healthcheck pass.
 - [ ] **Step 107** — Conduct P1 Remote Control security audit (E2EE, passkey/PIN, revocation, desktop-confirmation rule, offline/last-seen).
   - _Verify:_ Audit checklist `docs/SECURITY_AUDIT_P1.md` passes.
