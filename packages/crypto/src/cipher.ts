@@ -29,7 +29,9 @@ export type CryptoErrorCode =
   | 'DECRYPTION_FAILED'
   | 'PAIRING_EXPIRED'
   | 'INVALID_PAIRING_URL'
-  | 'INVALID_PAIRING_PROOF';
+  | 'INVALID_PAIRING_PROOF'
+  | 'INVALID_RELAY_URL'
+  | 'INSECURE_RELAY_URL';
 
 export class CryptoError extends Error {
   readonly code: CryptoErrorCode;

@@ -42,6 +42,44 @@ export function buildPairingUrl(
   return `${base}/pair#${params.toString()}`;
 }
 
+export function isPrivateOrTailscaleWsHost(hostname: string): boolean {
+  const host = hostname
+    .replace(/^\[|\]$/g, '')
+    .trim()
+    .toLowerCase();
+  if (!host) return false;
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
+  if (host.endsWith('.ts.net') || host.endsWith('.local')) return true;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+    const octets = host.split('.').map(Number);
+    const a = octets[0] ?? -1;
+    const b = octets[1] ?? -1;
+    if (a === 10 || a === 127) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+  }
+  if (host.includes(':')) {
+    return host.startsWith('fd') || host.startsWith('fc') || host.startsWith('fe80:');
+  }
+  return false;
+}
+
+export function validateRelayEndpointUrl(relayUrl: string): void {
+  let endpoint: URL;
+  try {
+    endpoint = new URL(relayUrl);
+  } catch {
+    throw new CryptoError('INVALID_RELAY_URL', 'Malformed relay WebSocket URL.');
+  }
+  if (endpoint.protocol === 'wss:') return;
+  if (endpoint.protocol === 'ws:' && isPrivateOrTailscaleWsHost(endpoint.hostname)) return;
+  throw new CryptoError(
+    'INSECURE_RELAY_URL',
+    'Unencrypted ws:// relay URLs are permitted only on localhost, RFC1918 private subnets, or Tailscale addresses.'
+  );
+}
+
 export function parsePairingUrl(urlString: string, now = Date.now()): PairingBundle {
   let parsed: URL;
   try {
@@ -77,6 +115,8 @@ export function parsePairingUrl(urlString: string, now = Date.now()): PairingBun
   ) {
     throw new CryptoError('INVALID_PAIRING_URL', 'Incomplete pairing fragment parameters.');
   }
+
+  validateRelayEndpointUrl(relayUrl);
 
   const expiresAt = Number(expStr);
   if (!Number.isFinite(expiresAt) || expiresAt < now) {

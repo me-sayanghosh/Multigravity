@@ -52,6 +52,7 @@ export function App() {
   });
   const [urlInput, setUrlInput] = useState('');
   const [deviceLabel, setDeviceLabel] = useState('My Phone');
+  const [pushNotice, setPushNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const accounts = useRemoteStore((s) => s.accounts);
@@ -104,6 +105,71 @@ export function App() {
       active = false;
     };
   }, [auth]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const applyDeepLink = (
+      accountId: string | null,
+      taskId: string | null,
+      eventType: string | null
+    ) => {
+      if (!accountId) return;
+      setSelectedAccountId(accountId);
+      if (taskId) setSelectedTask(accountId, taskId);
+      setActiveTab(eventType === 'approval_needed' ? 'review' : 'live');
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const paramAccount = params.get('accountId');
+    if (paramAccount) {
+      applyDeepLink(paramAccount, params.get('taskId'), params.get('eventType'));
+      if (window.history?.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    }
+
+    const onSwMessage = (ev: MessageEvent) => {
+      const payload = ev.data as {
+        type?: string;
+        accountId?: string | null;
+        taskId?: string | null;
+        eventType?: string | null;
+      } | null;
+      if (payload?.type === 'mg:notification-focus') {
+        applyDeepLink(payload.accountId ?? null, payload.taskId ?? null, payload.eventType ?? null);
+      }
+    };
+
+    navigator.serviceWorker?.addEventListener?.('message', onSwMessage);
+    return () => {
+      navigator.serviceWorker?.removeEventListener?.('message', onSwMessage);
+    };
+  }, [setSelectedAccountId, setSelectedTask]);
+
+  useEffect(() => {
+    if (gateStatus !== 'unlocked' || !pairingRecord) return;
+    const checkLock = () => {
+      const next = auth.getStatus(pairingRecord);
+      if (next !== 'unlocked') {
+        setGateStatus(next);
+      }
+    };
+    const timer = setInterval(checkLock, 15_000);
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        checkLock();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    return () => {
+      clearInterval(timer);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+    };
+  }, [auth, gateStatus, pairingRecord]);
 
   useEffect(() => {
     if (gateStatus !== 'unlocked' || !pairingRecord) return;
@@ -499,12 +565,26 @@ export function App() {
               type="button"
               className="mg-pwa-btn"
               onClick={async () => {
+                setError(null);
+                setPushNotice(null);
                 try {
-                  await subscribeBrowserWebPush({
+                  const res = await subscribeBrowserWebPush({
                     relayUrl: pairingRecord.relayUrl,
                     roomId: pairingRecord.roomId,
                     deviceId: pairingRecord.mobileId,
                   });
+                  if (!res.subscribed) {
+                    setError('Web Push permission was not granted or Relay push endpoint failed.');
+                    return;
+                  }
+                  if (clientRef.current && res.subscription) {
+                    await clientRef.current
+                      .callRpc('register_push_subscription', {
+                        subscription: res.subscription,
+                      })
+                      .catch(() => {});
+                  }
+                  setPushNotice('Web Push alerts enabled for this device.');
                 } catch (err) {
                   setError(err instanceof Error ? err.message : String(err));
                 }
@@ -512,6 +592,11 @@ export function App() {
             >
               <span>Enable Web Push Alerts</span>
             </button>
+            {pushNotice && (
+              <div style={{ fontSize: 12, color: 'var(--success)' }} role="status">
+                {pushNotice}
+              </div>
+            )}
             <button
               type="button"
               className="mg-pwa-btn mg-pwa-btn--danger"

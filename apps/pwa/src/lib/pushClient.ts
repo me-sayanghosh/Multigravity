@@ -13,25 +13,30 @@ function base64UrlToUint8Array(base64Url: string): Uint8Array {
   return bytes;
 }
 
+export interface WebPushSubscribeResult {
+  subscribed: boolean;
+  subscription?: PushSubscriptionJSON;
+}
+
 export async function subscribeBrowserWebPush(params: {
   relayUrl: string;
   roomId: string;
   deviceId: string;
-}): Promise<boolean> {
+}): Promise<WebPushSubscribeResult> {
   if (
     typeof navigator === 'undefined' ||
     !('serviceWorker' in navigator) ||
     typeof Notification === 'undefined'
   ) {
-    return false;
+    return { subscribed: false };
   }
 
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') return false;
+  if (perm !== 'granted') return { subscribed: false };
 
   const baseHttp = relayWsToHttp(params.relayUrl);
   const keyRes = await fetch(`${baseHttp}/push/vapid-public-key`);
-  if (!keyRes.ok) return false;
+  if (!keyRes.ok) return { subscribed: false };
   const { publicKey } = (await keyRes.json()) as { publicKey: string };
 
   const reg = await navigator.serviceWorker.ready;
@@ -42,14 +47,18 @@ export async function subscribeBrowserWebPush(params: {
     applicationServerKey,
   });
 
+  const subJson = sub.toJSON();
   const subRes = await fetch(`${baseHttp}/push/subscribe`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       roomId: params.roomId,
       deviceId: params.deviceId,
-      subscription: sub.toJSON(),
+      subscription: subJson,
     }),
   });
-  return subRes.ok;
+  return {
+    subscribed: subRes.ok,
+    subscription: subRes.ok ? subJson : undefined,
+  };
 }

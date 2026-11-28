@@ -35,6 +35,7 @@ describe('PWA Scaffold, Manifest, and Service Worker (Step 096)', () => {
         location: { origin: 'https://remote.multigravity.app' },
         addEventListener: (name: string) => listeners.add(name),
       },
+      URL,
       caches: {},
       clients: {},
     };
@@ -42,6 +43,7 @@ describe('PWA Scaffold, Manifest, and Service Worker (Step 096)', () => {
     expect([...listeners]).toEqual(
       expect.arrayContaining(['install', 'activate', 'fetch', 'push', 'notificationclick'])
     );
+    expect(swCode).toContain('mg:notification-focus');
 
     const ssr = renderToStaticMarkup(<App />);
     expect(ssr).toContain('Multi-Gravity Remote');

@@ -174,4 +174,29 @@ describe('@multigravity/crypto E2EE library (Step 089)', () => {
       )
     ).toBe(true);
   });
+
+  it('allows wss:// relays and private/Tailscale ws:// endpoints while rejecting insecure public ws:// URLs', async () => {
+    const desktopEcdh = await generateEcdhKeyPair();
+    const desktopSign = await generateSigningKeyPair();
+    const baseBundle = {
+      roomId: 'room-tls',
+      desktopId: 'desk-tls',
+      desktopX25519Pub: desktopEcdh.publicKeyB64,
+      desktopEd25519Pub: desktopSign.publicKeyB64,
+      pairToken: toBase64Url(randomBytes(32)),
+      expiresAt: Date.now() + 60_000,
+    };
+
+    const tsUrl = buildPairingUrl('https://remote.multigravity.app', {
+      ...baseBundle,
+      relayUrl: 'ws://100.64.12.5:8787',
+    });
+    expect(parsePairingUrl(tsUrl).relayUrl).toBe('ws://100.64.12.5:8787');
+
+    const insecureUrl = buildPairingUrl('https://remote.multigravity.app', {
+      ...baseBundle,
+      relayUrl: 'ws://relay.public.example.com',
+    });
+    expect(() => parsePairingUrl(insecureUrl)).toThrowError(/Unencrypted ws:\/\//);
+  });
 });

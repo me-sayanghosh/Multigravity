@@ -81,16 +81,29 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  const notifData = event.notification.data || {};
+  const base = notifData.url || './';
+  const focusUrl = new URL(base, self.location.origin);
+  if (notifData.accountId) focusUrl.searchParams.set('accountId', String(notifData.accountId));
+  if (notifData.taskId) focusUrl.searchParams.set('taskId', String(notifData.taskId));
+  if (notifData.eventType) focusUrl.searchParams.set('eventType', String(notifData.eventType));
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
+        if ('postMessage' in client) {
+          client.postMessage({
+            type: 'mg:notification-focus',
+            accountId: notifData.accountId || null,
+            taskId: notifData.taskId || null,
+            eventType: notifData.eventType || null,
+          });
+        }
         if ('focus' in client) {
           return client.focus();
         }
       }
-      return clients.openWindow(targetUrl);
+      return clients.openWindow(focusUrl.toString());
     })
   );
 });
