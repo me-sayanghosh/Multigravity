@@ -179,7 +179,7 @@
   - _Verify:_ Locator tests cover all fallback paths and user override.
 - [x] **Step 075** — Add redacted Diagnostic Bundle exporter (app version, `agy` version, redacted logs, DB stats) for bug reports.
   - _Verify:_ Export test verifies zip/json contains zero credentials or source code.
-- [ ] **Step 076** — Run full verification suite (`lint`, `typecheck`, `unit`, `integration`, `e2e`) across workspace.
+- [x] **Step 076** — Run full verification suite (`lint`, `typecheck`, `unit`, `integration`, `e2e`) across workspace.
   - _Verify:_ Zero errors/warnings across all checks.
 - [ ] **Step 077** — **GATE 3:** Verify 4+ (up to 6) accounts running tasks concurrently with 0 sign-outs, `< 2 min` account onboarding, and uninterrupted fault isolation.
   - _Verify:_ Gate 3 benchmark and manual/E2E checklist pass.
