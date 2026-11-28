@@ -70,7 +70,7 @@
   - _Verify:_ CRUD and restart-persistence tests pass on SQLite.
 - [x] **Step 023** — Define `IAgentEngineAdapter` abstraction in `apps/desktop/electron/engine` decoupling App Core from raw CLI flags.
   - _Verify:_ Mock adapter passes contract test suite.
-- [ ] **Step 024** — Implement `AgyCliAdapter` with launch-time binary lookup, pinned version check, and missing-CLI diagnostic error.
+- [x] **Step 024** — Implement `AgyCliAdapter` with launch-time binary lookup, pinned version check, and missing-CLI diagnostic error.
   - _Verify:_ Unit tests verify version parsing and missing-CLI error path.
 - [ ] **Step 025** — Implement `ProfileDirectoryManager` creating isolated per-account profile roots (`profiles/<accountId>`) and guaranteeing zero secrets in DB/logs.
   - _Verify:_ Unit test asserts separate profile paths per account and strict `0700` permissions.
