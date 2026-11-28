@@ -179,7 +179,8 @@ export async function ingestPairingUrl(params: {
 }
 
 export async function loadPairingSession(
-  storage: KeyValueStorage = createBrowserStorage()
+  storage: KeyValueStorage = createBrowserStorage(),
+  now = Date.now()
 ): Promise<{
   record: StoredPairingRecord;
   keys: DirectionalSessionKeys;
@@ -188,6 +189,8 @@ export async function loadPairingSession(
   const raw = await storage.get(PAIRING_STORAGE_KEY);
   if (!raw) return null;
   const record = JSON.parse(raw) as StoredPairingRecord;
+  // Reject stale sessions — do not expose crypto keys after expiry.
+  if (now > record.sessionExpiresAt) return null;
   const keys = await deriveDirectionalKeys({
     roomId: record.roomId,
     myPrivateKeyPkcs8B64: record.mobileX25519.privateKeyPkcs8B64,
@@ -207,5 +210,7 @@ export async function savePairingRecord(
 export async function clearPairingSession(
   storage: KeyValueStorage = createBrowserStorage()
 ): Promise<void> {
-  await storage.remove(PAIRING_STORAGE_KEY);
+  // Remove both the pairing record and the auth config so a re-paired
+  // device always starts the PIN/passkey setup flow from scratch.
+  await Promise.all([storage.remove(PAIRING_STORAGE_KEY), storage.remove('mg_pwa_auth_v1')]);
 }

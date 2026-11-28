@@ -24,23 +24,25 @@ import type { PairedDeviceRepository } from '../db/repositories.js';
 import type { AppCore } from './app-core.js';
 import { DirectPrivateTransport } from './direct-transport.js';
 
-export const ALLOWED_REMOTE_ACTIONS = new Set([
-  'ping',
-  'get_snapshot',
-  'get_models',
-  'list_tasks',
-  'list_messages',
-  'list_queue',
-  'enqueue_task',
-  'reorder_queue',
-  'remove_queued_task',
-  'stop_task',
-  'respond_approval',
-  'get_diff',
-  'review_diff',
-  'send_prompt',
-  'register_push_subscription',
-]);
+export const ALLOWED_REMOTE_ACTIONS: ReadonlySet<string> = Object.freeze(
+  new Set([
+    'ping',
+    'get_snapshot',
+    'get_models',
+    'list_tasks',
+    'list_messages',
+    'list_queue',
+    'enqueue_task',
+    'reorder_queue',
+    'remove_queued_task',
+    'stop_task',
+    'respond_approval',
+    'get_diff',
+    'review_diff',
+    'send_prompt',
+    'register_push_subscription',
+  ])
+);
 
 export interface RemoteRiskAssessment {
   risky: boolean;
@@ -866,7 +868,18 @@ export class RemoteBridge {
       ...t,
       title: redactSecrets(t.title),
     }));
-    const pendingApprovals = this.core.approvals.listPending();
+    // Redact the raw command/path from approvals before sending over the network —
+    // the remote device needs the approval metadata for display, but not the literal
+    // shell command or file path which may contain credentials or private paths.
+    const pendingApprovals = this.core.approvals.listPending().map((a) => ({
+      id: a.id,
+      accountId: a.accountId,
+      taskId: a.taskId,
+      title: redactSecrets(a.title),
+      kind: a.kind,
+      riskLevel: a.riskLevel,
+      createdAt: a.createdAt,
+    }));
     return {
       accounts,
       tasks,

@@ -16,7 +16,7 @@ import {
 } from '@multigravity/crypto';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
-import { assessRemotePromptRisk, RemoteBridge } from './remote-bridge.js';
+import { assessRemotePromptRisk, ALLOWED_REMOTE_ACTIONS, RemoteBridge } from './remote-bridge.js';
 
 function startLocalRelay(): Promise<{ url: string; close: () => Promise<void> }> {
   return new Promise((resolve, reject) => {
@@ -258,5 +258,15 @@ describe('RemoteBridge Security Policy (Step 094)', () => {
     expect(core.tasks.listAll()).toHaveLength(0);
 
     ws.close();
+  });
+});
+
+describe('ALLOWED_REMOTE_ACTIONS — immutability', () => {
+  it('is a frozen ReadonlySet that cannot be mutated at runtime', () => {
+    // Attempting to add to a frozen Set must throw in strict mode
+    expect(() => {
+      (ALLOWED_REMOTE_ACTIONS as Set<string>).add('__injected__');
+    }).toThrow();
+    expect(ALLOWED_REMOTE_ACTIONS.has('__injected__')).toBe(false);
   });
 });

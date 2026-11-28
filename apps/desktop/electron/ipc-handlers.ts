@@ -12,6 +12,29 @@ import type { AppCore } from './core/app-core.js';
 import { writeDiagnosticBundleFile } from './core/diagnostics.js';
 import { buildTaskExportBundle } from './core/task-exporter.js';
 import { scanFolderStats } from './workspace/folder-scanner.js';
+import { WorktreeApplyConflictError } from './workspace/worktree-apply.js';
+
+/**
+ * Wraps an async IPC handler so unhandled rejections are surfaced as structured
+ * `{ error: string }` objects instead of disappearing silently into Electron's
+ * unhandled-rejection machinery.  WorktreeApplyConflictError gets a human-friendly
+ * prefix so the UI banner can distinguish it from generic errors.
+ */
+function safeHandle<T>(fn: () => T | Promise<T>): Promise<T | { error: string; code?: string }> {
+  return Promise.resolve()
+    .then(() => fn())
+    .catch((err: unknown) => {
+      if (err instanceof WorktreeApplyConflictError) {
+        return {
+          error: `Merge conflict: ${err.message}`,
+          code: 'WORKTREE_CONFLICT',
+        };
+      }
+      return {
+        error: err instanceof Error ? err.message : String(err),
+      };
+    });
+}
 
 export function registerAppIpcHandlers(
   ipc: IpcMain,
@@ -127,15 +150,17 @@ export function registerAppIpcHandlers(
     };
   });
   ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
-  ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) => core.addAccount(label));
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) =>
+    safeHandle(() => core.addAccount(label))
+  );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_RENAME, (_e, accountId: string, label: string) =>
-    core.renameAccount(accountId, label)
+    safeHandle(() => core.renameAccount(accountId, label))
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_REMOVE, (_e, accountId: string) =>
-    core.removeAccount(accountId)
+    safeHandle(() => core.removeAccount(accountId))
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_REAUTH, (_e, accountId: string) =>
-    core.reauthAccount(accountId)
+    safeHandle(() => core.reauthAccount(accountId))
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_MODELS, (_e, accountId: string) =>
     core.getAccountModels(accountId)
@@ -143,12 +168,14 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.TASKS_LIST, (_e, accountId?: string) =>
     accountId ? core.tasks.listByAccount(accountId) : core.tasks.listAll()
   );
-  ipc.handle(IPC_CHANNELS.TASKS_CREATE, (_e, input: CreateTaskInput) => core.createTask(input));
+  ipc.handle(IPC_CHANNELS.TASKS_CREATE, (_e, input: CreateTaskInput) =>
+    safeHandle(() => core.createTask(input))
+  );
   ipc.handle(IPC_CHANNELS.TASKS_SEND_PROMPT, (_e, taskId: string, prompt: string) =>
-    core.sendPrompt(taskId, prompt).then(() => ({ ok: true as const }))
+    safeHandle(() => core.sendPrompt(taskId, prompt).then(() => ({ ok: true as const })))
   );
   ipc.handle(IPC_CHANNELS.TASKS_STOP, (_e, taskId: string) =>
-    core.stopTask(taskId).then(() => ({ ok: true as const }))
+    safeHandle(() => core.stopTask(taskId).then(() => ({ ok: true as const })))
   );
   ipc.handle(IPC_CHANNELS.TASKS_EXPORT, async (_e, taskId: string, options: TaskExportOptions) => {
     const built = buildTaskExportBundle(core, taskId, options);
@@ -166,7 +193,7 @@ export function registerAppIpcHandlers(
     core.taskQueue.listByAccount(accountId)
   );
   ipc.handle(IPC_CHANNELS.QUEUE_ENQUEUE, (_e, input: EnqueueTaskInput) =>
-    core.taskQueue.enqueue(input)
+    safeHandle(() => core.taskQueue.enqueue(input))
   );
   ipc.handle(IPC_CHANNELS.QUEUE_REORDER, (_e, accountId: string, orderedIds: string[]) =>
     core.taskQueue.reorder(accountId, orderedIds)
@@ -191,11 +218,15 @@ export function registerAppIpcHandlers(
   ipc.handle(
     IPC_CHANNELS.APPROVAL_RESPOND,
     (_e, approvalId: string, approved: boolean, editedCommand?: string) =>
-      core
-        .respondToApproval(approvalId, approved, editedCommand)
-        .then(() => ({ ok: true as const }))
+      safeHandle(() =>
+        core
+          .respondToApproval(approvalId, approved, editedCommand)
+          .then(() => ({ ok: true as const }))
+      )
   );
-  ipc.handle(IPC_CHANNELS.DIFF_GET, (_e, taskId: string) => core.refreshTaskDiff(taskId));
+  ipc.handle(IPC_CHANNELS.DIFF_GET, (_e, taskId: string) =>
+    safeHandle(() => core.refreshTaskDiff(taskId))
+  );
   ipc.handle(IPC_CHANNELS.USAGE_GET_TASK, (_e, taskId: string) =>
     core.tokenMeter.getTaskSnapshot(taskId)
   );
@@ -209,20 +240,21 @@ export function registerAppIpcHandlers(
       changeSetId: string,
       decision: 'approved' | 'rejected' | 'changes_requested',
       comment?: string
-    ) => core.reviewTaskDiff(changeSetId, decision, comment)
+    ) => safeHandle(() => core.reviewTaskDiff(changeSetId, decision, comment))
   );
   ipc.handle(IPC_CHANNELS.EDITOR_LIST_FILES, (_e, taskId: string) =>
-    core.listTaskEditorFiles(taskId)
+    safeHandle(() => core.listTaskEditorFiles(taskId))
   );
   ipc.handle(
     IPC_CHANNELS.EDITOR_READ_FILE,
     (_e, taskId: string, rootFolderPath: string, relativePath: string) =>
-      core.readTaskEditorFile(taskId, rootFolderPath, relativePath)
+      safeHandle(() => core.readTaskEditorFile(taskId, rootFolderPath, relativePath))
   );
   ipc.handle(
     IPC_CHANNELS.EDITOR_WRITE_FILE,
     (_e, taskId: string, rootFolderPath: string, relativePath: string, content: string) =>
-      core.writeTaskEditorFile(taskId, rootFolderPath, relativePath, content)
+      // WorktreeApplyConflictError is caught by safeHandle and surfaced as { error, code }
+      safeHandle(() => core.writeTaskEditorFile(taskId, rootFolderPath, relativePath, content))
   );
   ipc.handle(IPC_CHANNELS.PRESETS_LIST, () => core.presets.list());
   ipc.handle(
@@ -247,7 +279,7 @@ export function registerAppIpcHandlers(
     ) => core.presets.save(input)
   );
   ipc.handle(IPC_CHANNELS.PRESETS_LAUNCH, (_e, presetId: string) =>
-    core.launchWorkspacePreset(presetId)
+    safeHandle(() => core.launchWorkspacePreset(presetId))
   );
   ipc.handle(IPC_CHANNELS.PRESETS_DELETE, (_e, presetId: string) => {
     core.presets.delete(presetId);

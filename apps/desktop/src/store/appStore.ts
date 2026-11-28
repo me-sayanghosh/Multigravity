@@ -103,11 +103,15 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       const nextOrder = state.accountOrder.filter((id) => id !== event.accountId);
       const nextActive =
         state.activeAccountId === event.accountId ? (nextOrder[0] ?? null) : state.activeAccountId;
+      // Also clear the active-task sentinel so stale task IDs don't survive a re-add
+      const nextActiveTaskByAccount = { ...state.activeTaskByAccount };
+      delete nextActiveTaskByAccount[event.accountId];
       return {
         accountsById: nextAccounts,
         tasksByAccount: nextTasks,
         accountOrder: nextOrder,
         activeAccountId: nextActive,
+        activeTaskByAccount: nextActiveTaskByAccount,
       };
     }
 

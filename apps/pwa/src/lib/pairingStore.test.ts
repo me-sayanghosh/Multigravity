@@ -78,3 +78,81 @@ describe('PWA pairing ingestion & WebCrypto key persistence (Step 097)', () => {
     expect(await loadPairingSession(storage)).toBeNull();
   });
 });
+
+describe('loadPairingSession — expiry guard', () => {
+  it('returns null for a session that has already expired', async () => {
+    const storage = createMemoryStorage();
+    const desktopEcdh = await generateEcdhKeyPair();
+    const desktopSign = await generateSigningKeyPair();
+    const pairToken = toBase64Url(randomBytes(32));
+    const now = Date.now();
+
+    const url = buildPairingUrl('https://remote.multigravity.app', {
+      relayUrl: 'wss://relay.multigravity.app',
+      roomId: 'room-expiry-1',
+      desktopId: 'desk-expiry-1',
+      desktopX25519Pub: desktopEcdh.publicKeyB64,
+      desktopEd25519Pub: desktopSign.publicKeyB64,
+      pairToken,
+      expiresAt: now + 60_000,
+    });
+
+    // Ingest with a very short TTL (already in the past)
+    await ingestPairingUrl({ url, storage, sessionTtlMs: -1_000, now });
+
+    // loadPairingSession called at a point after expiry should return null
+    const result = await loadPairingSession(storage, now + 1);
+    expect(result).toBeNull();
+  });
+
+  it('returns session for a still-valid record', async () => {
+    const storage = createMemoryStorage();
+    const desktopEcdh = await generateEcdhKeyPair();
+    const desktopSign = await generateSigningKeyPair();
+    const pairToken = toBase64Url(randomBytes(32));
+    const now = Date.now();
+
+    const url = buildPairingUrl('https://remote.multigravity.app', {
+      relayUrl: 'wss://relay.multigravity.app',
+      roomId: 'room-valid-1',
+      desktopId: 'desk-valid-1',
+      desktopX25519Pub: desktopEcdh.publicKeyB64,
+      desktopEd25519Pub: desktopSign.publicKeyB64,
+      pairToken,
+      expiresAt: now + 60_000,
+    });
+
+    await ingestPairingUrl({ url, storage, sessionTtlMs: 7 * 24 * 60 * 60 * 1000, now });
+
+    const result = await loadPairingSession(storage, now + 1);
+    expect(result).not.toBeNull();
+  });
+});
+
+describe('clearPairingSession — also removes auth config', () => {
+  it('removes both pairing record and mg_pwa_auth_v1 key', async () => {
+    const storage = createMemoryStorage();
+    const desktopEcdh = await generateEcdhKeyPair();
+    const desktopSign = await generateSigningKeyPair();
+    const pairToken = toBase64Url(randomBytes(32));
+
+    const url = buildPairingUrl('https://remote.multigravity.app', {
+      relayUrl: 'wss://relay.multigravity.app',
+      roomId: 'room-clear-1',
+      desktopId: 'desk-clear-1',
+      desktopX25519Pub: desktopEcdh.publicKeyB64,
+      desktopEd25519Pub: desktopSign.publicKeyB64,
+      pairToken,
+      expiresAt: Date.now() + 60_000,
+    });
+
+    await ingestPairingUrl({ url, storage });
+    // Simulate auth config already written (e.g. after PIN setup)
+    await storage.set('mg_pwa_auth_v1', JSON.stringify({ pinHashB64: 'x' }));
+
+    await clearPairingSession(storage);
+
+    expect(await loadPairingSession(storage)).toBeNull();
+    expect(await storage.get('mg_pwa_auth_v1')).toBeNull();
+  });
+});

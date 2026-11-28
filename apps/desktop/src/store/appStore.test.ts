@@ -158,3 +158,25 @@ describe('account-keyed Zustand store', () => {
     expect(useAppStore.getState().activeTaskByAccount['acc-1']).toBeNull();
   });
 });
+
+describe('account:removed cleans up activeTaskByAccount sentinel', () => {
+  it('removes the sentinel entry for the removed account', () => {
+    useAppStore.setState({
+      accountOrder: ['acc-1', 'acc-2'],
+      accountsById: {
+        'acc-1': { id: 'acc-1', label: 'A', status: 'idle', updatedAt: 0, profileFolder: '/tmp/pa', createdAt: 0 },
+        'acc-2': { id: 'acc-2', label: 'B', status: 'idle', updatedAt: 0, profileFolder: '/tmp/pb', createdAt: 0 },
+      },
+      tasksByAccount: { 'acc-1': [], 'acc-2': [] },
+      activeAccountId: 'acc-1',
+      activeTaskByAccount: { 'acc-1': 'task-99', 'acc-2': 'task-77' },
+    });
+
+    useAppStore.getState().applyEventBatch([{ type: 'account:removed', accountId: 'acc-1' }]);
+
+    const state = useAppStore.getState();
+    expect('acc-1' in state.activeTaskByAccount).toBe(false);
+    // Other accounts are unaffected
+    expect(state.activeTaskByAccount['acc-2']).toBe('task-77');
+  });
+});
