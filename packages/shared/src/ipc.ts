@@ -33,8 +33,24 @@ export const IPC_CHANNELS = {
   DIFF_REVIEW: 'mg:diff:review',
   SETTINGS_GET: 'mg:settings:get',
   SETTINGS_UPDATE: 'mg:settings:update',
+  UPDATER_STATUS: 'mg:updater:status',
+  UPDATER_CHECK: 'mg:updater:check',
+  UPDATER_DOWNLOAD: 'mg:updater:download',
+  UPDATER_INSTALL: 'mg:updater:install',
   APP_EVENT: 'mg:event',
 } as const;
+
+export type UpdateStatusKind =
+  'idle' | 'checking' | 'available' | 'not_available' | 'downloading' | 'downloaded' | 'error';
+
+export interface UpdateStatePayload {
+  status: UpdateStatusKind;
+  currentVersion: string;
+  availableVersion?: string;
+  progressPercent?: number;
+  errorMessage?: string;
+  checkedAt?: number;
+}
 
 export interface AppSettings {
   keepAwake: boolean;
@@ -104,6 +120,7 @@ export type AppEvent =
   | { type: 'changeset:updated'; changeSet: ChangeSet }
   | { type: 'usage:recorded'; usage: UsageRecord }
   | { type: 'settings:updated'; settings: AppSettings }
+  | { type: 'updater:status'; update: UpdateStatePayload }
   | {
       type: 'engine:error';
       accountId: string;
@@ -136,6 +153,10 @@ export interface MultiGravityBridge {
   getBootState(): Promise<BootStatePayload>;
   getSettings(): Promise<AppSettings>;
   updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
+  getUpdateStatus(): Promise<UpdateStatePayload>;
+  checkForUpdates(): Promise<UpdateStatePayload>;
+  downloadUpdate(): Promise<{ ok: true }>;
+  installUpdate(): Promise<{ ok: true }>;
   listAccounts(): Promise<Account[]>;
   addAccount(label: string): Promise<Account>;
   renameAccount(accountId: string, label: string): Promise<Account>;

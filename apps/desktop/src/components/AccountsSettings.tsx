@@ -6,6 +6,7 @@ import {
   type Account,
   type AppSettings,
   type EngineHealthStatus,
+  type UpdateStatePayload,
 } from '@multigravity/shared';
 import { StatusBadge } from './StatusBadge';
 
@@ -13,7 +14,11 @@ interface AccountsSettingsProps {
   accounts: Account[];
   engineHealth: EngineHealthStatus | null;
   settings?: AppSettings;
+  updateState?: UpdateStatePayload | null;
   onUpdateSettings?: (patch: Partial<AppSettings>) => Promise<void> | void;
+  onCheckForUpdates?: () => Promise<void> | void;
+  onDownloadUpdate?: () => Promise<void> | void;
+  onInstallUpdate?: () => Promise<void> | void;
   onAddAccount: (label: string) => Promise<void>;
   onRenameAccount: (accountId: string, label: string) => Promise<void>;
   onReauthAccount: (accountId: string) => Promise<void>;
@@ -24,7 +29,11 @@ export function AccountsSettings({
   accounts,
   engineHealth,
   settings = DEFAULT_APP_SETTINGS,
+  updateState = null,
   onUpdateSettings,
+  onCheckForUpdates,
+  onDownloadUpdate,
+  onInstallUpdate,
   onAddAccount,
   onRenameAccount,
   onReauthAccount,
@@ -242,6 +251,70 @@ export function AccountsSettings({
               Keep computer awake while tasks are running (<code>powerSaveBlocker</code>)
             </span>
           </label>
+        </section>
+      )}
+
+      {onCheckForUpdates && (
+        <section className="mg-card" aria-label="Application updates">
+          <div className="mg-card-row">
+            <div>
+              <strong>Application Updates</strong>
+              <div className="mg-muted" style={{ fontSize: 12 }} aria-live="polite">
+                {updateState?.status === 'checking'
+                  ? 'Checking for updates...'
+                  : updateState?.status === 'available'
+                    ? `Update available: v${updateState.availableVersion}`
+                    : updateState?.status === 'downloading'
+                      ? `Downloading update... ${updateState.progressPercent ?? 0}%`
+                      : updateState?.status === 'downloaded'
+                        ? `Update v${updateState.availableVersion} ready to install.`
+                        : updateState?.status === 'not_available'
+                          ? `Up to date (v${updateState.currentVersion}).`
+                          : updateState?.status === 'error'
+                            ? `Update error: ${updateState.errorMessage ?? 'unknown'}`
+                            : `Current version: v${updateState?.currentVersion ?? '0.1.0'}`}
+              </div>
+            </div>
+            <div className="mg-card-actions">
+              <button
+                type="button"
+                className="mg-btn"
+                disabled={
+                  updateState?.status === 'checking' || updateState?.status === 'downloading'
+                }
+                onClick={() => void onCheckForUpdates()}
+              >
+                <RefreshCw size={13} aria-hidden="true" />
+                <span>Check for updates</span>
+              </button>
+              {updateState?.status === 'available' && onDownloadUpdate && (
+                <button
+                  type="button"
+                  className="mg-btn mg-btn--primary"
+                  onClick={() => void onDownloadUpdate()}
+                >
+                  Download update
+                </button>
+              )}
+              {updateState?.status === 'downloaded' && onInstallUpdate && (
+                <button
+                  type="button"
+                  className="mg-btn mg-btn--primary"
+                  onClick={() => void onInstallUpdate()}
+                >
+                  Restart to update
+                </button>
+              )}
+            </div>
+          </div>
+          {updateState?.status === 'downloading' && (
+            <progress
+              aria-label="Update download progress"
+              max={100}
+              value={updateState.progressPercent ?? 0}
+              style={{ width: '100%' }}
+            />
+          )}
         </section>
       )}
     </section>

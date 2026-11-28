@@ -25,6 +25,15 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.SETTINGS_UPDATE, (_e, patch: Partial<AppSettings>) =>
     core.updateSettings(patch)
   );
+  ipc.handle(IPC_CHANNELS.UPDATER_STATUS, () => core.updater.getState());
+  ipc.handle(IPC_CHANNELS.UPDATER_CHECK, () => core.updater.checkForUpdates());
+  ipc.handle(IPC_CHANNELS.UPDATER_DOWNLOAD, () =>
+    core.updater.downloadUpdate().then(() => ({ ok: true as const }))
+  );
+  ipc.handle(IPC_CHANNELS.UPDATER_INSTALL, () => {
+    core.updater.quitAndInstall();
+    return { ok: true as const };
+  });
   ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
   ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) => core.addAccount(label));
   ipc.handle(IPC_CHANNELS.ACCOUNTS_RENAME, (_e, accountId: string, label: string) =>

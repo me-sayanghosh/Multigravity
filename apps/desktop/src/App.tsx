@@ -18,6 +18,8 @@ export function App() {
   const booted = useAppStore((s) => s.booted);
   const engineHealth = useAppStore((s) => s.engineHealth);
   const settings = useAppStore((s) => s.settings);
+  const updateState = useAppStore((s) => s.updateState);
+  const setUpdateState = useAppStore((s) => s.setUpdateState);
   const accountOrder = useAppStore((s) => s.accountOrder);
   const accountsById = useAppStore((s) => s.accountsById);
   const tasksByAccount = useAppStore((s) => s.tasksByAccount);
@@ -215,8 +217,19 @@ export function App() {
           accounts={accounts}
           engineHealth={engineHealth}
           settings={settings}
+          updateState={updateState}
           onUpdateSettings={async (patch) => {
             await window.multigravity?.updateSettings(patch);
+          }}
+          onCheckForUpdates={async () => {
+            const next = await window.multigravity?.checkForUpdates();
+            if (next) setUpdateState(next);
+          }}
+          onDownloadUpdate={async () => {
+            await window.multigravity?.downloadUpdate();
+          }}
+          onInstallUpdate={async () => {
+            await window.multigravity?.installUpdate();
           }}
           onAddAccount={async (label) => {
             if (!window.multigravity) return;

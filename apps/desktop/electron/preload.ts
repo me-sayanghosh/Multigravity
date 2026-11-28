@@ -12,6 +12,10 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     getBootState: () => ipcRenderer.invoke(IPC_CHANNELS.APP_BOOT_STATE),
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET),
     updateSettings: (patch) => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_UPDATE, patch),
+    getUpdateStatus: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_STATUS),
+    checkForUpdates: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_CHECK),
+    downloadUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_DOWNLOAD),
+    installUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_INSTALL),
     listAccounts: () => ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_LIST),
     addAccount: (label: string) => ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_ADD, label),
     renameAccount: (accountId: string, label: string) =>

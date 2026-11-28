@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, powerSaveBlocker } from 'electron';
+import electronUpdater from 'electron-updater';
 import path from 'node:path';
 import { APP_NAME } from '@multigravity/shared';
 import { AppCore } from './core/app-core.js';
@@ -55,6 +56,7 @@ app.whenReady().then(() => {
       },
       isStarted: (id) => powerSaveBlocker.isStarted(id),
     },
+    updaterDriver: app.isPackaged ? electronUpdater.autoUpdater : undefined,
   });
 
   unsubscribeBus = registerAppIpcHandlers(ipcMain, appCore, () => mainWindow);

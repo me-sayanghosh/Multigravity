@@ -11,6 +11,7 @@ import {
   type Message,
   type ModelDescriptor,
   type Task,
+  type UpdateStatePayload,
 } from '@multigravity/shared';
 
 export type ActiveScreen = 'task' | 'accounts' | 'overview' | 'diff';
@@ -19,6 +20,7 @@ export interface MultiGravityState {
   booted: boolean;
   engineHealth: EngineHealthStatus | null;
   settings: AppSettings;
+  updateState: UpdateStatePayload | null;
   accountOrder: string[];
   accountsById: Record<string, Account>;
   tasksByAccount: Record<string, Task[]>;
@@ -38,6 +40,7 @@ export interface MultiGravityState {
   setMessagesForTask: (taskId: string, messages: Message[]) => void;
   setModelsForAccount: (accountId: string, models: ModelDescriptor[]) => void;
   setChangeSetForTask: (taskId: string, changeSet: ChangeSet | null) => void;
+  setUpdateState: (updateState: UpdateStatePayload) => void;
   reset: () => void;
 }
 
@@ -45,6 +48,7 @@ const initialData = {
   booted: false,
   engineHealth: null as EngineHealthStatus | null,
   settings: { ...DEFAULT_APP_SETTINGS } as AppSettings,
+  updateState: null as UpdateStatePayload | null,
   accountOrder: [] as string[],
   accountsById: {} as Record<string, Account>,
   tasksByAccount: {} as Record<string, Task[]>,
@@ -176,6 +180,10 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       return { settings: event.settings };
     }
 
+    case 'updater:status': {
+      return { updateState: event.update };
+    }
+
     default:
       return {};
   }
@@ -259,6 +267,8 @@ export const useAppStore = create<MultiGravityState>((set) => ({
     set((state) => ({
       changeSetsByTask: { ...state.changeSetsByTask, [taskId]: changeSet },
     })),
+
+  setUpdateState: (updateState) => set({ updateState }),
 
   reset: () => set({ ...initialData }),
 }));

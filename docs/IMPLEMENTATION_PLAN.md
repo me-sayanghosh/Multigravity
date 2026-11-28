@@ -153,7 +153,7 @@
   - _Verify:_ Stress test passes with 0 cross-account impact.
 - [x] **Step 062** — Configure `electron-builder.yml`, app icons, macOS entitlements (`entitlements.mac.plist`), hardened runtime, and `dmg` (arm64/x64) + Windows NSIS targets (FR10).
   - _Verify:_ `electron-builder --dir` builds unpacked app bundle cleanly.
-- [ ] **Step 063** — Implement `electron-updater` auto-update manager and Settings UI controls (`Check for updates`, download progress, `Restart to update`) (FR10).
+- [x] **Step 063** — Implement `electron-updater` auto-update manager and Settings UI controls (`Check for updates`, download progress, `Restart to update`) (FR10).
   - _Verify:_ Update-manager unit tests cover available, downloading, downloaded, and error states.
 - [ ] **Step 064** — Add macOS notarization script/config and Windows code-signing CI pipeline (`.github/workflows/build-release.yml`) (FR10).
   - _Verify:_ Workflow YAML validates and dry-run packaging succeeds.

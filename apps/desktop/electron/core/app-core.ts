@@ -34,6 +34,7 @@ import { ApprovalManager } from './approval-manager.js';
 import { AppEventBus } from './event-bus.js';
 import { RedactedLogger } from './logger.js';
 import { PowerManager, type PowerSaveBlockerDriver } from './power-manager.js';
+import { AppUpdaterManager, type AutoUpdaterDriver } from './updater.js';
 
 export interface AppCoreOptions {
   dataDir: string;
@@ -41,6 +42,7 @@ export interface AppCoreOptions {
   appVersion?: string;
   adapter: IAgentEngineAdapter;
   powerDriver?: PowerSaveBlockerDriver;
+  updaterDriver?: AutoUpdaterDriver;
 }
 
 export class AppCore {
@@ -56,6 +58,7 @@ export class AppCore {
   readonly bus: AppEventBus;
   readonly logger: RedactedLogger;
   readonly powerManager: PowerManager;
+  readonly updater: AppUpdaterManager;
   readonly supervisor: EngineProcessSupervisor;
   readonly stateMachine: AccountStateMachine;
   readonly approvals: ApprovalManager;
@@ -84,6 +87,7 @@ export class AppCore {
     this.logger = new RedactedLogger(options.dataDir);
     this.powerManager = new PowerManager(options.powerDriver);
     this.powerManager.setKeepAwakeEnabled(this.settings.getSettings().keepAwake);
+    this.updater = new AppUpdaterManager(this.appVersion, this.bus, options.updaterDriver);
     this.supervisor = new EngineProcessSupervisor(this.adapter);
     this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
     this.approvals = new ApprovalManager();

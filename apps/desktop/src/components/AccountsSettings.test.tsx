@@ -59,4 +59,31 @@ describe('AccountsSettings', () => {
     expect(html).toContain('Rename');
     expect(html).toContain('Remove');
   });
+
+  it('renders application update controls for downloading and restart-to-update states', () => {
+    const html = renderToStaticMarkup(
+      <AccountsSettings
+        accounts={[]}
+        engineHealth={null}
+        updateState={{
+          status: 'downloaded',
+          currentVersion: '0.1.0',
+          availableVersion: '0.2.0',
+          progressPercent: 100,
+        }}
+        onCheckForUpdates={async () => {}}
+        onDownloadUpdate={async () => {}}
+        onInstallUpdate={async () => {}}
+        onAddAccount={async () => {}}
+        onRenameAccount={async () => {}}
+        onReauthAccount={async () => {}}
+        onRemoveAccount={async () => {}}
+      />
+    );
+
+    expect(html).toContain('Application Updates');
+    expect(html).toContain('Check for updates');
+    expect(html).toContain('Restart to update');
+    expect(html).toContain('0.2.0');
+  });
 });
