@@ -204,7 +204,7 @@
   - _Verify:_ Unit tests verify notification throttling, deduplication, and deep-link focus.
 - [x] **Step 085** — Implement `TaskQueueRepository` and `AccountTaskQueue` (`enqueue`, `reorder`, `remove`, `auto-dispatch` on idle) per account (FR14).
   - _Verify:_ Queue state machine tests verify strict per-account FIFO execution.
-- [ ] **Step 086** — Build `TaskQueuePanel` UI inside `TaskView` and `OverviewScreen` (FR14).
+- [x] **Step 086** — Build `TaskQueuePanel` UI inside `TaskView` and `OverviewScreen` (FR14).
   - _Verify:_ Component tests cover queuing, reordering, and canceling pending tasks.
 - [ ] **Step 087** — Upgrade `DiffReview` to **Monaco Diff Editor** (`@monaco-editor/react` diff mode) with side-by-side/inline toggle (P1 Tech Stack).
   - _Verify:_ Diff view renders Monaco diff cleanly in Electron renderer.

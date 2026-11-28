@@ -870,3 +870,42 @@ textarea:focus-visible,
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.mg-queue-panel {
+  margin-bottom: 10px;
+}
+
+.mg-queue-compact {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}
+
+.mg-queue-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mg-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.mg-queue-item-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mg-queue-title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

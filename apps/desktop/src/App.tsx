@@ -34,6 +34,7 @@ export function App() {
   const changeSetsByTask = useAppStore((s) => s.changeSetsByTask);
   const usageByTask = useAppStore((s) => s.usageByTask);
   const accountTokensByAccount = useAppStore((s) => s.accountTokensByAccount);
+  const queueByAccount = useAppStore((s) => s.queueByAccount);
   const approvalsById = useAppStore((s) => s.approvalsById);
   const activeAccountId = useAppStore((s) => s.activeAccountId);
   const activeTaskByAccount = useAppStore((s) => s.activeTaskByAccount);
@@ -46,6 +47,7 @@ export function App() {
   const setChangeSetForTask = useAppStore((s) => s.setChangeSetForTask);
   const setTaskUsage = useAppStore((s) => s.setTaskUsage);
   const setAccountTotalTokens = useAppStore((s) => s.setAccountTotalTokens);
+  const setQueueForAccount = useAppStore((s) => s.setQueueForAccount);
   const [foldersByAccount, setFoldersByAccount] = useState<Record<string, DraftFolderAttachment[]>>(
     {}
   );
@@ -69,6 +71,7 @@ export function App() {
   const activeModels = activeAccount ? (modelsByAccount[activeAccount.id] ?? []) : [];
   const activeUsage = activeTaskId ? (usageByTask[activeTaskId] ?? null) : null;
   const activeAccountTokens = activeAccount ? (accountTokensByAccount[activeAccount.id] ?? 0) : 0;
+  const activeQueue = activeAccount ? (queueByAccount[activeAccount.id] ?? []) : [];
   const activeApprovals = activeAccount
     ? Object.values(approvalsById).filter((a) => a.accountId === activeAccount.id)
     : [];
@@ -82,16 +85,22 @@ export function App() {
   useEffect(() => {
     const bridge = window.multigravity;
     if (!bridge || !activeAccountId) return;
-    if (modelsByAccount[activeAccountId]) return;
-    void bridge
-      .getAccountModels(activeAccountId)
-      .then((models) => {
-        setModelsForAccount(activeAccountId, models);
-      })
-      .catch(() => {
-        // ignore if account not authenticated yet
+    if (!modelsByAccount[activeAccountId]) {
+      void bridge
+        .getAccountModels(activeAccountId)
+        .then((models) => {
+          setModelsForAccount(activeAccountId, models);
+        })
+        .catch(() => {
+          // ignore if account not authenticated yet
+        });
+    }
+    if (!queueByAccount[activeAccountId]) {
+      void bridge.listQueuedTasks(activeAccountId).then((items) => {
+        setQueueForAccount(activeAccountId, items);
       });
-  }, [activeAccountId, modelsByAccount, setModelsForAccount]);
+    }
+  }, [activeAccountId, modelsByAccount, queueByAccount, setModelsForAccount, setQueueForAccount]);
 
   useEffect(() => {
     const bridge = window.multigravity;
@@ -359,11 +368,18 @@ export function App() {
           activeTaskByAccount={activeTaskByAccount}
           usageByTask={usageByTask}
           accountTokensByAccount={accountTokensByAccount}
+          queueByAccount={queueByAccount}
           onOpenAccount={(accountId) => {
             selectAccount(accountId);
             setActiveScreen('task');
           }}
           onStopTask={handleStopTask}
+          onReorderQueue={async (accountId, orderedIds) => {
+            await window.multigravity?.reorderQueuedTasks(accountId, orderedIds);
+          }}
+          onRemoveQueued={async (accountId, itemId) => {
+            await window.multigravity?.removeQueuedTask(accountId, itemId);
+          }}
         />
       ) : activeAccount && activeScreen === 'diff' && activeTask ? (
         <DiffReview
@@ -401,8 +417,30 @@ export function App() {
           models={activeModels}
           taskUsage={activeUsage}
           accountTotalTokens={activeAccountTokens}
+          queuedItems={activeQueue}
           pendingApprovals={activeApprovals}
           draftFolders={activeDraftFolders}
+          onEnqueueTask={async (prompt, model, effort) => {
+            if (!window.multigravity) return;
+            await window.multigravity.enqueueTask({
+              accountId: activeAccount.id,
+              title: prompt.slice(0, 48),
+              prompt,
+              model,
+              effort,
+              folders: activeDraftFolders.map((f) => ({
+                folderPath: f.folderPath,
+                mode: f.mode,
+                ignorePatterns: f.ignorePatterns,
+              })),
+            });
+          }}
+          onReorderQueue={async (orderedIds) => {
+            await window.multigravity?.reorderQueuedTasks(activeAccount.id, orderedIds);
+          }}
+          onRemoveQueued={async (itemId) => {
+            await window.multigravity?.removeQueuedTask(activeAccount.id, itemId);
+          }}
           onRespondToApproval={async (approvalId, approved, editedCommand) => {
             await window.multigravity?.respondToApproval(approvalId, approved, editedCommand);
           }}

@@ -3,10 +3,12 @@ import { ArrowUpRight, Square } from 'lucide-react';
 import {
   EFFORT_META,
   type Account,
+  type QueuedTaskItem,
   type Task,
   type TokenMeterSnapshot,
 } from '@multigravity/shared';
 import { StatusBadge } from './StatusBadge';
+import { TaskQueuePanel } from './TaskQueuePanel';
 import { formatTokenCount } from './TokenMeter';
 
 export function computeOverviewFocusIndex(
@@ -32,8 +34,11 @@ interface OverviewScreenProps {
   activeTaskByAccount: Record<string, string | null>;
   usageByTask: Record<string, TokenMeterSnapshot>;
   accountTokensByAccount: Record<string, number>;
+  queueByAccount?: Record<string, QueuedTaskItem[]>;
   onOpenAccount: (accountId: string) => void;
   onStopTask: (taskId: string) => Promise<void> | void;
+  onReorderQueue?: (accountId: string, orderedIds: string[]) => Promise<void> | void;
+  onRemoveQueued?: (accountId: string, itemId: string) => Promise<void> | void;
 }
 
 export function OverviewScreen({
@@ -42,8 +47,11 @@ export function OverviewScreen({
   activeTaskByAccount,
   usageByTask,
   accountTokensByAccount,
+  queueByAccount = {},
   onOpenAccount,
   onStopTask,
+  onReorderQueue,
+  onRemoveQueued,
 }: OverviewScreenProps) {
   const gridRef = useRef<HTMLDivElement | null>(null);
 
@@ -120,6 +128,16 @@ export function OverviewScreen({
                     </div>
                   )}
                 </div>
+
+                {(queueByAccount[account.id]?.length ?? 0) > 0 && (
+                  <TaskQueuePanel
+                    accountLabel={account.label}
+                    items={queueByAccount[account.id] ?? []}
+                    compact
+                    onReorder={(ids) => onReorderQueue?.(account.id, ids)}
+                    onRemove={(itemId) => onRemoveQueued?.(account.id, itemId)}
+                  />
+                )}
 
                 <div className="mg-card-row" style={{ marginTop: 8 }}>
                   <span className="mg-muted" style={{ fontSize: 12 }}>

@@ -6,6 +6,7 @@ import type {
   EffortLevel,
   Message,
   ModelDescriptor,
+  QueuedTaskItem,
   Task,
   TokenMeterSnapshot,
 } from '@multigravity/shared';
@@ -14,6 +15,7 @@ import { FolderChips, type DraftFolderAttachment } from './FolderChips';
 import { MessageStream } from './MessageStream';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { StatusBadge } from './StatusBadge';
+import { TaskQueuePanel } from './TaskQueuePanel';
 import { TokenMeter } from './TokenMeter';
 
 interface TaskViewProps {
@@ -24,8 +26,12 @@ interface TaskViewProps {
   models?: ModelDescriptor[];
   taskUsage?: TokenMeterSnapshot | null;
   accountTotalTokens?: number;
+  queuedItems?: QueuedTaskItem[];
   pendingApprovals?: ApprovalRequestPayload[];
   draftFolders?: DraftFolderAttachment[];
+  onEnqueueTask?: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
+  onReorderQueue?: (orderedIds: string[]) => Promise<void> | void;
+  onRemoveQueued?: (itemId: string) => Promise<void> | void;
   onRespondToApproval?: (
     approvalId: string,
     approved: boolean,
@@ -50,8 +56,12 @@ export function TaskView({
   models = [],
   taskUsage = null,
   accountTotalTokens = 0,
+  queuedItems = [],
   pendingApprovals = [],
   draftFolders = [],
+  onEnqueueTask,
+  onReorderQueue,
+  onRemoveQueued,
   onRespondToApproval,
   onPickFolders,
   onToggleFolderMode,
@@ -146,6 +156,25 @@ export function TaskView({
       />
 
       <MessageStream accountLabel={account.label} messages={messages} />
+
+      {(queuedItems.length > 0 || onEnqueueTask) && (
+        <TaskQueuePanel
+          accountLabel={account.label}
+          items={queuedItems}
+          onEnqueue={
+            onEnqueueTask
+              ? (prompt) =>
+                  onEnqueueTask(
+                    prompt,
+                    activeTask?.model ?? selectedModel,
+                    activeTask?.effort ?? selectedEffort
+                  )
+              : undefined
+          }
+          onReorder={(orderedIds) => onReorderQueue?.(orderedIds)}
+          onRemove={(itemId) => onRemoveQueued?.(itemId)}
+        />
+      )}
 
       <form className="mg-composer" onSubmit={handleSubmit}>
         <FolderChips

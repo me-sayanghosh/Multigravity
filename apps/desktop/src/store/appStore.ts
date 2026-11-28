@@ -10,6 +10,7 @@ import {
   type EngineHealthStatus,
   type Message,
   type ModelDescriptor,
+  type QueuedTaskItem,
   type Task,
   type TokenMeterSnapshot,
   type UpdateStatePayload,
@@ -30,6 +31,7 @@ export interface MultiGravityState {
   changeSetsByTask: Record<string, ChangeSet | null>;
   usageByTask: Record<string, TokenMeterSnapshot>;
   accountTokensByAccount: Record<string, number>;
+  queueByAccount: Record<string, QueuedTaskItem[]>;
   approvalsById: Record<string, ApprovalRequestPayload>;
   activeAccountId: string | null;
   activeTaskByAccount: Record<string, string | null>;
@@ -45,6 +47,7 @@ export interface MultiGravityState {
   setChangeSetForTask: (taskId: string, changeSet: ChangeSet | null) => void;
   setTaskUsage: (taskId: string, usage: TokenMeterSnapshot) => void;
   setAccountTotalTokens: (accountId: string, total: number) => void;
+  setQueueForAccount: (accountId: string, items: QueuedTaskItem[]) => void;
   setUpdateState: (updateState: UpdateStatePayload) => void;
   reset: () => void;
 }
@@ -62,6 +65,7 @@ const initialData = {
   changeSetsByTask: {} as Record<string, ChangeSet | null>,
   usageByTask: {} as Record<string, TokenMeterSnapshot>,
   accountTokensByAccount: {} as Record<string, number>,
+  queueByAccount: {} as Record<string, QueuedTaskItem[]>,
   approvalsById: {} as Record<string, ApprovalRequestPayload>,
   activeAccountId: null as string | null,
   activeTaskByAccount: {} as Record<string, string | null>,
@@ -189,6 +193,15 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
 
     case 'engine:health': {
       return { engineHealth: event.engineHealth };
+    }
+
+    case 'queue:updated': {
+      return {
+        queueByAccount: {
+          ...state.queueByAccount,
+          [event.accountId]: event.items,
+        },
+      };
     }
 
     case 'updater:status': {
@@ -351,6 +364,11 @@ export const useAppStore = create<MultiGravityState>((set) => ({
   setAccountTotalTokens: (accountId, total) =>
     set((state) => ({
       accountTokensByAccount: { ...state.accountTokensByAccount, [accountId]: total },
+    })),
+
+  setQueueForAccount: (accountId, items) =>
+    set((state) => ({
+      queueByAccount: { ...state.queueByAccount, [accountId]: items },
     })),
 
   setUpdateState: (updateState) => set({ updateState }),
