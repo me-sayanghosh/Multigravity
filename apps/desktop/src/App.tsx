@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { APP_NAME, type Account, type EffortLevel } from '@multigravity/shared';
+import {
+  APP_NAME,
+  type Account,
+  type EffortLevel,
+  type PairedDevice,
+  type RemoteBridgeStatus,
+} from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
 import { AppShell } from './components/AppShell';
@@ -58,6 +64,11 @@ export function App() {
   } | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [compatDismissed, setCompatDismissed] = useState(false);
+  const [pairedDevices, setPairedDevices] = useState<PairedDevice[]>([]);
+  const [remoteStatus, setRemoteStatus] = useState<RemoteBridgeStatus>({
+    connected: false,
+    relayUrl: null,
+  });
 
   const accounts = accountOrder
     .map((id) => accountsById[id])
@@ -81,6 +92,19 @@ export function App() {
     : activeAccount
       ? (foldersByAccount[activeAccount.id] ?? [])
       : [];
+
+  useEffect(() => {
+    const bridge = window.multigravity;
+    if (!bridge || activeScreen !== 'accounts') return;
+    void bridge
+      .listPairedDevices()
+      .then(setPairedDevices)
+      .catch(() => {});
+    void bridge
+      .getRemoteStatus()
+      .then(setRemoteStatus)
+      .catch(() => {});
+  }, [activeScreen]);
 
   useEffect(() => {
     const bridge = window.multigravity;
@@ -345,6 +369,43 @@ export function App() {
           onExportDiagnostics={async () => {
             const res = await window.multigravity?.exportDiagnosticBundle();
             return res?.savedPath ?? null;
+          }}
+          pairedDevices={pairedDevices}
+          remoteStatus={remoteStatus}
+          onCreatePairing={async (relayUrl) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.createPairingSession({ relayUrl });
+          }}
+          onConnectRelay={async (relayUrl) => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            const status = await bridge.connectRemoteRelay(relayUrl);
+            setRemoteStatus(status);
+          }}
+          onDisconnectRelay={async () => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            const status = await bridge.disconnectRemoteRelay();
+            setRemoteStatus(status);
+          }}
+          onRenamePairedDevice={async (deviceId, label) => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            await bridge.renamePairedDevice(deviceId, label);
+            setPairedDevices(await bridge.listPairedDevices());
+          }}
+          onUpdatePairedDeviceTtl={async (deviceId, ttlMs) => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            await bridge.updatePairedDeviceTtl(deviceId, ttlMs);
+            setPairedDevices(await bridge.listPairedDevices());
+          }}
+          onRevokePairedDevice={async (deviceId) => {
+            const bridge = window.multigravity;
+            if (!bridge) return;
+            await bridge.revokePairedDevice(deviceId);
+            setPairedDevices(await bridge.listPairedDevices());
           }}
           onAddAccount={async (label) => {
             if (!window.multigravity) return;

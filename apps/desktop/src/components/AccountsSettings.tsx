@@ -6,8 +6,12 @@ import {
   type Account,
   type AppSettings,
   type EngineHealthStatus,
+  type PairedDevice,
+  type RemoteBridgeStatus,
+  type RemotePairingPayload,
   type UpdateStatePayload,
 } from '@multigravity/shared';
+import { PairedDevicesSettings } from './PairedDevicesSettings';
 import { StatusBadge } from './StatusBadge';
 
 interface AccountsSettingsProps {
@@ -20,6 +24,14 @@ interface AccountsSettingsProps {
   onDownloadUpdate?: () => Promise<void> | void;
   onInstallUpdate?: () => Promise<void> | void;
   onExportDiagnostics?: () => Promise<string | null> | void;
+  pairedDevices?: PairedDevice[];
+  remoteStatus?: RemoteBridgeStatus;
+  onCreatePairing?: (relayUrl?: string) => Promise<RemotePairingPayload>;
+  onConnectRelay?: (relayUrl: string) => Promise<void> | void;
+  onDisconnectRelay?: () => Promise<void> | void;
+  onRenamePairedDevice?: (deviceId: string, label: string) => Promise<void> | void;
+  onUpdatePairedDeviceTtl?: (deviceId: string, sessionTtlMs: number) => Promise<void> | void;
+  onRevokePairedDevice?: (deviceId: string) => Promise<void> | void;
   onAddAccount: (label: string) => Promise<void>;
   onRenameAccount: (accountId: string, label: string) => Promise<void>;
   onReauthAccount: (accountId: string) => Promise<void>;
@@ -36,6 +48,14 @@ export function AccountsSettings({
   onDownloadUpdate,
   onInstallUpdate,
   onExportDiagnostics,
+  pairedDevices = [],
+  remoteStatus = { connected: false, relayUrl: null },
+  onCreatePairing,
+  onConnectRelay,
+  onDisconnectRelay,
+  onRenamePairedDevice,
+  onUpdatePairedDeviceTtl,
+  onRevokePairedDevice,
   onAddAccount,
   onRenameAccount,
   onReauthAccount,
@@ -389,6 +409,19 @@ export function AccountsSettings({
             </button>
           </div>
         </section>
+      )}
+
+      {onCreatePairing && (
+        <PairedDevicesSettings
+          devices={pairedDevices}
+          remoteStatus={remoteStatus}
+          onCreatePairing={onCreatePairing}
+          onConnectRelay={onConnectRelay ?? (() => {})}
+          onDisconnectRelay={onDisconnectRelay ?? (() => {})}
+          onRenameDevice={onRenamePairedDevice ?? (() => {})}
+          onUpdateTtl={onUpdatePairedDeviceTtl ?? (() => {})}
+          onRevokeDevice={onRevokePairedDevice ?? (() => {})}
+        />
       )}
     </section>
   );

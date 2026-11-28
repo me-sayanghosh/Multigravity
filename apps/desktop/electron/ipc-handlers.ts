@@ -1,4 +1,5 @@
 import { dialog, type BrowserWindow, type IpcMain } from 'electron';
+import QRCode from 'qrcode';
 import {
   IPC_CHANNELS,
   type AppSettings,
@@ -53,6 +54,51 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.UPDATER_INSTALL, () => {
     core.updater.quitAndInstall();
     return { ok: true as const };
+  });
+  ipc.handle(IPC_CHANNELS.REMOTE_LIST_DEVICES, () => core.pairedDevices.listAll());
+  ipc.handle(
+    IPC_CHANNELS.REMOTE_PAIR_CREATE,
+    async (_e, options?: { relayUrl?: string; pwaBaseUrl?: string }) => {
+      const ticket = await core.remoteBridge.createPairingSession(options);
+      const qrDataUrl = await QRCode.toDataURL(ticket.pairingUrl, {
+        width: 220,
+        margin: 2,
+      });
+      return {
+        pairingUrl: ticket.pairingUrl,
+        qrDataUrl,
+        expiresAt: ticket.expiresAt,
+        roomId: ticket.roomId,
+        relayUrl: ticket.relayUrl,
+      };
+    }
+  );
+  ipc.handle(IPC_CHANNELS.REMOTE_RENAME_DEVICE, (_e, deviceId: string, label: string) =>
+    core.pairedDevices.rename(deviceId, label)
+  );
+  ipc.handle(IPC_CHANNELS.REMOTE_REVOKE_DEVICE, (_e, deviceId: string) =>
+    core.remoteBridge.revokeDevice(deviceId)
+  );
+  ipc.handle(IPC_CHANNELS.REMOTE_UPDATE_TTL, (_e, deviceId: string, sessionTtlMs: number) =>
+    core.pairedDevices.updateSessionTtl(deviceId, sessionTtlMs)
+  );
+  ipc.handle(IPC_CHANNELS.REMOTE_STATUS, () => ({
+    connected: core.remoteBridge.isConnected(),
+    relayUrl: core.remoteBridge.getRelayUrl(),
+  }));
+  ipc.handle(IPC_CHANNELS.REMOTE_CONNECT, async (_e, relayUrl: string) => {
+    await core.remoteBridge.connect(relayUrl);
+    return {
+      connected: core.remoteBridge.isConnected(),
+      relayUrl: core.remoteBridge.getRelayUrl(),
+    };
+  });
+  ipc.handle(IPC_CHANNELS.REMOTE_DISCONNECT, async () => {
+    await core.remoteBridge.stop();
+    return {
+      connected: core.remoteBridge.isConnected(),
+      relayUrl: core.remoteBridge.getRelayUrl(),
+    };
   });
   ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
   ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) => core.addAccount(label));

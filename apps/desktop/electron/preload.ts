@@ -55,6 +55,17 @@ export function createMultiGravityBridge(): MultiGravityBridge {
       ipcRenderer.invoke(IPC_CHANNELS.USAGE_GET_ACCOUNT, accountId),
     reviewTaskDiff: (changeSetId, decision, comment) =>
       ipcRenderer.invoke(IPC_CHANNELS.DIFF_REVIEW, changeSetId, decision, comment),
+    listPairedDevices: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_LIST_DEVICES),
+    createPairingSession: (options) => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_PAIR_CREATE, options),
+    renamePairedDevice: (deviceId, label) =>
+      ipcRenderer.invoke(IPC_CHANNELS.REMOTE_RENAME_DEVICE, deviceId, label),
+    revokePairedDevice: (deviceId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.REMOTE_REVOKE_DEVICE, deviceId),
+    updatePairedDeviceTtl: (deviceId, sessionTtlMs) =>
+      ipcRenderer.invoke(IPC_CHANNELS.REMOTE_UPDATE_TTL, deviceId, sessionTtlMs),
+    getRemoteStatus: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_STATUS),
+    connectRemoteRelay: (relayUrl) => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_CONNECT, relayUrl),
+    disconnectRemoteRelay: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_DISCONNECT),
     onEvent: (listener: (event: AppEvent) => void) => {
       const handler = (_event: IpcRendererEvent, payload: AppEvent) => {
         listener(payload);

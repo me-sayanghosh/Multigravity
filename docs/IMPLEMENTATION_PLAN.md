@@ -222,7 +222,7 @@
   - _Verify:_ Bridge unit tests verify outbound-only connection and E2EE framing.
 - [x] **Step 094** — Enforce remote security policy in `RemoteBridge` (block account add/remove/re-auth, out-of-root reads, device pairing, security edits, skip-approvals; add optional desktop confirmation for destructive/out-of-root commands).
   - _Verify:_ Security policy tests verify all forbidden remote RPCs are rejected server-side.
-- [ ] **Step 095** — Build QR Pairing modal (`qrcode`) and `PairedDevicesSettings` screen (list, rename, revoke devices, session TTL) on desktop (FR15, FR20).
+- [x] **Step 095** — Build QR Pairing modal (`qrcode`) and `PairedDevicesSettings` screen (list, rename, revoke devices, session TTL) on desktop (FR15, FR20).
   - _Verify:_ Component tests verify QR payload omits secrets to relay and revocation updates DB.
 - [ ] **Step 096** — Scaffold `apps/pwa` Mobile Web App (React + TypeScript + Vite + PWA `manifest.webmanifest` + Service Worker) (FR16).
   - _Verify:_ PWA builds cleanly and passes manifest/service-worker validation.

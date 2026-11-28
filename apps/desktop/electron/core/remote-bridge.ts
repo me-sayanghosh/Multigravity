@@ -273,6 +273,10 @@ export class RemoteBridge {
     return this.connected && this.ws?.readyState === WebSocket.OPEN;
   }
 
+  getRelayUrl(): string | null {
+    return this.relayUrl;
+  }
+
   async revokeDevice(deviceId: string): Promise<PairedDevice> {
     const updated = this.pairedDevices.revoke(deviceId);
     this.sessions.delete(deviceId);

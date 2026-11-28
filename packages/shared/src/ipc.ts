@@ -4,6 +4,7 @@ import type {
   ChangeSet,
   EffortLevel,
   Message,
+  PairedDevice,
   QueuedTaskFolder,
   QueuedTaskItem,
   Task,
@@ -48,8 +49,29 @@ export const IPC_CHANNELS = {
   UPDATER_CHECK: 'mg:updater:check',
   UPDATER_DOWNLOAD: 'mg:updater:download',
   UPDATER_INSTALL: 'mg:updater:install',
+  REMOTE_LIST_DEVICES: 'mg:remote:list-devices',
+  REMOTE_PAIR_CREATE: 'mg:remote:create-pairing',
+  REMOTE_RENAME_DEVICE: 'mg:remote:rename-device',
+  REMOTE_REVOKE_DEVICE: 'mg:remote:revoke-device',
+  REMOTE_UPDATE_TTL: 'mg:remote:update-ttl',
+  REMOTE_STATUS: 'mg:remote:status',
+  REMOTE_CONNECT: 'mg:remote:connect',
+  REMOTE_DISCONNECT: 'mg:remote:disconnect',
   APP_EVENT: 'mg:event',
 } as const;
+
+export interface RemotePairingPayload {
+  pairingUrl: string;
+  qrDataUrl: string;
+  expiresAt: number;
+  roomId: string;
+  relayUrl: string;
+}
+
+export interface RemoteBridgeStatus {
+  connected: boolean;
+  relayUrl: string | null;
+}
 
 export type UpdateStatusKind =
   'idle' | 'checking' | 'available' | 'not_available' | 'downloading' | 'downloaded' | 'error';
@@ -270,5 +292,16 @@ export interface MultiGravityBridge {
     decision: 'approved' | 'rejected' | 'changes_requested',
     comment?: string
   ): Promise<ChangeSet>;
+  listPairedDevices(): Promise<PairedDevice[]>;
+  createPairingSession(options?: {
+    relayUrl?: string;
+    pwaBaseUrl?: string;
+  }): Promise<RemotePairingPayload>;
+  renamePairedDevice(deviceId: string, label: string): Promise<PairedDevice>;
+  revokePairedDevice(deviceId: string): Promise<PairedDevice>;
+  updatePairedDeviceTtl(deviceId: string, sessionTtlMs: number): Promise<PairedDevice>;
+  getRemoteStatus(): Promise<RemoteBridgeStatus>;
+  connectRemoteRelay(relayUrl: string): Promise<RemoteBridgeStatus>;
+  disconnectRemoteRelay(): Promise<RemoteBridgeStatus>;
   onEvent(listener: (event: AppEvent) => void): () => void;
 }
