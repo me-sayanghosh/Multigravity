@@ -226,7 +226,7 @@
   - _Verify:_ Component tests verify QR payload omits secrets to relay and revocation updates DB.
 - [x] **Step 096** — Scaffold `apps/pwa` Mobile Web App (React + TypeScript + Vite + PWA `manifest.webmanifest` + Service Worker) (FR16).
   - _Verify:_ PWA builds cleanly and passes manifest/service-worker validation.
-- [ ] **Step 097** — Implement QR pairing URL ingestion & WebCrypto E2EE key persistence in `apps/pwa` (FR15).
+- [x] **Step 097** — Implement QR pairing URL ingestion & WebCrypto E2EE key persistence in `apps/pwa` (FR15).
   - _Verify:_ Pairing parser and WebCrypto decrypt tests pass against `packages/crypto` vectors.
 - [ ] **Step 098** — Implement Passkey (WebAuthn) + PIN unlock screen and auto-expiring remote sessions in `apps/pwa`.
   - _Verify:_ Auth gate tests verify locked state blocks data access until unlocked or re-paired.
