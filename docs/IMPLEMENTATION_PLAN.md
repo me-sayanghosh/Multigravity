@@ -165,7 +165,7 @@
   - _Verify:_ E2E suite runs headless and passes all P0 scenarios.
 - [x] **Step 068** — Perform P0 security & privacy audit (credential isolation, folder bounds, risky command gating, zero unwanted telemetry).
   - _Verify:_ Audit checklist `docs/SECURITY_AUDIT_P0.md` passes.
-- [ ] **Step 069** — Run NFR benchmark suite (`< 5s` startup, `< 100ms` UI under 6 agents, persistence across restart, isolated crashes).
+- [x] **Step 069** — Run NFR benchmark suite (`< 5s` startup, `< 100ms` UI under 6 agents, persistence across restart, isolated crashes).
   - _Verify:_ Benchmark report passes all targets.
 - [ ] **Step 070** — Fix defects and polish edge cases uncovered in E2E & NFR testing.
   - _Verify:_ Full suite passes cleanly after fixes.
