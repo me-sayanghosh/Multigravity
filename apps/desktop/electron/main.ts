@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, powerSaveBlocker } from 'electron';
 import path from 'node:path';
 import { APP_NAME } from '@multigravity/shared';
 import { AppCore } from './core/app-core.js';
@@ -48,6 +48,13 @@ app.whenReady().then(() => {
     dataDir: app.getPath('userData'),
     appVersion: app.getVersion(),
     adapter: new AgyCliAdapter(),
+    powerDriver: {
+      start: (type) => powerSaveBlocker.start(type),
+      stop: (id) => {
+        powerSaveBlocker.stop(id);
+      },
+      isStarted: (id) => powerSaveBlocker.isStarted(id),
+    },
   });
 
   unsubscribeBus = registerAppIpcHandlers(ipcMain, appCore, () => mainWindow);

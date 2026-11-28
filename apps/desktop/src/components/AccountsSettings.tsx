@@ -1,11 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { Pencil, RefreshCw, Terminal, Trash2, UserPlus } from 'lucide-react';
-import { MAX_ACCOUNTS, type Account, type EngineHealthStatus } from '@multigravity/shared';
+import {
+  DEFAULT_APP_SETTINGS,
+  MAX_ACCOUNTS,
+  type Account,
+  type AppSettings,
+  type EngineHealthStatus,
+} from '@multigravity/shared';
 import { StatusBadge } from './StatusBadge';
 
 interface AccountsSettingsProps {
   accounts: Account[];
   engineHealth: EngineHealthStatus | null;
+  settings?: AppSettings;
+  onUpdateSettings?: (patch: Partial<AppSettings>) => Promise<void> | void;
   onAddAccount: (label: string) => Promise<void>;
   onRenameAccount: (accountId: string, label: string) => Promise<void>;
   onReauthAccount: (accountId: string) => Promise<void>;
@@ -15,6 +23,8 @@ interface AccountsSettingsProps {
 export function AccountsSettings({
   accounts,
   engineHealth,
+  settings = DEFAULT_APP_SETTINGS,
+  onUpdateSettings,
   onAddAccount,
   onRenameAccount,
   onReauthAccount,
@@ -219,6 +229,21 @@ export function AccountsSettings({
           })
         )}
       </div>
+
+      {onUpdateSettings && (
+        <section className="mg-card" aria-label="Power & runtime preferences">
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={settings.keepAwake}
+              onChange={(e) => void onUpdateSettings({ keepAwake: e.target.checked })}
+            />
+            <span>
+              Keep computer awake while tasks are running (<code>powerSaveBlocker</code>)
+            </span>
+          </label>
+        </section>
+      )}
     </section>
   );
 }

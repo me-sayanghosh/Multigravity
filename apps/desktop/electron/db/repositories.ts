@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import {
+  DEFAULT_APP_SETTINGS,
   MAX_ACCOUNTS,
   type Account,
   type AccountStatus,
+  type AppSettings,
   type ChangedFileEntry,
   type ChangeReviewState,
   type ChangeSet,
@@ -437,5 +439,40 @@ export class ChangeSetRepository {
     const updated = this.getById(id);
     if (!updated) throw new Error(`ChangeSet not found: ${id}`);
     return updated;
+  }
+}
+
+export class SettingsRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  getSettings(): AppSettings {
+    const row = this.db.prepare('SELECT value_json FROM app_settings WHERE key = ?').get('app') as
+      { value_json: string } | undefined;
+    if (!row) return { ...DEFAULT_APP_SETTINGS };
+    try {
+      const parsed = JSON.parse(row.value_json) as Partial<AppSettings>;
+      return {
+        keepAwake: Boolean(parsed.keepAwake),
+        customAgyPath: typeof parsed.customAgyPath === 'string' ? parsed.customAgyPath : null,
+      };
+    } catch {
+      return { ...DEFAULT_APP_SETTINGS };
+    }
+  }
+
+  updateSettings(patch: Partial<AppSettings>): AppSettings {
+    const next: AppSettings = {
+      ...this.getSettings(),
+      ...patch,
+    };
+    const now = Date.now();
+    this.db
+      .prepare(
+        `INSERT INTO app_settings (key, value_json, updated_at)
+         VALUES ('app', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`
+      )
+      .run(JSON.stringify(next), now);
+    return next;
   }
 }

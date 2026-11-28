@@ -7,7 +7,7 @@ describe('001_initial_entities migration', () => {
     const conn = openSqliteDatabase(':memory:');
     try {
       const applied = conn.runMigrations(ALL_MIGRATIONS);
-      expect(applied).toEqual([1]);
+      expect(applied).toEqual([1, 2]);
 
       const tables = conn.db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -17,6 +17,7 @@ describe('001_initial_entities migration', () => {
       expect(names).toEqual(
         expect.arrayContaining([
           'accounts',
+          'app_settings',
           'tasks',
           'workspace_roots',
           'messages',

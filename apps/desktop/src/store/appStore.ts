@@ -1,14 +1,16 @@
 import { create } from 'zustand';
-import type {
-  Account,
-  AppEvent,
-  ApprovalRequestPayload,
-  BootStatePayload,
-  ChangeSet,
-  EngineHealthStatus,
-  Message,
-  ModelDescriptor,
-  Task,
+import {
+  DEFAULT_APP_SETTINGS,
+  type Account,
+  type AppEvent,
+  type AppSettings,
+  type ApprovalRequestPayload,
+  type BootStatePayload,
+  type ChangeSet,
+  type EngineHealthStatus,
+  type Message,
+  type ModelDescriptor,
+  type Task,
 } from '@multigravity/shared';
 
 export type ActiveScreen = 'task' | 'accounts' | 'overview' | 'diff';
@@ -16,6 +18,7 @@ export type ActiveScreen = 'task' | 'accounts' | 'overview' | 'diff';
 export interface MultiGravityState {
   booted: boolean;
   engineHealth: EngineHealthStatus | null;
+  settings: AppSettings;
   accountOrder: string[];
   accountsById: Record<string, Account>;
   tasksByAccount: Record<string, Task[]>;
@@ -41,6 +44,7 @@ export interface MultiGravityState {
 const initialData = {
   booted: false,
   engineHealth: null as EngineHealthStatus | null,
+  settings: { ...DEFAULT_APP_SETTINGS } as AppSettings,
   accountOrder: [] as string[],
   accountsById: {} as Record<string, Account>,
   tasksByAccount: {} as Record<string, Task[]>,
@@ -168,6 +172,10 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       };
     }
 
+    case 'settings:updated': {
+      return { settings: event.settings };
+    }
+
     default:
       return {};
   }
@@ -206,6 +214,7 @@ export const useAppStore = create<MultiGravityState>((set) => ({
       return {
         booted: true,
         engineHealth: boot.engineHealth,
+        settings: boot.settings ?? { ...DEFAULT_APP_SETTINGS },
         accountOrder,
         accountsById,
         tasksByAccount,

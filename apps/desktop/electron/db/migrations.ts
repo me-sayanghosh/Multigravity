@@ -90,4 +90,19 @@ export const MIGRATION_001_INITIAL: Migration = {
   `,
 };
 
-export const ALL_MIGRATIONS: readonly Migration[] = [MIGRATION_001_INITIAL];
+export const MIGRATION_002_APP_SETTINGS: Migration = {
+  version: 2,
+  name: '002_app_settings',
+  sql: `
+    CREATE TABLE app_settings (
+      key TEXT PRIMARY KEY,
+      value_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+  `,
+};
+
+export const ALL_MIGRATIONS: readonly Migration[] = [
+  MIGRATION_001_INITIAL,
+  MIGRATION_002_APP_SETTINGS,
+];

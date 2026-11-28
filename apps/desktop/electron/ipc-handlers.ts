@@ -1,5 +1,5 @@
 import { dialog, type BrowserWindow, type IpcMain } from 'electron';
-import { IPC_CHANNELS, type CreateTaskInput } from '@multigravity/shared';
+import { IPC_CHANNELS, type AppSettings, type CreateTaskInput } from '@multigravity/shared';
 import type { AppCore } from './core/app-core.js';
 import { scanFolderStats } from './workspace/folder-scanner.js';
 
@@ -21,6 +21,10 @@ export function registerAppIpcHandlers(
   }));
 
   ipc.handle(IPC_CHANNELS.APP_BOOT_STATE, () => core.getBootState());
+  ipc.handle(IPC_CHANNELS.SETTINGS_GET, () => core.getSettings());
+  ipc.handle(IPC_CHANNELS.SETTINGS_UPDATE, (_e, patch: Partial<AppSettings>) =>
+    core.updateSettings(patch)
+  );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
   ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) => core.addAccount(label));
   ipc.handle(IPC_CHANNELS.ACCOUNTS_RENAME, (_e, accountId: string, label: string) =>

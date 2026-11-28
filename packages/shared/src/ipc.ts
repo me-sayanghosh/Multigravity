@@ -31,8 +31,20 @@ export const IPC_CHANNELS = {
   APPROVAL_RESPOND: 'mg:approval:respond',
   DIFF_GET: 'mg:diff:get',
   DIFF_REVIEW: 'mg:diff:review',
+  SETTINGS_GET: 'mg:settings:get',
+  SETTINGS_UPDATE: 'mg:settings:update',
   APP_EVENT: 'mg:event',
 } as const;
+
+export interface AppSettings {
+  keepAwake: boolean;
+  customAgyPath: string | null;
+}
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  keepAwake: false,
+  customAgyPath: null,
+};
 
 export interface EngineHealthStatus {
   installed: boolean;
@@ -90,6 +102,7 @@ export type AppEvent =
     }
   | { type: 'changeset:updated'; changeSet: ChangeSet }
   | { type: 'usage:recorded'; usage: UsageRecord }
+  | { type: 'settings:updated'; settings: AppSettings }
   | {
       type: 'engine:error';
       accountId: string;
@@ -114,11 +127,14 @@ export interface BootStatePayload {
   accounts: Account[];
   tasks: Task[];
   pendingApprovals: ApprovalRequestPayload[];
+  settings?: AppSettings;
 }
 
 export interface MultiGravityBridge {
   ping(): Promise<{ ok: true; timestamp: number }>;
   getBootState(): Promise<BootStatePayload>;
+  getSettings(): Promise<AppSettings>;
+  updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   listAccounts(): Promise<Account[]>;
   addAccount(label: string): Promise<Account>;
   renameAccount(accountId: string, label: string): Promise<Account>;

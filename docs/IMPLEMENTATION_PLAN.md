@@ -145,7 +145,7 @@
   - _Verify:_ Accessibility automated check (`axe-core` or Playwright a11y snapshot) passes with zero critical violations.
 - [x] **Step 058** — Implement central log redaction middleware scrubbing OAuth tokens, API keys, and auth URLs from all log files and SQLite records.
   - _Verify:_ Redaction unit tests assert secrets are masked in logs and never persisted in DB.
-- [ ] **Step 059** — Implement optional `keepAwake` toggle (`electron.powerSaveBlocker`) active only while tasks are running.
+- [x] **Step 059** — Implement optional `keepAwake` toggle (`electron.powerSaveBlocker`) active only while tasks are running.
   - _Verify:_ Unit test verifies blocker starts on first running task and stops when all idle.
 - [ ] **Step 060** — Implement launch-time engine version pinning & compatibility warning modal when installed `agy` version mismatches supported range.
   - _Verify:_ Version mismatch unit/UI test triggers warning without crashing app.

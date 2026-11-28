@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
   Account,
+  AppSettings,
   BootStatePayload,
   ChangeReviewState,
   ChangeSet,
@@ -16,6 +17,7 @@ import {
   AccountRepository,
   ChangeSetRepository,
   MessageRepository,
+  SettingsRepository,
   TaskRepository,
   WorkspaceRootRepository,
 } from '../db/repositories.js';
@@ -31,12 +33,14 @@ import { AccountStateMachine } from './account-state-machine.js';
 import { ApprovalManager } from './approval-manager.js';
 import { AppEventBus } from './event-bus.js';
 import { RedactedLogger } from './logger.js';
+import { PowerManager, type PowerSaveBlockerDriver } from './power-manager.js';
 
 export interface AppCoreOptions {
   dataDir: string;
   dbPath?: string;
   appVersion?: string;
   adapter: IAgentEngineAdapter;
+  powerDriver?: PowerSaveBlockerDriver;
 }
 
 export class AppCore {
@@ -46,10 +50,12 @@ export class AppCore {
   readonly messages: MessageRepository;
   readonly workspaceRoots: WorkspaceRootRepository;
   readonly changeSets: ChangeSetRepository;
+  readonly settings: SettingsRepository;
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly bus: AppEventBus;
   readonly logger: RedactedLogger;
+  readonly powerManager: PowerManager;
   readonly supervisor: EngineProcessSupervisor;
   readonly stateMachine: AccountStateMachine;
   readonly approvals: ApprovalManager;
@@ -71,14 +77,23 @@ export class AppCore {
     this.messages = new MessageRepository(this.conn.db);
     this.workspaceRoots = new WorkspaceRootRepository(this.conn.db);
     this.changeSets = new ChangeSetRepository(this.conn.db);
+    this.settings = new SettingsRepository(this.conn.db);
     this.worktrees = new GitWorktreeManager(options.dataDir);
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.bus = new AppEventBus();
     this.logger = new RedactedLogger(options.dataDir);
+    this.powerManager = new PowerManager(options.powerDriver);
+    this.powerManager.setKeepAwakeEnabled(this.settings.getSettings().keepAwake);
     this.supervisor = new EngineProcessSupervisor(this.adapter);
     this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
     this.approvals = new ApprovalManager();
     this.logger.info('app-core', 'Initialized AppCore', { appVersion: this.appVersion });
+
+    this.bus.subscribe((event) => {
+      if (event.type === 'task:updated') {
+        this.reconcilePowerBlocker();
+      }
+    });
 
     // Recover from any unclean shutdown before UI mounts
     this.tasks.markInterruptedTasksAsError();
@@ -112,7 +127,27 @@ export class AppCore {
       accounts: this.accounts.list(),
       tasks: this.tasks.listAll(),
       pendingApprovals: this.approvals.listPending(),
+      settings: this.settings.getSettings(),
     };
+  }
+
+  getSettings(): AppSettings {
+    return this.settings.getSettings();
+  }
+
+  updateSettings(patch: Partial<AppSettings>): AppSettings {
+    const next = this.settings.updateSettings(patch);
+    this.powerManager.setKeepAwakeEnabled(next.keepAwake);
+    this.reconcilePowerBlocker();
+    this.bus.publish({ type: 'settings:updated', settings: next });
+    return next;
+  }
+
+  private reconcilePowerBlocker(): void {
+    const activeCount = this.tasks
+      .listAll()
+      .filter((t) => t.state === 'running' || t.state === 'waiting_approval').length;
+    this.powerManager.reconcile(activeCount);
   }
 
   checkEngineHealth(): Promise<EngineHealthStatus> {
@@ -347,6 +382,7 @@ export class AppCore {
   }
 
   async shutdown(): Promise<void> {
+    this.powerManager.dispose();
     await this.supervisor.stopAll();
     this.conn.close();
   }
