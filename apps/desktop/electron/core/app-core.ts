@@ -25,6 +25,7 @@ import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
 import { collectWorktreeDiff } from '../workspace/diff-collector.js';
+import { applyApprovedTaskRoots } from '../workspace/worktree-apply.js';
 import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
 import { ApprovalManager } from './approval-manager.js';
@@ -323,11 +324,19 @@ export class AppCore {
     return changeSet;
   }
 
-  reviewTaskDiff(
+  async reviewTaskDiff(
     changeSetId: string,
     decision: Exclude<ChangeReviewState, 'pending'>,
     comment?: string
-  ): ChangeSet {
+  ): Promise<ChangeSet> {
+    const existing = this.changeSets.getById(changeSetId);
+    if (!existing) throw new Error(`ChangeSet not found: ${changeSetId}`);
+
+    if (decision === 'approved') {
+      const roots = this.workspaceRoots.listByTask(existing.taskId);
+      await applyApprovedTaskRoots(roots);
+    }
+
     const updated = this.changeSets.updateReviewState(changeSetId, decision, comment);
     this.bus.publish({ type: 'changeset:updated', changeSet: updated });
     return updated;
