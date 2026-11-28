@@ -15,7 +15,8 @@
     "dev": "npm run build:electron && concurrently -k \"npm run dev:renderer\" \"wait-on http://localhost:5173 && electron .\"",
     "pack:dir": "electron-builder --dir --publish never --config electron-builder.yml",
     "pack:mac": "electron-builder --mac dmg --publish never --config electron-builder.yml",
-    "pack:win": "electron-builder --win nsis --publish never --config electron-builder.yml"
+    "pack:win": "electron-builder --win nsis --publish never --config electron-builder.yml",
+    "pack:linux": "electron-builder --linux AppImage deb --publish never --config electron-builder.yml"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

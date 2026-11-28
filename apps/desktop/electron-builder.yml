@@ -46,6 +46,26 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false
+linux:
+  icon: assets/icon.png
+  category: Development
+  maintainer: Multi-Gravity Maintainers <maintainers@multigravity.app>
+  synopsis: Parallel Command Center for Antigravity
+  target:
+    - target: AppImage
+      arch:
+        - x64
+        - arm64
+    - target: deb
+      arch:
+        - x64
+        - arm64
+  desktop:
+    StartupWMClass: multi-gravity
+deb:
+  depends:
+    - libsecret-1-0
+    - gnome-keyring | kwallet6 | libkf5wallet5
 publish:
   provider: github
   releaseType: release

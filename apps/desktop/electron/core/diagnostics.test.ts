@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
-import { writeDiagnosticBundleFile } from './diagnostics.js';
+import { inspectLinuxSecretAndDbusEnvironment, writeDiagnosticBundleFile } from './diagnostics.js';
 
 const tempDirs: string[] = [];
 
@@ -63,5 +63,45 @@ describe('Redacted Diagnostic Bundle Exporter (Step 075)', () => {
     } finally {
       await core.shutdown();
     }
+  });
+});
+
+describe('Linux Packaging & D-Bus / Secret Service Diagnostics (Step 114)', () => {
+  it('checks Linux D-Bus session bus and Secret Service availability cleanly', () => {
+    const nonLinux = inspectLinuxSecretAndDbusEnvironment({ platform: 'darwin' });
+    expect(nonLinux.applicable).toBe(false);
+    expect(nonLinux.warnings).toHaveLength(0);
+
+    const healthyLinux = inspectLinuxSecretAndDbusEnvironment({
+      platform: 'linux',
+      env: { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1000/bus' },
+      whichBinary: (bin) => bin === 'gnome-keyring-daemon',
+    });
+    expect(healthyLinux.applicable).toBe(true);
+    expect(healthyLinux.dbusSessionAvailable).toBe(true);
+    expect(healthyLinux.secretServiceAvailable).toBe(true);
+    expect(healthyLinux.keyringProvider).toBe('gnome-keyring');
+    expect(healthyLinux.warnings).toHaveLength(0);
+
+    const brokenLinux = inspectLinuxSecretAndDbusEnvironment({
+      platform: 'linux',
+      env: {},
+      whichBinary: () => false,
+    });
+    expect(brokenLinux.dbusSessionAvailable).toBe(false);
+    expect(brokenLinux.secretServiceAvailable).toBe(false);
+    expect(brokenLinux.keyringProvider).toBe('none');
+    expect(brokenLinux.warnings).toHaveLength(2);
+  });
+
+  it('defines Linux AppImage and .deb targets in electron-builder.yml', () => {
+    const builderYaml = fs.readFileSync(
+      path.resolve(process.cwd(), 'apps/desktop/electron-builder.yml'),
+      'utf8'
+    );
+    expect(builderYaml).toContain('linux:');
+    expect(builderYaml).toContain('target: AppImage');
+    expect(builderYaml).toContain('target: deb');
+    expect(builderYaml).toContain('gnome-keyring');
   });
 });

@@ -139,12 +139,22 @@ export interface TokenMeterSnapshot {
   folderBreakdown: FolderUsageEntry[];
 }
 
+export interface LinuxDiagnosticsInfo {
+  checkedOnPlatform: string;
+  applicable: boolean;
+  dbusSessionAvailable: boolean;
+  secretServiceAvailable: boolean;
+  keyringProvider: 'gnome-keyring' | 'kwallet' | 'secret-tool' | 'none';
+  warnings: string[];
+}
+
 export interface DiagnosticBundlePayload {
   generatedAt: string;
   appVersion: string;
   platform: string;
   arch: string;
   nodeVersion: string;
+  linuxEnvironment?: LinuxDiagnosticsInfo;
   engineHealth: Omit<EngineHealthStatus, 'binaryPath'> & { binaryDetected: boolean };
   dbStats: {
     accounts: number;

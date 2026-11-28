@@ -265,7 +265,7 @@
   - _Verify:_ Export unit & UI tests validate output format and redaction.
 - [x] **Step 113** — Implement **Tailscale / Direct Private Network Transport** (`P2` advanced remote option) bypassing relay when reachable over private IP/Tailscale.
   - _Verify:_ Direct transport unit/integration test pairs and streams without relay.
-- [ ] **Step 114** — Add **Linux Packaging** (`AppImage` and `.deb` in `electron-builder`) and Linux D-Bus/Secret Service diagnostics (P2 Platform).
+- [x] **Step 114** — Add **Linux Packaging** (`AppImage` and `.deb` in `electron-builder`) and Linux D-Bus/Secret Service diagnostics (P2 Platform).
   - _Verify:_ Electron-builder Linux config validates cleanly.
 - [ ] **Step 115** — Run full keyboard-only & screen-reader accessibility audit across every P0/P1/P2 view.
   - _Verify:_ Zero critical a11y violations across all screens.
