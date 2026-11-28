@@ -28,9 +28,11 @@ export interface EnginePinConfig {
 }
 
 export function loadEnginePinConfig(pinFilePath?: string): EnginePinConfig {
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
   const candidates = pinFilePath
     ? [pinFilePath]
     : [
+        ...(resourcesPath ? [path.join(resourcesPath, 'ENGINE_PIN.json')] : []),
         path.resolve(process.cwd(), 'docs/ENGINE_PIN.json'),
         path.resolve(process.cwd(), '../../docs/ENGINE_PIN.json'),
       ];

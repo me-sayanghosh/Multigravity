@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, powerSaveBlocker } from 'electron';
 import electronUpdater from 'electron-updater';
+import fs from 'node:fs';
 import path from 'node:path';
 import { APP_NAME } from '@multigravity/shared';
 import { AppCore } from './core/app-core.js';
@@ -27,9 +28,11 @@ function createMainWindow(): BrowserWindow {
     },
   });
 
-  win.once('ready-to-show', () => {
-    win.show();
-  });
+  if (process.env['MG_SMOKE_BOOT'] !== '1') {
+    win.once('ready-to-show', () => {
+      win.show();
+    });
+  }
 
   const devUrl =
     process.env['VITE_DEV_SERVER_URL'] || (app.isPackaged ? undefined : 'http://localhost:5173');
@@ -44,9 +47,12 @@ function createMainWindow(): BrowserWindow {
   return win;
 }
 
-app.whenReady().then(() => {
+const bootStartMs = Date.now();
+
+app.whenReady().then(async () => {
+  const dataDir = process.env['MG_DATA_DIR'] || app.getPath('userData');
   appCore = new AppCore({
-    dataDir: app.getPath('userData'),
+    dataDir,
     appVersion: app.getVersion(),
     adapter: new AgyCliAdapter(),
     powerDriver: {
@@ -61,6 +67,36 @@ app.whenReady().then(() => {
 
   unsubscribeBus = registerAppIpcHandlers(ipcMain, appCore, () => mainWindow);
   mainWindow = createMainWindow();
+
+  if (process.env['MG_SMOKE_BOOT'] === '1') {
+    const loadDone = new Promise<void>((resolve) => {
+      if (!mainWindow!.webContents.isLoadingMainFrame()) {
+        // Attach listener just in case navigation hasn't dispatched did-finish-load yet, with a safety fallback
+        mainWindow!.webContents.once('did-finish-load', () => resolve());
+        setTimeout(resolve, 250);
+      } else {
+        mainWindow!.webContents.once('did-finish-load', () => resolve());
+      }
+    });
+    const boot = await appCore.getBootState();
+    await loadDone;
+    const bootMs = Date.now() - bootStartMs;
+    const smokePayload = {
+      smokeOk: true,
+      bootMs,
+      appVersion: boot.version,
+      accountCount: boot.accounts.length,
+      engineHealth: boot.engineHealth,
+      dataDir,
+    };
+    if (process.env['MG_SMOKE_OUT']) {
+      fs.writeFileSync(process.env['MG_SMOKE_OUT'], JSON.stringify(smokePayload));
+    }
+    console.log(JSON.stringify(smokePayload));
+    await appCore.shutdown();
+    app.exit(0);
+    return;
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

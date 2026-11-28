@@ -157,7 +157,7 @@
   - _Verify:_ Update-manager unit tests cover available, downloading, downloaded, and error states.
 - [x] **Step 064** — Add macOS notarization script/config and Windows code-signing CI pipeline (`.github/workflows/build-release.yml`) (FR10).
   - _Verify:_ Workflow YAML validates and dry-run packaging succeeds.
-- [ ] **Step 065** — Verify packaged macOS app bundle launch (`< 5s` startup, SQLite init, `agy` binary detection outside login shell `PATH`).
+- [x] **Step 065** — Verify packaged macOS app bundle launch (`< 5s` startup, SQLite init, `agy` binary detection outside login shell `PATH`).
   - _Verify:_ Packaged `.app` smoke test passes.
 - [ ] **Step 066** — Verify Windows packaging & path handling compatibility (`APPDATA`, `.exe`/`.cmd` resolution, worktree paths).
   - _Verify:_ Cross-platform path unit tests pass.
