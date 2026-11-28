@@ -1,3 +1,4 @@
+import { useRef, type KeyboardEvent } from 'react';
 import { LayoutGrid, Plus, Users } from 'lucide-react';
 import { MAX_ACCOUNTS, type Account, type Task } from '@multigravity/shared';
 import type { ActiveScreen } from '../store/appStore';
@@ -10,6 +11,19 @@ interface AccountRailProps {
   activeScreen: ActiveScreen;
   onSelectAccount: (accountId: string) => void;
   onNavigate: (screen: ActiveScreen) => void;
+}
+
+export function computeRailFocusIndex(
+  key: string,
+  currentIndex: number,
+  total: number
+): number | null {
+  if (total <= 0) return null;
+  if (key === 'ArrowDown') return currentIndex < 0 ? 0 : (currentIndex + 1) % total;
+  if (key === 'ArrowUp') return currentIndex <= 0 ? total - 1 : currentIndex - 1;
+  if (key === 'Home') return 0;
+  if (key === 'End') return total - 1;
+  return null;
 }
 
 export function AccountRail({
@@ -27,6 +41,22 @@ export function AccountRail({
     );
   }, 0);
 
+  const listRef = useRef<HTMLElement | null>(null);
+
+  const handleListKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const container = listRef.current;
+    if (!container) return;
+    const buttons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('button.mg-account-item')
+    );
+    const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const nextIndex = computeRailFocusIndex(event.key, currentIndex, buttons.length);
+    if (nextIndex !== null) {
+      event.preventDefault();
+      buttons[nextIndex]?.focus();
+    }
+  };
+
   return (
     <div className="mg-rail-body">
       <div className="mg-rail-summary" aria-live="polite">
@@ -36,7 +66,12 @@ export function AccountRail({
         <span>{totalRunning} running</span>
       </div>
 
-      <nav className="mg-rail-list" aria-label="Accounts">
+      <nav
+        ref={listRef}
+        className="mg-rail-list"
+        aria-label="Accounts"
+        onKeyDown={handleListKeyDown}
+      >
         {accounts.length === 0 ? (
           <div className="mg-rail-empty">
             <p>No accounts connected yet.</p>

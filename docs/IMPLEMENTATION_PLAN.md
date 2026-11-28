@@ -139,7 +139,7 @@
   - _Verify:_ Component tests render tool calls, errors, and markdown code blocks cleanly.
 - [x] **Step 055** — Virtualize chat/log message list in `TaskView` to keep UI interactions `< 100ms` when 6 agents stream rapidly.
   - _Verify:_ Benchmark test with 6×1000-line streams keeps frame/input latency `< 100ms`.
-- [ ] **Step 056** — Implement full keyboard navigation (`Cmd+1..6` account switch, `Esc`, `Tab` focus rings, arrow navigation, `y`/`n` approval shortcuts).
+- [x] **Step 056** — Implement full keyboard navigation (`Cmd+1..6` account switch, `Esc`, `Tab` focus rings, arrow navigation, `y`/`n` approval shortcuts).
   - _Verify:_ Keyboard-only E2E test navigates rail, composer, approvals, and diff review.
 - [ ] **Step 057** — Audit & enforce accessible status badges (icons + text labels + `aria-live` announcements, never color alone).
   - _Verify:_ Accessibility automated check (`axe-core` or Playwright a11y snapshot) passes with zero critical violations.

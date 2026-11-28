@@ -7,6 +7,7 @@ import { DiffReview } from './components/DiffReview';
 import type { DraftFolderAttachment } from './components/FolderChips';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
+import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
 import { useAppStore } from './store/appStore';
 import { useBridgeEvents } from './store/useBridgeEvents';
 
@@ -163,6 +164,20 @@ export function App() {
       setChangeSetForTask(taskId, cs);
     }
   };
+
+  useKeyboardNavigation({
+    accounts,
+    activeAccountId,
+    activeTaskId,
+    activeScreen,
+    pendingApprovals: activeApprovals,
+    onSelectAccount: selectAccount,
+    onNavigate: setActiveScreen,
+    onOpenDiff: (taskId) => void handleOpenDiff(taskId),
+    onRespondToApproval: (approvalId, approved) => {
+      void window.multigravity?.respondToApproval(approvalId, approved);
+    },
+  });
 
   return (
     <AppShell

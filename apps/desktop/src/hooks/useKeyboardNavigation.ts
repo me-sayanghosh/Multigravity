@@ -1,0 +1,161 @@
+import { useEffect } from 'react';
+import type { Account, ApprovalRequestPayload } from '@multigravity/shared';
+import type { ActiveScreen } from '../store/appStore';
+
+export interface ShortcutKeyEventLike {
+  key: string;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  shiftKey?: boolean;
+  target?: EventTarget | { tagName?: string; isContentEditable?: boolean } | null;
+  preventDefault: () => void;
+}
+
+export function isEditableElement(target: ShortcutKeyEventLike['target']): boolean {
+  if (!target || typeof target !== 'object') return false;
+  const tag =
+    'tagName' in target && typeof target.tagName === 'string' ? target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return 'isContentEditable' in target && target.isContentEditable === true;
+}
+
+export interface KeyboardNavigationOptions {
+  accounts: Account[];
+  activeAccountId: string | null;
+  activeTaskId: string | null;
+  activeScreen: ActiveScreen;
+  pendingApprovals: ApprovalRequestPayload[];
+  onSelectAccount: (accountId: string) => void;
+  onNavigate: (screen: ActiveScreen) => void;
+  onOpenDiff?: (taskId: string) => void;
+  onRespondToApproval?: (approvalId: string, approved: boolean) => void;
+}
+
+export function handleGlobalShortcut(
+  event: ShortcutKeyEventLike,
+  options: KeyboardNavigationOptions
+): boolean {
+  const {
+    accounts,
+    activeAccountId,
+    activeTaskId,
+    activeScreen,
+    pendingApprovals,
+    onSelectAccount,
+    onNavigate,
+    onOpenDiff,
+    onRespondToApproval,
+  } = options;
+  const mod = Boolean(event.metaKey || event.ctrlKey);
+
+  if (mod && !event.altKey && !event.shiftKey && /^[1-6]$/.test(event.key)) {
+    const index = Number(event.key) - 1;
+    const targetAccount = accounts[index];
+    if (targetAccount) {
+      event.preventDefault();
+      onSelectAccount(targetAccount.id);
+      onNavigate('task');
+      return true;
+    }
+    return false;
+  }
+
+  if (mod && event.shiftKey && event.key.toLowerCase() === 'o') {
+    event.preventDefault();
+    onNavigate('overview');
+    return true;
+  }
+
+  if (mod && !event.shiftKey && event.key === ',') {
+    event.preventDefault();
+    onNavigate('accounts');
+    return true;
+  }
+
+  if (mod && !event.shiftKey && event.key.toLowerCase() === 'd') {
+    if (activeScreen === 'task' && activeTaskId && onOpenDiff) {
+      event.preventDefault();
+      onOpenDiff(activeTaskId);
+      return true;
+    }
+    return false;
+  }
+
+  if (event.key === 'Escape') {
+    if (activeScreen === 'diff' || (activeScreen !== 'task' && activeAccountId)) {
+      event.preventDefault();
+      onNavigate('task');
+      return true;
+    }
+    return false;
+  }
+
+  if (
+    !mod &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !isEditableElement(event.target) &&
+    pendingApprovals.length > 0 &&
+    onRespondToApproval
+  ) {
+    const lower = event.key.toLowerCase();
+    if (lower === 'y' || lower === 'n') {
+      const first = pendingApprovals[0];
+      if (first) {
+        event.preventDefault();
+        onRespondToApproval(first.id, lower === 'y');
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Registers global keyboard shortcuts for account switching, screen navigation,
+ * and quick approval responses outside text inputs.
+ */
+export function useKeyboardNavigation(options: KeyboardNavigationOptions): void {
+  const {
+    accounts,
+    activeAccountId,
+    activeTaskId,
+    activeScreen,
+    pendingApprovals,
+    onSelectAccount,
+    onNavigate,
+    onOpenDiff,
+    onRespondToApproval,
+  } = options;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      handleGlobalShortcut(event, {
+        accounts,
+        activeAccountId,
+        activeTaskId,
+        activeScreen,
+        pendingApprovals,
+        onSelectAccount,
+        onNavigate,
+        onOpenDiff,
+        onRespondToApproval,
+      });
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    accounts,
+    activeAccountId,
+    activeTaskId,
+    activeScreen,
+    pendingApprovals,
+    onSelectAccount,
+    onNavigate,
+    onOpenDiff,
+    onRespondToApproval,
+  ]);
+}
