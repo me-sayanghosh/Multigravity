@@ -1,0 +1,75 @@
+import type { ApprovalRequestPayload } from '@multigravity/shared';
+import { isPathWithinRoots } from '../workspace/ignore-policy.js';
+
+export function assessApprovalRisk(
+  kind: ApprovalRequestPayload['kind'],
+  commandOrPath: string,
+  allowedRoots: readonly string[] = []
+): { kind: ApprovalRequestPayload['kind']; riskLevel: 'medium' | 'high' } {
+  const lower = commandOrPath.toLowerCase();
+  if (kind === 'delete' || /\b(rm\s+-rf|rm\s+|rmdir|unlink|del\s+)\b/.test(lower)) {
+    return { kind: 'delete', riskLevel: 'high' };
+  }
+
+  if (
+    allowedRoots.length > 0 &&
+    (commandOrPath.startsWith('/') || /^[a-zA-Z]:\\/.test(commandOrPath))
+  ) {
+    if (!isPathWithinRoots(commandOrPath, allowedRoots)) {
+      return { kind: 'outside_root', riskLevel: 'high' };
+    }
+  }
+
+  if (
+    kind === 'execute' &&
+    /\b(sudo|chmod|chown|mkfs|dd\s+|curl.*\|.*sh|git\s+push\s+--force)\b/.test(lower)
+  ) {
+    return { kind: 'execute', riskLevel: 'high' };
+  }
+
+  return { kind, riskLevel: 'medium' };
+}
+
+export class ApprovalManager {
+  private readonly pending = new Map<string, ApprovalRequestPayload>();
+
+  register(
+    raw: Omit<ApprovalRequestPayload, 'accountId' | 'taskId'>,
+    accountId: string,
+    taskId: string,
+    allowedRoots: readonly string[] = []
+  ): ApprovalRequestPayload {
+    const assessed = assessApprovalRisk(raw.kind, raw.commandOrPath, allowedRoots);
+    const payload: ApprovalRequestPayload = {
+      ...raw,
+      accountId,
+      taskId,
+      kind: assessed.kind,
+      riskLevel: raw.riskLevel === 'high' ? 'high' : assessed.riskLevel,
+    };
+    this.pending.set(payload.id, payload);
+    return payload;
+  }
+
+  get(approvalId: string): ApprovalRequestPayload | null {
+    return this.pending.get(approvalId) ?? null;
+  }
+
+  consume(approvalId: string): ApprovalRequestPayload | null {
+    const item = this.pending.get(approvalId) ?? null;
+    if (item) this.pending.delete(approvalId);
+    return item;
+  }
+
+  listPending(): ApprovalRequestPayload[] {
+    return Array.from(this.pending.values()).sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  clearAccount(accountId: string): void {
+    for (const [id, item] of this.pending.entries()) {
+      if (item.accountId === accountId) {
+        this.pending.delete(id);
+      }
+    }
+  }
+}

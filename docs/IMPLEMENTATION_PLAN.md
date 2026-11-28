@@ -125,7 +125,7 @@
   - _Verify:_ Parallel edit test passes with distinct commits/files per worktree.
 - [x] **Step 048** — Upgrade `TaskManager` to orchestrate up to 6 concurrent account engines, worktree setup, and task cancellation/resume (FR3).
   - _Verify:_ Unit + integration tests verify 6 simultaneous tasks with independent lifecycles.
-- [ ] **Step 049** — Implement `ApprovalManager` intercepting risky commands (shell exec, delete, outside-root path access) across all accounts and pausing engine in `waiting_approval` (FR8).
+- [x] **Step 049** — Implement `ApprovalManager` intercepting risky commands (shell exec, delete, outside-root path access) across all accounts and pausing engine in `waiting_approval` (FR8).
   - _Verify:_ Approval queue unit tests verify pause/resume on `allow`/`deny`.
 - [ ] **Step 050** — Build `ApprovalPromptBanner` & modal in `TaskView` with command/path details, risk indicator, `Approve`, `Reject`, and `Edit Command` (FR8).
   - _Verify:_ Component + IPC tests verify approve/reject resumes engine cleanly.

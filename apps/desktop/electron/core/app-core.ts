@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
   Account,
-  ApprovalRequestPayload,
   BootStatePayload,
   CreateTaskInput,
   EngineHealthStatus,
@@ -24,6 +23,7 @@ import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
 import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
+import { ApprovalManager } from './approval-manager.js';
 import { AppEventBus } from './event-bus.js';
 
 export interface AppCoreOptions {
@@ -44,10 +44,10 @@ export class AppCore {
   readonly bus: AppEventBus;
   readonly supervisor: EngineProcessSupervisor;
   readonly stateMachine: AccountStateMachine;
+  readonly approvals: ApprovalManager;
   private readonly adapter: IAgentEngineAdapter;
   private readonly appVersion: string;
   private readonly modelCatalog: ModelCatalogService;
-  private readonly pendingApprovals = new Map<string, ApprovalRequestPayload>();
   private readonly taskWorkingDirs = new Map<string, { cwd: string; extraDirs: string[] }>();
 
   constructor(options: AppCoreOptions) {
@@ -67,6 +67,7 @@ export class AppCore {
     this.bus = new AppEventBus();
     this.supervisor = new EngineProcessSupervisor(this.adapter);
     this.stateMachine = new AccountStateMachine(this.accounts, this.tasks, this.messages, this.bus);
+    this.approvals = new ApprovalManager();
 
     // Recover from any unclean shutdown before UI mounts
     this.tasks.markInterruptedTasksAsError();
@@ -78,12 +79,14 @@ export class AppCore {
 
     this.supervisor.onEvent(({ accountId, taskId, event }) => {
       if (event.type === 'permission_request') {
-        const approval: ApprovalRequestPayload = {
-          ...event.request,
-          accountId,
-          taskId,
-        };
-        this.pendingApprovals.set(approval.id, approval);
+        const dirs = this.taskWorkingDirs.get(taskId);
+        const allowedRoots = dirs ? [dirs.cwd, ...dirs.extraDirs] : [];
+        const approval = this.approvals.register(event.request, accountId, taskId, allowedRoots);
+        this.stateMachine.handleEngineEvent(accountId, taskId, {
+          type: 'permission_request',
+          request: approval,
+        });
+        return;
       }
       this.stateMachine.handleEngineEvent(accountId, taskId, event);
     });
@@ -97,7 +100,7 @@ export class AppCore {
       engineHealth,
       accounts: this.accounts.list(),
       tasks: this.tasks.listAll(),
-      pendingApprovals: Array.from(this.pendingApprovals.values()),
+      pendingApprovals: this.approvals.listPending(),
     };
   }
 
@@ -147,6 +150,7 @@ export class AppCore {
 
   async removeAccount(accountId: string): Promise<void> {
     await this.supervisor.stopAccount(accountId);
+    this.approvals.clearAccount(accountId);
     this.modelCatalog.evict(accountId);
     this.accounts.remove(accountId);
     this.profiles.removeProfileDirectory(accountId);
@@ -272,9 +276,8 @@ export class AppCore {
   }
 
   async respondToApproval(approvalId: string, approved: boolean): Promise<void> {
-    const approval = this.pendingApprovals.get(approvalId);
+    const approval = this.approvals.consume(approvalId);
     if (!approval) return;
-    this.pendingApprovals.delete(approvalId);
     this.stateMachine.handleApprovalDecision(
       approval.accountId,
       approval.taskId,
