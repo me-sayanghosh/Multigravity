@@ -210,7 +210,7 @@
   - _Verify:_ Diff view renders Monaco diff cleanly in Electron renderer.
 - [x] **Step 088** — Specify Remote Control E2EE protocol (`docs/REMOTE_PROTOCOL.md`: X25519 ECDH, AES-256-GCM, sequence nonces, device revocation, relay wire schema).
   - _Verify:_ Protocol spec covers threat model and every remote action/event.
-- [ ] **Step 089** — Implement `packages/crypto` E2EE library (key generation, ECDH shared key derivation, AES-256-GCM encrypt/decrypt, signature verification).
+- [x] **Step 089** — Implement `packages/crypto` E2EE library (key generation, ECDH shared key derivation, AES-256-GCM encrypt/decrypt, signature verification).
   - _Verify:_ Crypto test suite verifies tamper detection, replay rejection, and cross-runtime Node/WebCrypto compatibility.
 - [ ] **Step 090** — Build `apps/relay` small Node WebSocket relay service (room registration, blind ciphertext forwarding, heartbeat/presence, rate limits).
   - _Verify:_ Relay starts cleanly with zero plaintext inspection.
