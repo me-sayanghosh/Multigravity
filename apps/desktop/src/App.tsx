@@ -19,6 +19,7 @@ export function App() {
   const tasksByAccount = useAppStore((s) => s.tasksByAccount);
   const messagesByTask = useAppStore((s) => s.messagesByTask);
   const modelsByAccount = useAppStore((s) => s.modelsByAccount);
+  const approvalsById = useAppStore((s) => s.approvalsById);
   const activeAccountId = useAppStore((s) => s.activeAccountId);
   const activeTaskByAccount = useAppStore((s) => s.activeTaskByAccount);
   const activeScreen = useAppStore((s) => s.activeScreen);
@@ -41,6 +42,9 @@ export function App() {
     : null;
   const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
   const activeModels = activeAccount ? (modelsByAccount[activeAccount.id] ?? []) : [];
+  const activeApprovals = activeAccount
+    ? Object.values(approvalsById).filter((a) => a.accountId === activeAccount.id)
+    : [];
   const activeDraftFolders = activeAccount ? (foldersByAccount[activeAccount.id] ?? []) : [];
 
   useEffect(() => {
@@ -198,7 +202,11 @@ export function App() {
           activeTaskId={activeTaskId}
           messages={activeMessages}
           models={activeModels}
+          pendingApprovals={activeApprovals}
           draftFolders={activeDraftFolders}
+          onRespondToApproval={async (approvalId, approved, editedCommand) => {
+            await window.multigravity?.respondToApproval(approvalId, approved, editedCommand);
+          }}
           onPickFolders={handlePickFolders}
           onToggleFolderMode={handleToggleFolderMode}
           onUpdateFolderIgnore={handleUpdateFolderIgnore}

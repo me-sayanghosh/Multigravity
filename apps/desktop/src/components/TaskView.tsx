@@ -1,6 +1,14 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Play, Square } from 'lucide-react';
-import type { Account, EffortLevel, Message, ModelDescriptor, Task } from '@multigravity/shared';
+import type {
+  Account,
+  ApprovalRequestPayload,
+  EffortLevel,
+  Message,
+  ModelDescriptor,
+  Task,
+} from '@multigravity/shared';
+import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 import { FolderChips, type DraftFolderAttachment } from './FolderChips';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { StatusBadge } from './StatusBadge';
@@ -11,7 +19,13 @@ interface TaskViewProps {
   activeTaskId: string | null;
   messages: Message[];
   models?: ModelDescriptor[];
+  pendingApprovals?: ApprovalRequestPayload[];
   draftFolders?: DraftFolderAttachment[];
+  onRespondToApproval?: (
+    approvalId: string,
+    approved: boolean,
+    editedCommand?: string
+  ) => Promise<void> | void;
   onPickFolders?: () => Promise<void> | void;
   onToggleFolderMode?: (folderPath: string) => void;
   onUpdateFolderIgnore?: (folderPath: string, patterns: string[]) => void;
@@ -28,7 +42,9 @@ export function TaskView({
   activeTaskId,
   messages,
   models = [],
+  pendingApprovals = [],
   draftFolders = [],
+  onRespondToApproval,
   onPickFolders,
   onToggleFolderMode,
   onUpdateFolderIgnore,
@@ -108,6 +124,11 @@ export function TaskView({
           )}
         </div>
       </div>
+
+      <ApprovalPromptBanner
+        approvals={pendingApprovals}
+        onRespond={(id, approved, edited) => onRespondToApproval?.(id, approved, edited)}
+      />
 
       <div className="mg-stream" role="log" aria-live="polite" aria-label="Agent output">
         {messages.length === 0 ? (
