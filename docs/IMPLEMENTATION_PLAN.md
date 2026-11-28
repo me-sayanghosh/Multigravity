@@ -111,7 +111,7 @@
   - _Verify:_ Component tests verify all 3 model types and default `Medium`.
 - [x] **Step 041** — Implement `WorkspaceRootRepository` and Electron folder-picker IPC for attaching multiple folders (`editable` vs `read-only`) per task (FR7).
   - _Verify:_ Repo & IPC tests verify multi-root attachment and mode persistence.
-- [ ] **Step 042** — Implement `.gitignore` + per-task ignore-pattern matcher (`node_modules`, build output, `.git`, custom globs) and on-demand read guardrails (no preloading).
+- [x] **Step 042** — Implement `.gitignore` + per-task ignore-pattern matcher (`node_modules`, build output, `.git`, custom globs) and on-demand read guardrails (no preloading).
   - _Verify:_ Unit tests verify ignored paths are excluded from workspace scans/reads.
 - [ ] **Step 043** — Implement folder size & file-count scanner with configurable large-folder pre-start warning dialog.
   - _Verify:_ Large synthetic directory triggers warning before engine start.
