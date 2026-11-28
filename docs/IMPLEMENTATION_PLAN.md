@@ -52,7 +52,7 @@
   - _Verify:_ `npm workspaces` resolves all packages; `tsc --noEmit` passes.
 - [x] **Step 014** — Configure `eslint`, `prettier`, and `vitest` across workspaces with root `lint`, `typecheck`, and `test` scripts.
   - _Verify:_ `npm run lint && npm run typecheck && npm test` passes.
-- [ ] **Step 015** — Define core domain types in `packages/shared` for the 7 entities (`Account`, `Task`, `WorkspaceRoot`, `Message`, `ChangeSet`, `UsageRecord`, `PairedDevice`) and `AccountStatus`.
+- [x] **Step 015** — Define core domain types in `packages/shared` for the 7 entities (`Account`, `Task`, `WorkspaceRoot`, `Message`, `ChangeSet`, `UsageRecord`, `PairedDevice`) and `AccountStatus`.
   - _Verify:_ Type unit tests / schema validation tests pass.
 - [ ] **Step 016** — Define model & effort catalog types (`low | medium | high | xhigh`, fixed-config orchestrators, default `medium` helper) in `packages/shared`.
   - _Verify:_ `vitest` validates effort mapping (`Extra` <-> `xhigh`) and disabled-state metadata.

@@ -1,0 +1,164 @@
+/**
+ * Core domain entities and account status definitions for Multi-Gravity.
+ * Covers all 7 entities from the PRD Data Model, strictly keyed by accountId / taskId.
+ */
+
+export const ACCOUNT_STATUSES = [
+  'idle',
+  'running',
+  'waiting_approval',
+  'done',
+  'quota_hit',
+  'error',
+] as const;
+
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
+
+export interface StatusMetadata {
+  status: AccountStatus;
+  label: string;
+  shortLabel: string;
+  iconName:
+    'circle-pause' | 'loader' | 'shield-alert' | 'check-circle' | 'gauge' | 'alert-triangle';
+  tone: 'neutral' | 'active' | 'warning' | 'success' | 'danger';
+}
+
+export const ACCOUNT_STATUS_META: Record<AccountStatus, StatusMetadata> = {
+  idle: {
+    status: 'idle',
+    label: 'Idle',
+    shortLabel: 'Idle',
+    iconName: 'circle-pause',
+    tone: 'neutral',
+  },
+  running: {
+    status: 'running',
+    label: 'Running',
+    shortLabel: 'Run',
+    iconName: 'loader',
+    tone: 'active',
+  },
+  waiting_approval: {
+    status: 'waiting_approval',
+    label: 'Waiting for Approval',
+    shortLabel: 'Approve',
+    iconName: 'shield-alert',
+    tone: 'warning',
+  },
+  done: {
+    status: 'done',
+    label: 'Done',
+    shortLabel: 'Done',
+    iconName: 'check-circle',
+    tone: 'success',
+  },
+  quota_hit: {
+    status: 'quota_hit',
+    label: 'Quota Hit',
+    shortLabel: 'Quota',
+    iconName: 'gauge',
+    tone: 'warning',
+  },
+  error: {
+    status: 'error',
+    label: 'Error',
+    shortLabel: 'Error',
+    iconName: 'alert-triangle',
+    tone: 'danger',
+  },
+};
+
+export type EffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'fixed';
+
+export interface Account {
+  id: string;
+  label: string;
+  profileFolder: string;
+  status: AccountStatus;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type TaskState =
+  'queued' | 'running' | 'waiting_approval' | 'done' | 'quota_hit' | 'error' | 'cancelled';
+
+export interface Task {
+  id: string;
+  accountId: string;
+  title: string;
+  state: TaskState;
+  model: string;
+  effort: EffortLevel;
+  conversationId: string | null;
+  createdAt: number;
+  finishedAt: number | null;
+}
+
+export type WorkspaceRootMode = 'editable' | 'read_only';
+
+export interface WorkspaceRoot {
+  id: string;
+  taskId: string;
+  folderPath: string;
+  mode: WorkspaceRootMode;
+  worktreePath: string | null;
+  branchName: string | null;
+  ignorePatterns: string[];
+}
+
+export type MessageRole = 'user' | 'assistant' | 'tool' | 'system' | 'approval';
+
+export interface Message {
+  id: string;
+  taskId: string;
+  role: MessageRole;
+  content: string;
+  metadata?: Record<string, unknown>;
+  timestamp: number;
+}
+
+export type ChangeReviewState = 'pending' | 'approved' | 'rejected' | 'changes_requested';
+
+export interface ChangedFileEntry {
+  path: string;
+  status: 'added' | 'modified' | 'deleted' | 'renamed';
+  additions: number;
+  deletions: number;
+}
+
+export interface ChangeSet {
+  id: string;
+  taskId: string;
+  files: ChangedFileEntry[];
+  diff: string;
+  reviewState: ChangeReviewState;
+  reviewComment: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface UsageRecord {
+  id: string;
+  accountId: string;
+  taskId: string;
+  tokensIn: number;
+  tokensOut: number;
+  thinkingTokens: number;
+  cacheReadTokens: number;
+  effort: EffortLevel;
+  folderPath: string | null;
+  timestamp: number;
+}
+
+export interface PairedDevice {
+  id: string;
+  label: string;
+  publicKey: string;
+  pairedAt: number;
+  lastSeen: number | null;
+  revoked: boolean;
+}
+
+export function isAccountStatus(value: string): value is AccountStatus {
+  return (ACCOUNT_STATUSES as readonly string[]).includes(value);
+}

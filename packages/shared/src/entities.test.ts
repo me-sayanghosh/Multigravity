@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ACCOUNT_STATUSES,
+  ACCOUNT_STATUS_META,
+  isAccountStatus,
+  type Account,
+  type ChangeSet,
+  type Message,
+  type PairedDevice,
+  type Task,
+  type UsageRecord,
+  type WorkspaceRoot,
+} from './entities.js';
+
+describe('core domain entities and account statuses', () => {
+  it('provides non-color-only metadata (label + icon) for every account status', () => {
+    for (const status of ACCOUNT_STATUSES) {
+      const meta = ACCOUNT_STATUS_META[status];
+      expect(meta.status).toBe(status);
+      expect(meta.label.length).toBeGreaterThan(0);
+      expect(meta.iconName.length).toBeGreaterThan(0);
+      expect(isAccountStatus(status)).toBe(true);
+    }
+    expect(isAccountStatus('unknown')).toBe(false);
+  });
+
+  it('constructs all 7 PRD entities with account/task keying and no secret fields', () => {
+    const account: Account = {
+      id: 'acc-1',
+      label: 'Work Pro',
+      profileFolder: '/tmp/profiles/acc-1',
+      status: 'idle',
+      createdAt: 1000,
+      updatedAt: 1000,
+    };
+    const task: Task = {
+      id: 'task-1',
+      accountId: account.id,
+      title: 'Fix auth bug',
+      state: 'running',
+      model: 'gemini-4-hydrogen',
+      effort: 'medium',
+      conversationId: null,
+      createdAt: 1001,
+      finishedAt: null,
+    };
+    const root: WorkspaceRoot = {
+      id: 'root-1',
+      taskId: task.id,
+      folderPath: '/repo',
+      mode: 'editable',
+      worktreePath: '/repo/.multigravity/worktrees/task-1',
+      branchName: 'mg/task-1',
+      ignorePatterns: ['node_modules', 'dist'],
+    };
+    const msg: Message = {
+      id: 'msg-1',
+      taskId: task.id,
+      role: 'assistant',
+      content: 'Inspecting files...',
+      timestamp: 1002,
+    };
+    const changes: ChangeSet = {
+      id: 'cs-1',
+      taskId: task.id,
+      files: [{ path: 'src/a.ts', status: 'modified', additions: 3, deletions: 1 }],
+      diff: '@@ -1 +1 @@',
+      reviewState: 'pending',
+      reviewComment: null,
+      createdAt: 1003,
+      updatedAt: 1003,
+    };
+    const usage: UsageRecord = {
+      id: 'use-1',
+      accountId: account.id,
+      taskId: task.id,
+      tokensIn: 1200,
+      tokensOut: 300,
+      thinkingTokens: 100,
+      cacheReadTokens: 800,
+      effort: 'medium',
+      folderPath: '/repo',
+      timestamp: 1004,
+    };
+    const device: PairedDevice = {
+      id: 'dev-1',
+      label: 'Pixel Phone',
+      publicKey: 'base64-pub-key',
+      pairedAt: 1005,
+      lastSeen: null,
+      revoked: false,
+    };
+
+    expect(task.accountId).toBe(account.id);
+    expect(root.taskId).toBe(task.id);
+    expect(msg.taskId).toBe(task.id);
+    expect(changes.taskId).toBe(task.id);
+    expect(usage.accountId).toBe(account.id);
+    expect(device.revoked).toBe(false);
+    expect('password' in account).toBe(false);
+    expect('token' in account).toBe(false);
+  });
+});
