@@ -27,6 +27,7 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     stopTask: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_STOP, taskId),
     listMessages: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.MESSAGES_LIST, taskId),
     pickFolders: () => ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_PICK),
+    scanFolders: (folders) => ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_SCAN, folders),
     listTaskFolders: (taskId: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_LIST_BY_TASK, taskId),
     respondToApproval: (approvalId: string, approved: boolean, editedCommand?: string) =>

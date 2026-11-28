@@ -1,6 +1,7 @@
 import { dialog, type BrowserWindow, type IpcMain } from 'electron';
 import { IPC_CHANNELS, type CreateTaskInput } from '@multigravity/shared';
 import type { AppCore } from './core/app-core.js';
+import { scanFolderStats } from './workspace/folder-scanner.js';
 
 export function registerAppIpcHandlers(
   ipc: IpcMain,
@@ -47,6 +48,11 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.MESSAGES_LIST, (_e, taskId: string) => core.listMessages(taskId));
   ipc.handle(IPC_CHANNELS.FOLDERS_LIST_BY_TASK, (_e, taskId: string) =>
     core.workspaceRoots.listByTask(taskId)
+  );
+  ipc.handle(
+    IPC_CHANNELS.FOLDERS_SCAN,
+    (_e, folders: Array<{ folderPath: string; ignorePatterns?: string[] }>) =>
+      Promise.all(folders.map((f) => scanFolderStats(f.folderPath, f.ignorePatterns)))
   );
   ipc.handle(IPC_CHANNELS.APPROVAL_RESPOND, (_e, approvalId: string, approved: boolean) =>
     core.respondToApproval(approvalId, approved).then(() => ({ ok: true as const }))

@@ -113,7 +113,7 @@
   - _Verify:_ Repo & IPC tests verify multi-root attachment and mode persistence.
 - [x] **Step 042** — Implement `.gitignore` + per-task ignore-pattern matcher (`node_modules`, build output, `.git`, custom globs) and on-demand read guardrails (no preloading).
   - _Verify:_ Unit tests verify ignored paths are excluded from workspace scans/reads.
-- [ ] **Step 043** — Implement folder size & file-count scanner with configurable large-folder pre-start warning dialog.
+- [x] **Step 043** — Implement folder size & file-count scanner with configurable large-folder pre-start warning dialog.
   - _Verify:_ Large synthetic directory triggers warning before engine start.
 - [ ] **Step 044** — Build `FolderChips` UI component showing attached folders, `editable`/`read-only` toggle, ignore rules editor, and size badge (FR7).
   - _Verify:_ Component tests verify adding/removing/toggling folder modes.
