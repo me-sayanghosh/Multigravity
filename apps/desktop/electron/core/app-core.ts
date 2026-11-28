@@ -33,6 +33,7 @@ import { applyApprovedTaskRoots } from '../workspace/worktree-apply.js';
 import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
 import { ApprovalManager } from './approval-manager.js';
+import { ChatCompactionService } from './compaction.js';
 import { AppEventBus } from './event-bus.js';
 import { buildDiagnosticBundle } from './diagnostics.js';
 import { RedactedLogger } from './logger.js';
@@ -63,6 +64,7 @@ export class AppCore {
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly pidRegistry: PidRegistry;
+  readonly compaction: ChatCompactionService;
   readonly bus: AppEventBus;
   readonly logger: RedactedLogger;
   readonly powerManager: PowerManager;
@@ -95,6 +97,7 @@ export class AppCore {
     this.profiles = new ProfileDirectoryManager(options.dataDir);
     this.pidRegistry = new PidRegistry(options.dataDir);
     this.bus = new AppEventBus();
+    this.compaction = new ChatCompactionService(this.messages, this.bus);
     this.logger = new RedactedLogger(options.dataDir);
     const initialSettings = this.settings.getSettings();
     this.powerManager = new PowerManager(options.powerDriver);
@@ -336,6 +339,7 @@ export class AppCore {
     if (!account) throw new Error(`Account not found: ${task.accountId}`);
 
     this.stateMachine.handleUserPrompt(account.id, task.id, prompt);
+    await this.compaction.compactIfNeeded(account.id, task.id);
     this.tokenMeter.beginTurn(task.id);
 
     const activeTaskId = this.supervisor.getActiveTaskId(account.id);

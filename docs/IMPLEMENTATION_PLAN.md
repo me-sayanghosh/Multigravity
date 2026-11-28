@@ -196,7 +196,7 @@
   - _Verify:_ Reconciliation unit test asserts meter vs engine `usage` variance `< 10%`.
 - [x] **Step 081** — Build `TokenMeter` UI widget beside the effort selector showing current effort, task tokens, folder-read breakdown, and account total (FR11).
   - _Verify:_ Component tests verify breakdown popover and live updates.
-- [ ] **Step 082** — Implement automatic long-chat compaction service summarizing older turns via engine/local summary while keeping recent context intact (P1).
+- [x] **Step 082** — Implement automatic long-chat compaction service summarizing older turns via engine/local summary while keeping recent context intact (P1).
   - _Verify:_ Compaction unit test reduces context tokens when turn threshold exceeded.
 - [ ] **Step 083** — Build `OverviewScreen` displaying one live card per account (status badge, current task, model/effort, token meter, quick jump/stop) (FR12).
   - _Verify:_ Component + keyboard navigation tests pass for 1–6 accounts.

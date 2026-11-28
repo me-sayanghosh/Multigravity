@@ -292,6 +292,42 @@ export class MessageRepository {
     const safeContent = redactSecrets(content);
     this.db.prepare('UPDATE messages SET content = ? WHERE id = ?').run(safeContent, id);
   }
+
+  replaceWithCompactedSummary(
+    taskId: string,
+    deleteIds: readonly string[],
+    summary: { content: string; metadata?: Record<string, unknown>; timestamp: number }
+  ): Message {
+    if (deleteIds.length === 0) {
+      return this.append({
+        taskId,
+        role: 'system',
+        content: summary.content,
+        metadata: summary.metadata,
+        timestamp: summary.timestamp,
+      });
+    }
+
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const delStmt = this.db.prepare('DELETE FROM messages WHERE task_id = ? AND id = ?');
+      for (const id of deleteIds) {
+        delStmt.run(taskId, id);
+      }
+      const inserted = this.append({
+        taskId,
+        role: 'system',
+        content: summary.content,
+        metadata: summary.metadata,
+        timestamp: summary.timestamp,
+      });
+      this.db.exec('COMMIT');
+      return inserted;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
 }
 
 interface WorkspaceRootRow {
