@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { FileDiff, Play, Square } from 'lucide-react';
+import { Code2, FileDiff, Play, Square } from 'lucide-react';
 import type {
   Account,
   ApprovalRequestPayload,
@@ -43,6 +43,7 @@ interface TaskViewProps {
   onRemoveFolder?: (folderPath: string) => void;
   onSelectTask: (taskId: string) => void;
   onOpenDiff?: (taskId: string) => void;
+  onOpenEditor?: (taskId: string) => void;
   onCreateAndSend: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
   onSendPrompt: (taskId: string, prompt: string) => Promise<void> | void;
   onStopTask: (taskId: string) => Promise<void> | void;
@@ -69,6 +70,7 @@ export function TaskView({
   onRemoveFolder,
   onSelectTask,
   onOpenDiff,
+  onOpenEditor,
   onCreateAndSend,
   onSendPrompt,
   onStopTask,
@@ -132,10 +134,22 @@ export function TaskView({
             </select>
           )}
           {activeTask && (
-            <button type="button" className="mg-btn" onClick={() => onOpenDiff?.(activeTask.id)}>
-              <FileDiff size={14} aria-hidden="true" />
-              <span>Review Diff</span>
-            </button>
+            <>
+              {onOpenEditor && (
+                <button
+                  type="button"
+                  className="mg-btn"
+                  onClick={() => onOpenEditor(activeTask.id)}
+                >
+                  <Code2 size={14} aria-hidden="true" />
+                  <span>Code Editor</span>
+                </button>
+              )}
+              <button type="button" className="mg-btn" onClick={() => onOpenDiff?.(activeTask.id)}>
+                <FileDiff size={14} aria-hidden="true" />
+                <span>Review Diff</span>
+              </button>
+            </>
           )}
           {activeTask && isRunning && (
             <button

@@ -16,7 +16,7 @@ import {
   type UpdateStatePayload,
 } from '@multigravity/shared';
 
-export type ActiveScreen = 'task' | 'accounts' | 'overview' | 'diff';
+export type ActiveScreen = 'task' | 'accounts' | 'overview' | 'diff' | 'editor';
 
 export interface MultiGravityState {
   booted: boolean;

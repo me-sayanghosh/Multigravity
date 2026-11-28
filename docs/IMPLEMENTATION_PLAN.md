@@ -255,7 +255,7 @@
 
 ## Milestone 3B: Fast Follow P2 & Final Release Polish (Steps 109–120)
 
-- [ ] **Step 109** — Integrate **Embedded Monaco Code Editor** (`P2` / FR21) for browsing and editing files in attached editable worktrees.
+- [x] **Step 109** — Integrate **Embedded Monaco Code Editor** (`P2` / FR21) for browsing and editing files in attached editable worktrees.
   - _Verify:_ Editor mounts in Electron renderer with syntax highlighting and tabs.
 - [ ] **Step 110** — Wire Monaco Editor workspace file tree, save-to-worktree IPC, read-only lock for reference folders, and live `DiffReview` refresh (FR21).
   - _Verify:_ Editing a file updates `ChangeSet` diff automatically.

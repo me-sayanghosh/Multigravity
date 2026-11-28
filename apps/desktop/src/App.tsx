@@ -17,6 +17,11 @@ import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
 import {
+  WorkspaceCodeEditor,
+  type OpenEditorTab,
+  type WorkspaceFileEntry,
+} from './components/WorkspaceCodeEditor';
+import {
   WorkspaceTrustDialog,
   type PendingTrustCandidate,
 } from './components/WorkspaceTrustDialog';
@@ -69,6 +74,9 @@ export function App() {
     connected: false,
     relayUrl: null,
   });
+  const [editorFiles, setEditorFiles] = useState<WorkspaceFileEntry[]>([]);
+  const [editorTabs, setEditorTabs] = useState<OpenEditorTab[]>([]);
+  const [activeEditorFileId, setActiveEditorFileId] = useState<string | null>(null);
 
   const accounts = accountOrder
     .map((id) => accountsById[id])
@@ -442,6 +450,47 @@ export function App() {
             await window.multigravity?.removeQueuedTask(accountId, itemId);
           }}
         />
+      ) : activeAccount && activeScreen === 'editor' && activeTask ? (
+        <WorkspaceCodeEditor
+          taskTitle={activeTask.title}
+          files={editorFiles}
+          tabs={editorTabs}
+          activeFileId={activeEditorFileId}
+          onBack={() => setActiveScreen('task')}
+          onSelectFile={(file) => {
+            setEditorTabs((prev) =>
+              prev.some((t) => t.fileId === file.id)
+                ? prev
+                : [
+                    ...prev,
+                    {
+                      fileId: file.id,
+                      rootFolderPath: file.rootFolderPath,
+                      relativePath: file.relativePath,
+                      content: '',
+                      savedContent: '',
+                      readOnly: file.readOnly,
+                    },
+                  ]
+            );
+            setActiveEditorFileId(file.id);
+          }}
+          onSelectTab={(fileId) => setActiveEditorFileId(fileId)}
+          onCloseTab={(fileId) => {
+            setEditorTabs((prev) => prev.filter((t) => t.fileId !== fileId));
+            setActiveEditorFileId((prev) => (prev === fileId ? null : prev));
+          }}
+          onChangeContent={(fileId, content) => {
+            setEditorTabs((prev) => prev.map((t) => (t.fileId === fileId ? { ...t, content } : t)));
+          }}
+          onSaveFile={(fileId) => {
+            setEditorTabs((prev) =>
+              prev.map((t) =>
+                t.fileId === fileId && !t.readOnly ? { ...t, savedContent: t.content } : t
+              )
+            );
+          }}
+        />
       ) : activeAccount && activeScreen === 'diff' && activeTask ? (
         <DiffReview
           taskTitle={activeTask.title}
@@ -511,6 +560,10 @@ export function App() {
           onRemoveFolder={handleRemoveFolder}
           onSelectTask={(taskId) => selectTask(activeAccount.id, taskId)}
           onOpenDiff={(taskId) => void handleOpenDiff(taskId)}
+          onOpenEditor={() => {
+            setEditorFiles([]);
+            setActiveScreen('editor');
+          }}
           onCreateAndSend={handleCreateAndSend}
           onSendPrompt={handleSendPrompt}
           onStopTask={handleStopTask}
