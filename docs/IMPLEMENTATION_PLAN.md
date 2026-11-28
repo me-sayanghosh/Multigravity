@@ -62,7 +62,7 @@
   - _Verify:_ Electron dev window boots and renders React shell with IPC ping/pong passing.
 - [x] **Step 019** — Implement system-following dark/light theme, CSS design tokens, and typography/layout shell (Rail + Main Pane).
   - _Verify:_ Theme reacts to `prefers-color-scheme`; component render test passes.
-- [ ] **Step 020** — Implement SQLite bootstrap (`better-sqlite3`, WAL mode, foreign keys ON) and versioned migration runner in `apps/desktop/electron/db`.
+- [x] **Step 020** — Implement SQLite bootstrap (`node:sqlite`, WAL mode, foreign keys ON) and versioned migration runner in `apps/desktop/electron/db`.
   - _Verify:_ Migration runner unit test creates/upgrades DB cleanly in temp dir.
 - [ ] **Step 021** — Write SQLite migration `001_initial.sql` for all 7 entities keyed by `account_id` / `task_id`.
   - _Verify:_ Schema test asserts all tables, columns, indexes, and FK cascades exist.
