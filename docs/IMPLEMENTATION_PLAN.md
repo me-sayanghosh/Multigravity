@@ -149,7 +149,7 @@
   - _Verify:_ Unit test verifies blocker starts on first running task and stops when all idle.
 - [x] **Step 060** — Implement launch-time engine version pinning & compatibility warning modal when installed `agy` version mismatches supported range.
   - _Verify:_ Version mismatch unit/UI test triggers warning without crashing app.
-- [ ] **Step 061** — Build 6-account concurrency & fault-isolation test suite (5 running + 1 crashing / hitting quota simultaneously).
+- [x] **Step 061** — Build 6-account concurrency & fault-isolation test suite (5 running + 1 crashing / hitting quota simultaneously).
   - _Verify:_ Stress test passes with 0 cross-account impact.
 - [ ] **Step 062** — Configure `electron-builder.yml`, app icons, macOS entitlements (`entitlements.mac.plist`), hardened runtime, and `dmg` (arm64/x64) + Windows NSIS targets (FR10).
   - _Verify:_ `electron-builder --dir` builds unpacked app bundle cleanly.

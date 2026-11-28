@@ -10,6 +10,7 @@ import type {
 export class MockEngineAdapter implements IAgentEngineAdapter {
   readonly name = 'mock-engine';
   public failNextPromptWith: 'quota_hit' | 'auth_required' | 'crash' | null = null;
+  public failAccountNextPrompt = new Map<string, 'quota_hit' | 'auth_required' | 'crash'>();
   public requirePermissionOnPrompt = false;
 
   async checkHealth(): Promise<EngineHealthStatus> {
@@ -79,8 +80,14 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
       },
       sendPrompt: async (prompt: string) => {
         if (stopped) throw new Error('Session is stopped');
-        const mode = this.failNextPromptWith;
-        this.failNextPromptWith = null;
+        const perAccountMode = this.failAccountNextPrompt.get(options.accountId) ?? null;
+        if (perAccountMode) {
+          this.failAccountNextPrompt.delete(options.accountId);
+        }
+        const mode = perAccountMode ?? this.failNextPromptWith;
+        if (!perAccountMode) {
+          this.failNextPromptWith = null;
+        }
 
         if (mode === 'quota_hit') {
           emit({ type: 'quota_hit', message: 'Quota exceeded for account' });
