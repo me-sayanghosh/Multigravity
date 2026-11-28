@@ -238,7 +238,7 @@
   - _Verify:_ Round-trip test verifies prompt reaches desktop engine `< 5s`.
 - [x] **Step 102** — Build `apps/pwa` Remote Approval Banner & Diff Review screen (approve/reject commands and diffs from phone) (FR18).
   - _Verify:_ Remote approval resumes desktop engine cleanly.
-- [ ] **Step 103** — Implement Web Push (`web-push` VAPID) subscription API in `apps/relay` and push handler in `apps/pwa` service worker (FR19).
+- [x] **Step 103** — Implement Web Push (`web-push` VAPID) subscription API in `apps/relay` and push handler in `apps/pwa` service worker (FR19).
   - _Verify:_ Push payload test triggers service worker notification for `task_done`, `approval_needed`, `quota_hit`.
 - [ ] **Step 104** — Wire desktop `RemoteBridge` -> Relay Web Push dispatch when tasks hit `done`, `waiting_approval`, or `quota_hit` (FR19).
   - _Verify:_ Integration test verifies push dispatch on state transitions.

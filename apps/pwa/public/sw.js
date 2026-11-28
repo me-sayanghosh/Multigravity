@@ -43,10 +43,23 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+function formatDefaultTitle(eventType) {
+  switch (eventType) {
+    case 'approval_needed':
+      return 'Approval Needed';
+    case 'quota_hit':
+      return 'Account Quota Reached';
+    case 'task_done':
+    default:
+      return 'Task Completed';
+  }
+}
+
 self.addEventListener('push', (event) => {
   const data = event.data ? event.data.json() : {};
-  const title = data.title || 'Multi-Gravity Notification';
-  const body = data.body || 'Open Multi-Gravity Remote to inspect.';
+  const eventType = data.eventType || 'task_done';
+  const title = data.title || formatDefaultTitle(eventType);
+  const body = data.body || 'Open Multi-Gravity Remote to review.';
   const targetUrl = data.url || './';
 
   event.waitUntil(
@@ -54,8 +67,14 @@ self.addEventListener('push', (event) => {
       body,
       icon: './icon.svg',
       badge: './icon.svg',
-      data: { url: targetUrl, accountId: data.accountId, taskId: data.taskId },
-      tag: data.tag || 'multigravity-remote',
+      requireInteraction: eventType === 'approval_needed',
+      data: {
+        url: targetUrl,
+        eventType,
+        accountId: data.accountId,
+        taskId: data.taskId,
+      },
+      tag: data.tag || `${eventType}:${data.taskId || 'default'}`,
     })
   );
 });

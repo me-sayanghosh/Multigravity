@@ -9,10 +9,12 @@
   },
   "dependencies": {
     "@multigravity/shared": "*",
+    "web-push": "^4.0.0",
     "ws": "^8.23.1"
   },
   "devDependencies": {
     "@multigravity/crypto": "*",
+    "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.2"
   }
 }

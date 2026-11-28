@@ -5,6 +5,14 @@ import { APP_NAME } from '@multigravity/shared';
 import { createRelayServer } from './relay-server.js';
 
 export { RelayServer, createRelayServer } from './relay-server.js';
+export { RelayPushService } from './push-service.js';
+export type {
+  PushEventType,
+  PushNotificationPayload,
+  PushSenderFn,
+  StoredPushEntry,
+  VapidKeyPair,
+} from './push-service.js';
 export type {
   DeviceRole,
   RelayServerOptions,

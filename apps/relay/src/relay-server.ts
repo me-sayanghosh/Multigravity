@@ -1,6 +1,13 @@
 import http from 'node:http';
 import { URL } from 'node:url';
 import WebSocket, { WebSocketServer } from 'ws';
+import type { PushSubscription } from 'web-push';
+import {
+  RelayPushService,
+  type PushEventType,
+  type PushSenderFn,
+  type VapidKeyPair,
+} from './push-service.js';
 
 export type DeviceRole = 'desktop' | 'mobile';
 
@@ -45,6 +52,8 @@ export interface RelayServerOptions {
   maxFramesPerWindow?: number;
   frameRateWindowMs?: number;
   maxConnectionsPerMinutePerIp?: number;
+  vapidKeys?: VapidKeyPair;
+  pushSender?: PushSenderFn;
 }
 
 interface ClientSession {
@@ -77,12 +86,13 @@ function isNonEmptyString(val: unknown): val is string {
 }
 
 export class RelayServer {
-  private readonly options: Required<RelayServerOptions>;
+  private readonly options: Omit<Required<RelayServerOptions>, 'vapidKeys' | 'pushSender'>;
   private readonly httpServer: http.Server;
   private readonly wss: WebSocketServer;
   private readonly rooms = new Map<string, RoomState>();
   private readonly sessions = new Map<WebSocket, ClientSession>();
   private readonly ipConnectionHits = new Map<string, number[]>();
+  readonly pushService: RelayPushService;
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private listeningPort: number | null = null;
 
@@ -97,22 +107,13 @@ export class RelayServer {
       frameRateWindowMs: options.frameRateWindowMs ?? 10_000,
       maxConnectionsPerMinutePerIp: options.maxConnectionsPerMinutePerIp ?? 120,
     };
+    this.pushService = new RelayPushService({
+      vapidKeys: options.vapidKeys,
+      pushSender: options.pushSender,
+    });
 
     this.httpServer = http.createServer((req, res) => {
-      const url = new URL(req.url ?? '/', 'http://localhost');
-      if (url.pathname === '/healthz' && req.method === 'GET') {
-        const body = JSON.stringify({
-          status: 'ok',
-          service: 'multigravity-relay',
-          rooms: this.rooms.size,
-          connections: this.sessions.size,
-        });
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(body);
-        return;
-      }
-      res.writeHead(404, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Not found' }));
+      void this.handleHttpRequest(req, res);
     });
 
     this.wss = new WebSocketServer({
@@ -338,6 +339,11 @@ export class RelayServer {
       return;
     }
 
+    if (type === 'push_dispatch') {
+      void this.handleWsPushDispatch(session, parsed);
+      return;
+    }
+
     if (type === 'relay_frame') {
       this.handleRelayFrame(session, parsed as unknown as Partial<RelayWireCipherFrame>);
       return;
@@ -423,6 +429,7 @@ export class RelayServer {
       target.ws.close(4003, 'Device revoked');
       room?.mobiles.delete(msg.targetDeviceId);
     }
+    this.pushService.unsubscribe(session.roomId!, msg.targetDeviceId);
   }
 
   private handleRelayFrame(session: ClientSession, frame: Partial<RelayWireCipherFrame>): void {
@@ -541,6 +548,140 @@ export class RelayServer {
     if (!room.desktop && room.mobiles.size === 0 && room.lastSeenDesktopAt === null) {
       this.rooms.delete(session.roomId);
     }
+  }
+
+  private async handleWsPushDispatch(
+    session: ClientSession,
+    msg: Record<string, unknown>
+  ): Promise<void> {
+    if (session.role !== 'desktop' || !session.roomId || msg.roomId !== session.roomId) {
+      this.sendJson(session.ws, {
+        type: 'error',
+        code: 'FORBIDDEN_CONTROL_FRAME',
+        message: 'Only the room desktop host may dispatch push notifications.',
+      });
+      return;
+    }
+    const eventType = String(msg.eventType ?? '') as PushEventType;
+    if (eventType !== 'task_done' && eventType !== 'approval_needed' && eventType !== 'quota_hit') {
+      return;
+    }
+    await this.pushService.dispatch({
+      roomId: session.roomId,
+      targetDeviceId: typeof msg.targetDeviceId === 'string' ? msg.targetDeviceId : undefined,
+      payload: {
+        eventType,
+        title: String(msg.title ?? 'Multi-Gravity'),
+        body: String(msg.body ?? ''),
+        accountId: String(msg.accountId ?? ''),
+        taskId: String(msg.taskId ?? ''),
+      },
+    });
+  }
+
+  private async readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) {
+      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+  }
+
+  private async handleHttpRequest(
+    req: http.IncomingMessage,
+    res: http.ServerResponse
+  ): Promise<void> {
+    const corsHeaders = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type',
+      'content-type': 'application/json',
+    };
+
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, corsHeaders);
+      res.end();
+      return;
+    }
+
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    if (url.pathname === '/healthz' && req.method === 'GET') {
+      res.writeHead(200, corsHeaders);
+      res.end(
+        JSON.stringify({
+          status: 'ok',
+          service: 'multigravity-relay',
+          rooms: this.rooms.size,
+          connections: this.sessions.size,
+        })
+      );
+      return;
+    }
+
+    if (url.pathname === '/push/vapid-public-key' && req.method === 'GET') {
+      res.writeHead(200, corsHeaders);
+      res.end(JSON.stringify({ publicKey: this.pushService.getVapidPublicKey() }));
+      return;
+    }
+
+    if (url.pathname === '/push/subscribe' && req.method === 'POST') {
+      try {
+        const body = await this.readJsonBody(req);
+        const roomId = String(body.roomId ?? '');
+        const deviceId = String(body.deviceId ?? '');
+        const subscription = body.subscription as PushSubscription | undefined;
+        if (!roomId || !deviceId || !subscription?.endpoint) {
+          res.writeHead(400, corsHeaders);
+          res.end(JSON.stringify({ error: 'roomId, deviceId, and valid subscription required' }));
+          return;
+        }
+        this.pushService.subscribe(roomId, deviceId, subscription);
+        res.writeHead(201, corsHeaders);
+        res.end(JSON.stringify({ subscribed: true }));
+      } catch {
+        res.writeHead(400, corsHeaders);
+        res.end(JSON.stringify({ error: 'Invalid subscription payload' }));
+      }
+      return;
+    }
+
+    if (url.pathname === '/push/dispatch' && req.method === 'POST') {
+      try {
+        const body = await this.readJsonBody(req);
+        const roomId = String(body.roomId ?? '');
+        const eventType = String(body.eventType ?? '') as PushEventType;
+        if (
+          !roomId ||
+          (eventType !== 'task_done' &&
+            eventType !== 'approval_needed' &&
+            eventType !== 'quota_hit')
+        ) {
+          res.writeHead(400, corsHeaders);
+          res.end(JSON.stringify({ error: 'Invalid push dispatch parameters' }));
+          return;
+        }
+        const result = await this.pushService.dispatch({
+          roomId,
+          targetDeviceId: typeof body.targetDeviceId === 'string' ? body.targetDeviceId : undefined,
+          payload: {
+            eventType,
+            title: String(body.title ?? 'Multi-Gravity'),
+            body: String(body.body ?? ''),
+            accountId: String(body.accountId ?? ''),
+            taskId: String(body.taskId ?? ''),
+          },
+        });
+        res.writeHead(200, corsHeaders);
+        res.end(JSON.stringify(result));
+      } catch {
+        res.writeHead(400, corsHeaders);
+        res.end(JSON.stringify({ error: 'Invalid dispatch body' }));
+      }
+      return;
+    }
+
+    res.writeHead(404, corsHeaders);
+    res.end(JSON.stringify({ error: 'Not found' }));
   }
 
   private pruneStaleSessions(): void {
