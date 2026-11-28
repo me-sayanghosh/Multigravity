@@ -141,3 +141,122 @@ textarea:focus-visible,
     animation: none;
   }
 }
+
+.mg-rail-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+}
+
+.mg-rail-summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.mg-rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.mg-rail-empty {
+  padding: 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mg-account-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 10px;
+  cursor: pointer;
+}
+
+.mg-account-item:hover {
+  background: var(--bg-hover);
+}
+
+.mg-account-item--active {
+  background: var(--bg-active);
+  border-color: var(--accent);
+}
+
+.mg-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mg-account-label {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-shortcut,
+.mg-task-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mg-rail-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+}
+
+.mg-nav-btn,
+.mg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.mg-nav-btn:hover,
+.mg-btn:hover {
+  background: var(--bg-hover);
+}
+
+.mg-nav-btn--active {
+  background: var(--bg-active);
+  border-color: var(--accent);
+}
+
+.mg-btn--primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+.mg-btn--primary:hover {
+  opacity: 0.92;
+  background: var(--accent);
+}

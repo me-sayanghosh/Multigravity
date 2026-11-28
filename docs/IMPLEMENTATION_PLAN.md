@@ -82,7 +82,7 @@
   - _Verify:_ State machine unit tests cover all valid transitions and timestamps.
 - [x] **Step 029** — Implement Zustand store in React renderer keyed by `accountId` with throttled/batched IPC event subscription.
   - _Verify:_ Store unit tests verify switching `activeAccountId` preserves background streams.
-- [ ] **Step 030** — Build `AccountRail` UI component (label, non-color-only status badge with icon+text, running-task count, active highlight).
+- [x] **Step 030** — Build `AccountRail` UI component (label, non-color-only status badge with icon+text, running-task count, active highlight).
   - _Verify:_ Component tests assert all 6 statuses render distinct icon+text labels.
 - [ ] **Step 031** — Build prototype `TaskView` UI component (streaming messages/logs, prompt composer, start/stop controls).
   - _Verify:_ Switching between 2 accounts renders each account's live stream without stopping either.
