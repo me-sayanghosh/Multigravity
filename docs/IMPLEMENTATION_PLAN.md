@@ -33,7 +33,7 @@
   - *Verify:* Script spawns two isolated `agy` environments without colliding config files.
 - [ ] **Step 007** — Verify simultaneous authenticated sessions across 2+ isolated profiles with zero sign-outs when switching/running concurrently.
   - *Verify:* Both accounts execute a test prompt concurrently and return distinct responses.
-- [ ] **Step 008** — Verify `agy models` per account and parse model availability + effort tiers (`Hydrogen` Low/Medium/High/Extra->`xhigh`, fixed Orchestrator `Carbon`/`Argon`).
+- [x] **Step 008** — Verify `agy models` per account and parse model availability + effort tiers (`Hydrogen` Low/Medium/High/Extra->`xhigh`, fixed Orchestrator `Carbon`/`Argon`).
   - *Verify:* Parser script extracts per-account model JSON accurately.
 - [ ] **Step 009** — Test `agy -p --output-format stream-json --input-format stream-json` multi-turn NDJSON streaming (`init`, `step_update`, `result`, `usage`).
   - *Verify:* Multi-turn script preserves `conversation_id` and emits `usage` counts.
