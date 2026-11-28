@@ -155,7 +155,7 @@
   - _Verify:_ `electron-builder --dir` builds unpacked app bundle cleanly.
 - [x] **Step 063** — Implement `electron-updater` auto-update manager and Settings UI controls (`Check for updates`, download progress, `Restart to update`) (FR10).
   - _Verify:_ Update-manager unit tests cover available, downloading, downloaded, and error states.
-- [ ] **Step 064** — Add macOS notarization script/config and Windows code-signing CI pipeline (`.github/workflows/build-release.yml`) (FR10).
+- [x] **Step 064** — Add macOS notarization script/config and Windows code-signing CI pipeline (`.github/workflows/build-release.yml`) (FR10).
   - _Verify:_ Workflow YAML validates and dry-run packaging succeeds.
 - [ ] **Step 065** — Verify packaged macOS app bundle launch (`< 5s` startup, SQLite init, `agy` binary detection outside login shell `PATH`).
   - _Verify:_ Packaged `.app` smoke test passes.

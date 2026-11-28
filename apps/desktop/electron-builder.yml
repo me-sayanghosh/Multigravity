@@ -4,6 +4,7 @@ copyright: Copyright © 2026 Multi-Gravity
 electronVersion: 36.9.5
 asar: true
 npmRebuild: false
+afterSign: scripts/notarize.mjs
 directories:
   buildResources: assets
   output: release
