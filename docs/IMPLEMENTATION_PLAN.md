@@ -72,7 +72,7 @@
   - _Verify:_ Mock adapter passes contract test suite.
 - [x] **Step 024** — Implement `AgyCliAdapter` with launch-time binary lookup, pinned version check, and missing-CLI diagnostic error.
   - _Verify:_ Unit tests verify version parsing and missing-CLI error path.
-- [ ] **Step 025** — Implement `ProfileDirectoryManager` creating isolated per-account profile roots (`profiles/<accountId>`) and guaranteeing zero secrets in DB/logs.
+- [x] **Step 025** — Implement `ProfileDirectoryManager` creating isolated per-account profile roots (`profiles/<accountId>`) and guaranteeing zero secrets in DB/logs.
   - _Verify:_ Unit test asserts separate profile paths per account and strict `0700` permissions.
 - [ ] **Step 026** — Implement `EngineProcessSupervisor` spawning one isolated Node child process per account lazily with crash isolation.
   - _Verify:_ Crash test kills Engine A and asserts Engine B continues streaming uninterrupted.
