@@ -16,6 +16,7 @@ import type {
   EngineSessionOptions,
   IAgentEngineAdapter,
 } from './adapter.js';
+import { parseAcpNotification, parseAcpPermissionParams } from './stream-parser.js';
 
 export const PINNED_ENGINE_VERSION = '1.5.19';
 
@@ -306,62 +307,17 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       }
 
       if (method === 'session/request_permission' && id !== undefined) {
-        const params = (msg['params'] ?? {}) as {
-          toolCall?: { title?: string; kind?: string };
-        };
-        const reqId = randomUUID();
-        pendingPermissions.set(reqId, id);
-        const title = params.toolCall?.title ?? 'Tool permission requested';
-        const rawKind = params.toolCall?.kind;
-        const kind = rawKind === 'execute' ? 'execute' : rawKind === 'delete' ? 'delete' : 'other';
-        emit({
-          type: 'permission_request',
-          request: {
-            id: reqId,
-            title,
-            kind,
-            riskLevel: kind === 'delete' ? 'high' : 'medium',
-            commandOrPath: title,
-            createdAt: Date.now(),
-          },
-        });
+        const params = (msg['params'] ?? {}) as Record<string, unknown>;
+        const permEvent = parseAcpPermissionParams(params);
+        pendingPermissions.set(permEvent.request.id, id);
+        emit(permEvent);
         return;
       }
 
       if (method === 'session/update') {
-        const params = (msg['params'] ?? {}) as {
-          update?: {
-            sessionUpdate?: string;
-            content?: { text?: string };
-            toolCallId?: string;
-            title?: string;
-            status?: string;
-            usage?: Record<string, number>;
-          };
-        };
-        const upd = params.update;
-        if (!upd) return;
-        if (upd.sessionUpdate === 'agent_message_chunk' && upd.content?.text) {
-          emit({ type: 'text_delta', delta: upd.content.text });
-        } else if (upd.sessionUpdate === 'tool_call' || upd.sessionUpdate === 'tool_call_update') {
-          emit({
-            type: 'tool_call',
-            toolCallId: upd.toolCallId ?? randomUUID(),
-            title: upd.title ?? 'Tool call',
-            status: upd.status === 'completed' ? 'done' : 'running',
-          });
-        } else if (upd.sessionUpdate === 'usage_update' && upd.usage) {
-          emit({
-            type: 'usage',
-            usage: {
-              tokensIn: upd.usage['inputTokens'] ?? 0,
-              tokensOut: upd.usage['outputTokens'] ?? 0,
-              thinkingTokens: upd.usage['thoughtTokens'] ?? 0,
-              cacheReadTokens: upd.usage['cachedReadTokens'] ?? 0,
-              totalTokens: upd.usage['totalTokens'] ?? 0,
-            },
-          });
-        }
+        const params = (msg['params'] ?? {}) as Record<string, unknown>;
+        const ev = parseAcpNotification(params);
+        if (ev) emit(ev);
       }
     });
 
