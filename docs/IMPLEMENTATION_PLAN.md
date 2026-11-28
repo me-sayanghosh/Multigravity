@@ -190,7 +190,7 @@
 
 ## Milestone 3A: Fast Follow P1 — Meter, Overview, Notifications, Queue & Remote Control (Steps 79–108)
 
-- [ ] **Step 079** — Implement `UsageRepository` (`usage_records` table) persisting per-account, per-task, and per-folder token metrics (FR11).
+- [x] **Step 079** — Implement `UsageRepository` (`usage_records` table) persisting per-account, per-task, and per-folder token metrics (FR11).
   - _Verify:_ Repository tests verify accurate aggregation queries.
 - [ ] **Step 080** — Implement `TokenMeterService` tracking per-folder-read, per-task, and per-account usage (`< 10%` variance vs engine-reported totals) (FR11).
   - _Verify:_ Reconciliation unit test asserts meter vs engine `usage` variance `< 10%`.
