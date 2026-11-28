@@ -27,7 +27,7 @@
   - *Verify:* Protocol spec covers streaming events, interactive permission prompts, model/effort flags (`xhigh` for Extra), and exit/error codes.
 - [x] **Step 004** — Install Antigravity CLI (`agy`) locally and verify `agy --version` and binary path discovery.
   - *Verify:* `agy --version` exits 0; exact version recorded for adapter pinning.
-- [ ] **Step 005** — Probe `agy --help`, `agy acp --help`, and `agy models --help` to capture exact CLI flags supported on this machine.
+- [x] **Step 005** — Probe `agy --help`, `agy acp --help`, and `agy models --help` to capture exact CLI flags supported on this machine.
   - *Verify:* Probe output archived in `docs/CLI_PROBE.md`.
 - [ ] **Step 006** — Build profile-isolation spike script (`scripts/spike-profile-isolation.mjs`) testing per-account `HOME` / `XDG_CONFIG_HOME` / Keychain vs `user-data` isolation.
   - *Verify:* Script spawns two isolated `agy` environments without colliding config files.
