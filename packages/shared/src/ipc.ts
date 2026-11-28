@@ -51,6 +51,7 @@ export interface EngineHealthStatus {
   binaryPath: string | null;
   version: string | null;
   pinnedVersion: string;
+  supportedRange?: string;
   compatible: boolean;
   errorMessage?: string;
 }

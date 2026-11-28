@@ -150,8 +150,16 @@ export class AppCore {
     this.powerManager.reconcile(activeCount);
   }
 
-  checkEngineHealth(): Promise<EngineHealthStatus> {
-    return this.adapter.checkHealth();
+  async checkEngineHealth(): Promise<EngineHealthStatus> {
+    const health = await this.adapter.checkHealth();
+    if (health.installed && !health.compatible) {
+      this.logger.warn('engine', 'Installed agy version mismatches pinned range', {
+        version: health.version,
+        pinnedVersion: health.pinnedVersion,
+        supportedRange: health.supportedRange,
+      });
+    }
+    return health;
   }
 
   async addAccount(label: string): Promise<Account> {

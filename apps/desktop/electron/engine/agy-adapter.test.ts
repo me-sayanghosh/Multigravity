@@ -5,6 +5,7 @@ import {
   classifyAgyError,
   getCandidateAgyPaths,
   isEngineVersionCompatible,
+  loadEnginePinConfig,
   locateAgyBinary,
   PINNED_ENGINE_VERSION,
 } from './agy-adapter.js';
@@ -50,5 +51,9 @@ describe('AgyCliAdapter discovery and version pinning', () => {
     expect(classifyAgyError(-32000, 'Authentication required')).toBe('auth_required');
     expect(classifyAgyError(429, 'RESOURCE_EXHAUSTED: Quota exceeded')).toBe('quota_hit');
     expect(classifyAgyError(-32603, 'Unknown internal failure')).toBe('error');
+
+    const pin = loadEnginePinConfig();
+    expect(pin.pinnedVersion).toBe(PINNED_ENGINE_VERSION);
+    expect(pin.supportedRange).toContain('>=1.5.19');
   });
 });

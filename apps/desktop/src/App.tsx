@@ -4,6 +4,7 @@ import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
 import { AppShell } from './components/AppShell';
 import { DiffReview } from './components/DiffReview';
+import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
 import type { DraftFolderAttachment } from './components/FolderChips';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
@@ -36,6 +37,7 @@ export function App() {
   const [foldersByAccount, setFoldersByAccount] = useState<Record<string, DraftFolderAttachment[]>>(
     {}
   );
+  const [compatDismissed, setCompatDismissed] = useState(false);
 
   const accounts = accountOrder
     .map((id) => accountsById[id])
@@ -288,6 +290,15 @@ export function App() {
           </p>
         </section>
       )}
+      <EngineCompatibilityModal
+        engineHealth={engineHealth}
+        dismissed={compatDismissed}
+        onDismiss={() => setCompatDismissed(true)}
+        onOpenAccounts={() => {
+          setCompatDismissed(true);
+          setActiveScreen('accounts');
+        }}
+      />
     </AppShell>
   );
 }

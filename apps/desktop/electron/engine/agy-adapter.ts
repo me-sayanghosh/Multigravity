@@ -19,6 +19,41 @@ import type {
 import { parseAcpNotification, parseAcpPermissionParams } from './stream-parser.js';
 
 export const PINNED_ENGINE_VERSION = '1.5.19';
+export const SUPPORTED_ENGINE_RANGE = '>=1.5.19 <2.0.0';
+
+export interface EnginePinConfig {
+  engine: string;
+  pinnedVersion: string;
+  supportedRange: string;
+}
+
+export function loadEnginePinConfig(pinFilePath?: string): EnginePinConfig {
+  const candidates = pinFilePath
+    ? [pinFilePath]
+    : [
+        path.resolve(process.cwd(), 'docs/ENGINE_PIN.json'),
+        path.resolve(process.cwd(), '../../docs/ENGINE_PIN.json'),
+      ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8')) as Partial<EnginePinConfig>;
+        return {
+          engine: parsed.engine ?? 'agy',
+          pinnedVersion: parsed.pinnedVersion ?? PINNED_ENGINE_VERSION,
+          supportedRange: parsed.supportedRange ?? SUPPORTED_ENGINE_RANGE,
+        };
+      }
+    } catch {
+      // fall through to default pin
+    }
+  }
+  return {
+    engine: 'agy',
+    pinnedVersion: PINNED_ENGINE_VERSION,
+    supportedRange: SUPPORTED_ENGINE_RANGE,
+  };
+}
 
 export class EngineMissingError extends Error {
   constructor(message = 'Antigravity CLI (agy) was not found on this machine.') {
@@ -145,13 +180,15 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
   }
 
   async checkHealth(): Promise<EngineHealthStatus> {
+    const pin = loadEnginePinConfig();
     const bin = this.customBinaryPath ?? locateAgyBinary();
     if (!bin || !fs.existsSync(bin)) {
       return {
         installed: false,
         binaryPath: null,
         version: null,
-        pinnedVersion: PINNED_ENGINE_VERSION,
+        pinnedVersion: pin.pinnedVersion,
+        supportedRange: pin.supportedRange,
         compatible: false,
         errorMessage: 'Antigravity CLI (agy) binary not found.',
       };
@@ -159,23 +196,25 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
 
     try {
       const version = await this.readVersion(bin);
-      const compatible = isEngineVersionCompatible(version, PINNED_ENGINE_VERSION);
+      const compatible = isEngineVersionCompatible(version, pin.pinnedVersion);
       return {
         installed: true,
         binaryPath: bin,
         version,
-        pinnedVersion: PINNED_ENGINE_VERSION,
+        pinnedVersion: pin.pinnedVersion,
+        supportedRange: pin.supportedRange,
         compatible,
         errorMessage: compatible
           ? undefined
-          : `Installed agy v${version} is outside tested range for pinned v${PINNED_ENGINE_VERSION}.`,
+          : `Installed agy v${version} is outside supported range (${pin.supportedRange}) for pinned v${pin.pinnedVersion}.`,
       };
     } catch (err) {
       return {
         installed: true,
         binaryPath: bin,
         version: null,
-        pinnedVersion: PINNED_ENGINE_VERSION,
+        pinnedVersion: pin.pinnedVersion,
+        supportedRange: pin.supportedRange,
         compatible: false,
         errorMessage: err instanceof Error ? err.message : String(err),
       };
