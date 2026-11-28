@@ -212,7 +212,7 @@
   - _Verify:_ Protocol spec covers threat model and every remote action/event.
 - [x] **Step 089** — Implement `packages/crypto` E2EE library (key generation, ECDH shared key derivation, AES-256-GCM encrypt/decrypt, signature verification).
   - _Verify:_ Crypto test suite verifies tamper detection, replay rejection, and cross-runtime Node/WebCrypto compatibility.
-- [ ] **Step 090** — Build `apps/relay` small Node WebSocket relay service (room registration, blind ciphertext forwarding, heartbeat/presence, rate limits).
+- [x] **Step 090** — Build `apps/relay` small Node WebSocket relay service (room registration, blind ciphertext forwarding, heartbeat/presence, rate limits).
   - _Verify:_ Relay starts cleanly with zero plaintext inspection.
 - [ ] **Step 091** — Write `apps/relay` integration tests (pair handshake forwarding, reconnect recovery, `< 2s` relay latency).
   - _Verify:_ Integration suite passes.
