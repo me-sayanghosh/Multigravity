@@ -54,7 +54,7 @@
   - _Verify:_ `npm run lint && npm run typecheck && npm test` passes.
 - [x] **Step 015** — Define core domain types in `packages/shared` for the 7 entities (`Account`, `Task`, `WorkspaceRoot`, `Message`, `ChangeSet`, `UsageRecord`, `PairedDevice`) and `AccountStatus`.
   - _Verify:_ Type unit tests / schema validation tests pass.
-- [ ] **Step 016** — Define model & effort catalog types (`low | medium | high | xhigh`, fixed-config orchestrators, default `medium` helper) in `packages/shared`.
+- [x] **Step 016** — Define model & effort catalog types (`low | medium | high | xhigh`, fixed-config orchestrators, default `medium` helper) in `packages/shared`.
   - _Verify:_ `vitest` validates effort mapping (`Extra` <-> `xhigh`) and disabled-state metadata.
 - [ ] **Step 017** — Define typed IPC channel contracts & Event Bus payload types in `packages/shared`.
   - _Verify:_ Shared IPC contract compiles cleanly across main, preload, and renderer.
