@@ -533,6 +533,7 @@ a:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 28px;
   height: 28px;
   border-radius: 999px;
@@ -541,16 +542,19 @@ a:focus-visible,
   color: var(--bg-app);
   cursor: pointer;
   transition:
+    background-color 120ms ease,
     opacity 120ms ease,
     transform 120ms ease;
 }
 
 .mg-send-circle:hover:not(:disabled) {
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
 .mg-send-circle:disabled {
-  opacity: 0.28;
+  background: var(--bg-active);
+  color: var(--text-muted);
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -604,6 +608,16 @@ a:focus-visible,
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.mg-task-model-tag {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
 }
 
 .mg-select {
@@ -1168,12 +1182,17 @@ a:focus-visible,
 .mg-composer {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 14px 10px;
+  gap: 8px;
+  padding: 10px 12px 9px;
   background: var(--bg-composer);
   border: 1px solid var(--border-strong);
   border-radius: 14px;
   box-shadow: var(--shadow-composer);
+  transition: border-color 140ms ease;
+}
+
+.mg-composer:focus-within {
+  border-color: rgba(141, 162, 251, 0.35);
 }
 
 .mg-textarea {
@@ -1181,11 +1200,11 @@ a:focus-visible,
   resize: none;
   background: transparent;
   border: 0;
-  padding: 4px 2px;
+  padding: 2px 2px 4px;
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--text-primary);
-  min-height: 44px;
+  min-height: 40px;
 }
 
 .mg-textarea:focus-visible {
@@ -1202,25 +1221,33 @@ a:focus-visible,
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding-top: 2px;
 }
 
 .mg-composer-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .mg-composer-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
-.mg-composer-hint {
-  font-size: 11px;
+.mg-composer-queue-btn {
+  padding: 4px 8px;
+  font-size: 11.5px;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mg-composer-queue-btn:hover {
+  color: var(--text-primary);
 }
 
 .mg-panel {
@@ -1319,14 +1346,14 @@ a:focus-visible,
 .mg-picker-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .mg-picker-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .mg-picker-label {
@@ -1337,20 +1364,28 @@ a:focus-visible,
 
 .mg-effort-group,
 .mg-effort-disabled {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   flex-wrap: wrap;
 }
 
 .mg-effort-btn {
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   border-radius: 6px;
-  padding: 3px 8px;
-  font-size: 11.5px;
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 1.35;
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .mg-effort-btn:hover {
@@ -1360,7 +1395,6 @@ a:focus-visible,
 
 .mg-effort-btn--active {
   background: var(--bg-active);
-  border-color: var(--border-strong);
   color: var(--text-primary);
   font-weight: 600;
 }
@@ -1374,6 +1408,7 @@ a:focus-visible,
   font-size: 11px;
   color: var(--text-muted);
   margin-left: 4px;
+  padding-right: 4px;
 }
 
 .mg-folder-section {
@@ -1382,11 +1417,22 @@ a:focus-visible,
   gap: 6px;
 }
 
-.mg-folder-toolbar {
+.mg-folder-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+}
+
+.mg-attach-btn {
+  padding: 3px 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  border-radius: 999px;
+}
+
+.mg-attach-btn:hover:not(:disabled) {
+  color: var(--text-primary);
 }
 
 .mg-folder-chips {
@@ -1398,34 +1444,46 @@ a:focus-visible,
 .mg-folder-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  padding: 3px 8px;
+  padding: 2px 5px 2px 9px;
   font-size: 11.5px;
 }
 
 .mg-folder-name {
   font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mg-chip-sep {
+  width: 1px;
+  height: 11px;
+  margin: 0 2px;
+  background: var(--border-strong);
 }
 
 .mg-chip-btn,
 .mg-chip-remove {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  border: 1px solid transparent;
-  background: var(--bg-hover);
+  gap: 3px;
+  border: 0;
+  background: transparent;
   border-radius: 999px;
-  padding: 2px 7px;
+  padding: 2px 6px;
   font-size: 11px;
   cursor: pointer;
-  color: var(--text-secondary);
+  color: var(--text-muted);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .mg-chip-btn:hover,
 .mg-chip-remove:hover {
+  background: var(--bg-hover);
   color: var(--text-primary);
 }
 
@@ -1455,9 +1513,15 @@ a:focus-visible,
 
 .mg-select--ghost {
   border-color: transparent;
-  padding: 4px 6px;
+  padding: 3px 6px;
   font-size: 12px;
+  font-weight: 500;
   color: var(--text-secondary);
+  width: auto;
+  max-width: 158px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mg-select--ghost:hover {
@@ -1716,8 +1780,19 @@ a:focus-visible,
 }
 
 .mg-token-meter-trigger {
-  font-size: 11.5px;
-  padding: 4px 8px;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-token-meter-trigger:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
 }
 
 .mg-token-popover {

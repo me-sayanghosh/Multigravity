@@ -39,77 +39,77 @@ export function FolderChips({
 
   return (
     <div className="mg-folder-section" aria-label="Attached workspace folders">
-      <div className="mg-folder-toolbar">
+      <div className="mg-folder-row">
+        {folders.length > 0 && (
+          <div className="mg-folder-chips">
+            {folders.map((folder) => {
+              const baseName =
+                folder.folderPath.split(/[\\/]/).filter(Boolean).pop() ?? folder.folderPath;
+              const isEditable = folder.mode === 'editable';
+              return (
+                <div key={folder.folderPath} className="mg-folder-chip" title={folder.folderPath}>
+                  <span className="mg-folder-name">{baseName}</span>
+                  <span className="mg-chip-sep" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="mg-chip-btn"
+                    disabled={locked}
+                    aria-label={`Toggle mode for ${baseName}, currently ${folder.mode}`}
+                    onClick={() => onToggleMode(folder.folderPath)}
+                  >
+                    {isEditable ? (
+                      <Pencil size={11} aria-hidden="true" />
+                    ) : (
+                      <Lock size={11} aria-hidden="true" />
+                    )}
+                    <span>{isEditable ? 'Editable' : 'Read-only'}</span>
+                  </button>
+                  {folder.scan && (
+                    <span className="mg-chip-meta">
+                      {folder.scan.fileCount} files · {formatSize(folder.scan.totalBytes)}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="mg-chip-btn"
+                    aria-label={`Edit ignore patterns for ${baseName}`}
+                    onClick={() => {
+                      if (editingIgnoreFor === folder.folderPath) {
+                        setEditingIgnoreFor(null);
+                      } else {
+                        setEditingIgnoreFor(folder.folderPath);
+                        setIgnoreDraft(folder.ignorePatterns.join(', '));
+                      }
+                    }}
+                  >
+                    Ignore ({folder.ignorePatterns.length})
+                  </button>
+                  {!locked && (
+                    <button
+                      type="button"
+                      className="mg-chip-remove"
+                      aria-label={`Remove ${baseName}`}
+                      onClick={() => onRemoveFolder(folder.folderPath)}
+                    >
+                      <X size={11} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <button
           type="button"
-          className="mg-btn mg-btn--ghost"
-          style={{ padding: '3px 7px', fontSize: 12 }}
+          className="mg-btn mg-btn--ghost mg-attach-btn"
           disabled={locked}
           onClick={() => void onAddFolders()}
         >
-          <FolderPlus size={13} aria-hidden="true" />
+          <FolderPlus size={12} aria-hidden="true" />
           <span>Attach Folders</span>
         </button>
       </div>
-
-      {folders.length > 0 && (
-        <div className="mg-folder-chips">
-          {folders.map((folder) => {
-            const baseName =
-              folder.folderPath.split(/[\\/]/).filter(Boolean).pop() ?? folder.folderPath;
-            const isEditable = folder.mode === 'editable';
-            return (
-              <div key={folder.folderPath} className="mg-folder-chip" title={folder.folderPath}>
-                <span className="mg-folder-name">{baseName}</span>
-                <button
-                  type="button"
-                  className="mg-chip-btn"
-                  disabled={locked}
-                  aria-label={`Toggle mode for ${baseName}, currently ${folder.mode}`}
-                  onClick={() => onToggleMode(folder.folderPath)}
-                >
-                  {isEditable ? (
-                    <Pencil size={12} aria-hidden="true" />
-                  ) : (
-                    <Lock size={12} aria-hidden="true" />
-                  )}
-                  <span>{isEditable ? 'Editable' : 'Read-only'}</span>
-                </button>
-                {folder.scan && (
-                  <span className="mg-chip-meta">
-                    {folder.scan.fileCount} files · {formatSize(folder.scan.totalBytes)}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="mg-chip-btn"
-                  aria-label={`Edit ignore patterns for ${baseName}`}
-                  onClick={() => {
-                    if (editingIgnoreFor === folder.folderPath) {
-                      setEditingIgnoreFor(null);
-                    } else {
-                      setEditingIgnoreFor(folder.folderPath);
-                      setIgnoreDraft(folder.ignorePatterns.join(', '));
-                    }
-                  }}
-                >
-                  Ignore ({folder.ignorePatterns.length})
-                </button>
-                {!locked && (
-                  <button
-                    type="button"
-                    className="mg-chip-remove"
-                    aria-label={`Remove ${baseName}`}
-                    onClick={() => onRemoveFolder(folder.folderPath)}
-                  >
-                    <X size={12} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
 
       {editingIgnoreFor && (
         <div className="mg-ignore-editor">

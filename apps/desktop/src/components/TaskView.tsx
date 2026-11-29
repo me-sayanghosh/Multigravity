@@ -153,6 +153,9 @@ export function TaskView({
               </select>
             </>
           )}
+          <span className="mg-task-model-tag">
+            {activeTask ? `Model: ${activeTask.model}` : 'New task'}
+          </span>
         </div>
         <div className="mg-task-header-right">
           {tasks.length > 0 && activeTask && onNewTask && (
@@ -307,11 +310,6 @@ export function TaskView({
                   setSelectedEffort(effort);
                 }}
               />
-              <span className="mg-composer-hint">
-                {activeTask
-                  ? `Model: ${activeTask.model} · Effort: ${activeTask.effort}`
-                  : 'New task'}
-              </span>
             </div>
             <div className="mg-composer-actions">
               <TokenMeter
@@ -322,8 +320,7 @@ export function TaskView({
               {onEnqueueTask && (
                 <button
                   type="button"
-                  className="mg-btn mg-btn--ghost"
-                  style={{ padding: '4px 8px', fontSize: 12 }}
+                  className="mg-btn mg-btn--ghost mg-composer-queue-btn"
                   aria-expanded={showQueue}
                   onClick={() => setQueueOpen((prev) => !prev)}
                 >
