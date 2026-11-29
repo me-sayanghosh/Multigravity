@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AgyCliAdapter,
@@ -65,5 +68,95 @@ describe('AgyCliAdapter discovery and version pinning', () => {
     const pin = loadEnginePinConfig();
     expect(pin.pinnedVersion).toBe(PINNED_ENGINE_VERSION);
     expect(pin.supportedRange).toContain('>=1.5.19');
+  });
+
+  it('handles string JSON-RPC permission IDs and replays early session_ready event on subscribe', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-acp-mock-bin-'));
+    const profileDir = path.join(tmp, 'profile');
+    fs.mkdirSync(profileDir, { recursive: true });
+    const fakeAgyPath = path.join(tmp, 'fake-agy.mjs');
+
+    // Fake ACP binary speaking the exact wire shapes observed from `agy acp` v1.5.20
+    fs.writeFileSync(
+      fakeAgyPath,
+      `#!/usr/bin/env node
+import readline from 'node:readline';
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', (line) => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1 } }) + '\\n');
+  } else if (msg.method === 'session/new') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'conv-real-1' } }) + '\\n');
+  } else if (msg.method === 'session/set_config_option') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: {} }) + '\\n');
+  } else if (msg.method === 'session/prompt') {
+    // Emit permission request with STRING JSON-RPC id ("1") just like real agy acp
+    process.stdout.write(JSON.stringify({
+      jsonrpc: '2.0',
+      id: '1',
+      method: 'session/request_permission',
+      params: {
+        sessionId: 'conv-real-1',
+        toolCall: { title: 'ls -la', kind: 'execute', rawInput: { CommandLine: 'ls -la' } },
+        options: [
+          { optionId: 'allow_once_custom', name: 'Allow', kind: 'allow_once' },
+          { optionId: 'deny_once_custom', name: 'Deny', kind: 'reject_once' }
+        ]
+      }
+    }) + '\\n');
+    // Store prompt id to finish once permission reply arrives
+    globalThis.__promptRpcId = msg.id;
+  } else if (msg.id === '1' && msg.result) {
+    process.stdout.write(JSON.stringify({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Approved ok: ' + msg.result.outcome.optionId } } }
+    }) + '\\n');
+    process.stdout.write(JSON.stringify({
+      jsonrpc: '2.0',
+      id: globalThis.__promptRpcId,
+      result: { stopReason: 'end_turn', usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 } }
+    }) + '\\n');
+  }
+});
+`,
+      { mode: 0o755 }
+    );
+
+    const adapter = new AgyCliAdapter(fakeAgyPath);
+    const handle = await adapter.startSession({
+      accountId: 'acc-1',
+      taskId: 'task-1',
+      profileFolder: profileDir,
+      cwd: tmp,
+      model: 'gemini-4-hydrogen',
+      effort: 'low',
+    });
+
+    const events: Array<{ type: string; conversationId?: string; delta?: string }> = [];
+    let resolvedPermId: string | null = null;
+    handle.onEvent((ev) => {
+      events.push(ev as { type: string; conversationId?: string; delta?: string });
+      if (ev.type === 'permission_request') {
+        resolvedPermId = ev.request.id;
+        void handle.respondToPermission(ev.request.id, true);
+      }
+    });
+
+    // session_ready should have been replayed immediately on subscribe
+    expect(
+      events.some((e) => e.type === 'session_ready' && e.conversationId === 'conv-real-1')
+    ).toBe(true);
+
+    await handle.sendPrompt('check workspace');
+    expect(resolvedPermId).not.toBeNull();
+    expect(
+      events.some((e) => e.type === 'text_delta' && e.delta === 'Approved ok: allow_once_custom')
+    ).toBe(true);
+    expect(events.some((e) => e.type === 'turn_done')).toBe(true);
+
+    await handle.stop();
+    fs.rmSync(tmp, { recursive: true, force: true });
   });
 });

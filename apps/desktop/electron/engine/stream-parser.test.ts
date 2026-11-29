@@ -86,4 +86,63 @@ describe('ACP and stream-json parsers', () => {
 
     expect(parseStreamJsonLine('not-valid-json')).toEqual([]);
   });
+
+  it('parses real agy acp rawOutput, content fallback, used/size usage_update, and rawInput.CommandLine permissions', () => {
+    const toolEv = parseAcpNotification({
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'call_123',
+        title: 'ls -la',
+        status: 'completed',
+        rawOutput: { output: 'package.json\nsrc', exit_code: 0 },
+      },
+    });
+    expect(toolEv).toEqual({
+      type: 'tool_call',
+      toolCallId: 'call_123',
+      title: 'ls -la',
+      status: 'done',
+      output: 'package.json\nsrc',
+    });
+
+    const contentFallbackEv = parseAcpNotification({
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'call_456',
+        title: 'cat file',
+        status: 'completed',
+        content: [{ type: 'content', content: { type: 'text', text: 'fallback text' } }],
+      },
+    });
+    expect(contentFallbackEv).toMatchObject({ type: 'tool_call', output: 'fallback text' });
+
+    expect(
+      parseAcpNotification({
+        update: { sessionUpdate: 'usage_update', used: 11610, size: 1048576 },
+      })
+    ).toEqual({
+      type: 'usage',
+      usage: {
+        tokensIn: 11610,
+        tokensOut: 0,
+        thinkingTokens: 0,
+        cacheReadTokens: 0,
+        totalTokens: 11610,
+      },
+    });
+
+    const permEv = parseAcpPermissionParams(
+      {
+        toolCall: {
+          title: 'ls -la',
+          kind: 'execute',
+          rawInput: { CommandLine: 'sudo rm -rf /tmp/x' },
+        },
+      },
+      'perm-1'
+    );
+    expect(permEv.request.kind).toBe('delete');
+    expect(permEv.request.riskLevel).toBe('high');
+    expect(permEv.request.commandOrPath).toBe('sudo rm -rf /tmp/x');
+  });
 });

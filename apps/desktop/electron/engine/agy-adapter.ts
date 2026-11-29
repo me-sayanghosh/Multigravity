@@ -378,7 +378,12 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
     });
 
     const listeners = new Set<(event: EngineEvent) => void>();
+    const earlyEvents: EngineEvent[] = [];
     const emit = (event: EngineEvent) => {
+      if (listeners.size === 0) {
+        earlyEvents.push(event);
+        return;
+      }
       for (const listener of listeners) listener(event);
     };
 
@@ -387,7 +392,10 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       number,
       { resolve: (val: unknown) => void; reject: (err: Error) => void }
     >();
-    const pendingPermissions = new Map<string, number>();
+    const pendingPermissions = new Map<
+      string,
+      { rpcId: string | number; allowOptionId: string; denyOptionId: string }
+    >();
 
     const sendRpc = (method: string, params: unknown): Promise<unknown> => {
       const id = nextId++;
@@ -408,10 +416,12 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         return;
       }
 
-      const id = typeof msg['id'] === 'number' ? msg['id'] : undefined;
+      // JSON-RPC 2.0 allows id to be either a number or a string (`agy acp` uses string IDs like "1" for server->client requests)
+      const id =
+        typeof msg['id'] === 'number' || typeof msg['id'] === 'string' ? msg['id'] : undefined;
       const method = typeof msg['method'] === 'string' ? msg['method'] : undefined;
 
-      if (id !== undefined && !method && pendingRpc.has(id)) {
+      if (typeof id === 'number' && !method && pendingRpc.has(id)) {
         const entry = pendingRpc.get(id)!;
         pendingRpc.delete(id);
         const errObj = msg['error'] as { code?: number; message?: string } | undefined;
@@ -430,7 +440,20 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       if (method === 'session/request_permission' && id !== undefined) {
         const params = (msg['params'] ?? {}) as Record<string, unknown>;
         const permEvent = parseAcpPermissionParams(params);
-        pendingPermissions.set(permEvent.request.id, id);
+        const optionsList = Array.isArray(params['options'])
+          ? (params['options'] as Array<{ optionId?: unknown; kind?: unknown; name?: unknown }>)
+          : [];
+        const allowOpt = optionsList.find(
+          (o) => o.kind === 'allow_once' || /allow/i.test(String(o.optionId ?? o.name ?? ''))
+        );
+        const denyOpt = optionsList.find(
+          (o) => o.kind === 'reject_once' || /deny|reject/i.test(String(o.optionId ?? o.name ?? ''))
+        );
+        pendingPermissions.set(permEvent.request.id, {
+          rpcId: id,
+          allowOptionId: typeof allowOpt?.optionId === 'string' ? allowOpt.optionId : 'allow',
+          denyOptionId: typeof denyOpt?.optionId === 'string' ? denyOpt.optionId : 'deny',
+        });
         emit(permEvent);
         return;
       }
@@ -486,23 +509,27 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       pid: child.pid,
       onEvent(listener) {
         listeners.add(listener);
+        if (earlyEvents.length > 0) {
+          const replay = earlyEvents.splice(0, earlyEvents.length);
+          for (const ev of replay) listener(ev);
+        }
         return () => listeners.delete(listener);
       },
       setModelAndEffort: async (model: string, effort: EffortLevel) => {
         await this.applyConfigOptions(sendRpc, sessionId, model, effort);
       },
       respondToPermission: async (requestId: string, approved: boolean) => {
-        const rpcId = pendingPermissions.get(requestId);
-        if (rpcId === undefined) return;
+        const pending = pendingPermissions.get(requestId);
+        if (!pending) return;
         pendingPermissions.delete(requestId);
         child.stdin.write(
           JSON.stringify({
             jsonrpc: '2.0',
-            id: rpcId,
+            id: pending.rpcId,
             result: {
               outcome: {
                 outcome: 'selected',
-                optionId: approved ? 'allow' : 'deny',
+                optionId: approved ? pending.allowOptionId : pending.denyOptionId,
               },
             },
           }) + '\n'

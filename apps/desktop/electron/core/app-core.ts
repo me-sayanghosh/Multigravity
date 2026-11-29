@@ -404,33 +404,50 @@ export class AppCore {
     await this.compaction.compactIfNeeded(account.id, task.id);
     this.tokenMeter.beginTurn(task.id);
 
-    const activeTaskId = this.supervisor.getActiveTaskId(account.id);
-    if (!this.supervisor.hasActiveSession(account.id) || activeTaskId !== task.id) {
-      let dirs = this.taskWorkingDirs.get(task.id);
-      if (!dirs) {
-        const savedRoots = this.workspaceRoots.listByTask(task.id);
-        const resolvedDirs = savedRoots.map((r) =>
-          r.mode === 'editable' && r.worktreePath ? r.worktreePath : r.folderPath
-        );
-        dirs = {
-          cwd: resolvedDirs[0] ?? process.cwd(),
-          extraDirs: resolvedDirs.slice(1),
-        };
-        this.taskWorkingDirs.set(task.id, dirs);
+    try {
+      const activeTaskId = this.supervisor.getActiveTaskId(account.id);
+      if (!this.supervisor.hasActiveSession(account.id) || activeTaskId !== task.id) {
+        let dirs = this.taskWorkingDirs.get(task.id);
+        if (!dirs) {
+          const savedRoots = this.workspaceRoots.listByTask(task.id);
+          const resolvedDirs = savedRoots.map((r) =>
+            r.mode === 'editable' && r.worktreePath ? r.worktreePath : r.folderPath
+          );
+          dirs = {
+            cwd: resolvedDirs[0] ?? process.cwd(),
+            extraDirs: resolvedDirs.slice(1),
+          };
+          this.taskWorkingDirs.set(task.id, dirs);
+        }
+        await this.supervisor.startTaskSession({
+          accountId: account.id,
+          taskId: task.id,
+          profileFolder: account.profileFolder,
+          cwd: dirs.cwd,
+          additionalDirectories: dirs.extraDirs,
+          model: task.model,
+          effort: task.effort,
+          conversationId: task.conversationId,
+        });
       }
-      await this.supervisor.startTaskSession({
-        accountId: account.id,
-        taskId: task.id,
-        profileFolder: account.profileFolder,
-        cwd: dirs.cwd,
-        additionalDirectories: dirs.extraDirs,
-        model: task.model,
-        effort: task.effort,
-        conversationId: task.conversationId,
-      });
-    }
 
-    await this.supervisor.sendPrompt(account.id, prompt);
+      await this.supervisor.sendPrompt(account.id, prompt);
+    } catch (err) {
+      // Transition account & task out of 'running' if launching or sending to the engine fails
+      const message = err instanceof Error ? err.message : String(err);
+      const latestTask = this.tasks.getById(task.id);
+      if (
+        latestTask &&
+        (latestTask.state === 'running' || latestTask.state === 'waiting_approval')
+      ) {
+        this.stateMachine.handleEngineEvent(account.id, task.id, {
+          type: 'error',
+          code: 'ENGINE_SEND_FAILED',
+          message,
+        });
+      }
+      throw err;
+    }
   }
 
   async stopTask(taskId: string): Promise<void> {
