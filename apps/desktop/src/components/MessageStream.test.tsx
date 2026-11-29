@@ -60,4 +60,45 @@ describe('MessageStream (FR6)', () => {
     expect(html).not.toContain('**First item**');
     expect(html).not.toContain('](file://');
   });
+
+  it('renders Markdown tables, horizontal rules, and inline ChangeSet diff summary card', () => {
+    const msgs: Message[] = [
+      {
+        id: 'm-tbl',
+        taskId: 't1',
+        role: 'assistant',
+        content: '| File | Role |\n| --- | --- |\n| `App.tsx` | Shell |\n\n---\nDone.',
+        timestamp: 5,
+      },
+    ];
+
+    const html = renderToStaticMarkup(
+      <MessageStream
+        accountLabel="Work Pro"
+        messages={msgs}
+        changeSet={{
+          id: 'cs-1',
+          taskId: 't1',
+          diff: '',
+          files: [
+            { path: 'apps/desktop/src/App.tsx', status: 'modified', additions: 12, deletions: 3 },
+            { path: 'apps/desktop/src/styles/app.css', status: 'modified', additions: 40, deletions: 5 },
+          ],
+          reviewState: 'pending',
+          reviewComment: null,
+          createdAt: 1,
+          updatedAt: 2,
+        }}
+        onReviewDiff={() => {}}
+      />
+    );
+
+    expect(html).toContain('<table class="mg-md-table">');
+    expect(html).toContain('<hr class="mg-md-hr"/>');
+    expect(html).toContain('2 files changed');
+    expect(html).toContain('+52');
+    expect(html).toContain('-8');
+    expect(html).toContain('App.tsx');
+    expect(html).toContain('Review');
+  });
 });

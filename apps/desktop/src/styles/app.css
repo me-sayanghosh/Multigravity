@@ -644,12 +644,40 @@ a:focus-visible,
   padding: 6px 4px 14px;
 }
 
+.mg-stream-stage {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  gap: 14px;
+}
+
+.mg-minimap {
+  position: sticky;
+  top: 24px;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  flex-shrink: 0;
+}
+
+.mg-minimap-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
 .mg-stream-inner {
   width: 100%;
   max-width: 820px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  flex: 1;
+  min-width: 0;
 }
 
 .mg-stream-empty {
@@ -803,6 +831,41 @@ a:focus-visible,
   color: var(--text-secondary);
 }
 
+.mg-md-hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 8px 0;
+}
+
+.mg-md-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.mg-md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.mg-md-table th,
+.mg-md-table td {
+  padding: 7px 11px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mg-md-table th {
+  font-weight: 600;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.mg-md-table tr:last-child td {
+  border-bottom: 0;
+}
+
 .mg-inline-code {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -838,6 +901,146 @@ a:focus-visible,
   padding: 0 3px;
   border-radius: 3px;
   color: var(--accent);
+}
+
+.mg-file-ext[data-ext='TS'],
+.mg-file-ext[data-ext='TSX'] {
+  color: #38bdf8;
+}
+
+.mg-file-ext[data-ext='CSS'],
+.mg-file-ext[data-ext='SCSS'] {
+  color: #a78bfa;
+}
+
+.mg-file-ext[data-ext='JSON'],
+.mg-file-ext[data-ext='YML'],
+.mg-file-ext[data-ext='YAML'],
+.mg-file-ext[data-ext='JS'],
+.mg-file-ext[data-ext='JSX'],
+.mg-file-ext[data-ext='MJS'] {
+  color: #fbbf24;
+}
+
+.mg-file-ext[data-ext='MD'],
+.mg-file-ext[data-ext='TXT'] {
+  color: #4ade80;
+}
+
+.mg-turn-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mg-turn-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.mg-turn-copy-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.mg-inline-diff-card {
+  margin-top: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mg-inline-diff-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  gap: 10px;
+}
+
+.mg-inline-diff-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mg-diff-add {
+  color: var(--tone-success-fg);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.mg-diff-del {
+  color: var(--tone-danger-fg);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.mg-inline-diff-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mg-inline-diff-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.mg-inline-diff-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mg-inline-diff-name {
+  color: var(--text-primary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.mg-inline-diff-dir {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-inline-diff-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .mg-md-link {

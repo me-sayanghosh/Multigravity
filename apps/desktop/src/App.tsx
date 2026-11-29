@@ -179,12 +179,22 @@ export function App() {
         if (snap.accountId) setAccountTotalTokens(snap.accountId, snap.accountTotalTokens);
       });
     }
+    if (changeSetsByTask[activeTaskId] === undefined) {
+      void bridge
+        .getTaskDiff(activeTaskId)
+        .then((cs) => {
+          setChangeSetForTask(activeTaskId, cs);
+        })
+        .catch(() => {});
+    }
   }, [
     activeTaskId,
     messagesByTask,
     foldersByTask,
     usageByTask,
+    changeSetsByTask,
     setMessagesForTask,
+    setChangeSetForTask,
     setTaskUsage,
     setAccountTotalTokens,
   ]);
@@ -736,6 +746,7 @@ export function App() {
           accountTotalTokens={activeAccountTokens}
           queuedItems={activeQueue}
           pendingApprovals={activeApprovals}
+          changeSet={activeChangeSet}
           draftFolders={activeDraftFolders}
           onEnqueueTask={async (prompt, model, effort) => {
             if (!window.multigravity) return;

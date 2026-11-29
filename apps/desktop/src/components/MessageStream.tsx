@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronRight, Copy, FileText, Filter, Terminal } from 'lucide-react';
-import type { Message, MessageRole } from '@multigravity/shared';
+import { Check, ChevronDown, ChevronRight, Copy, FileDiff, FileText, Filter, Terminal } from 'lucide-react';
+import type { ChangeSet, Message, MessageRole } from '@multigravity/shared';
 
 interface TextSegment {
   kind: 'text' | 'code';
@@ -40,9 +40,32 @@ function getFileExtensionBadge(label: string, target: string): string {
   return clean.slice(dotIdx + 1, dotIdx + 5).toUpperCase();
 }
 
+function formatTurnAge(ts: number): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.floor(diffHr / 24)}d ago`;
+}
+
+function parseTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+}
+
+function isTableSeparatorRow(line: string): boolean {
+  const trimmed = line.trim();
+  return /^\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?$/.test(trimmed) || /^\|(\s*:?-+:?\s*\|)+$/.test(trimmed);
+}
+
 function renderInlineMarkdown(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  // Matches: [label](url), `code`, **bold**, or *italic*
   const tokenRe = /(\[[^\]]+\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+\*)/g;
   let lastIdx = 0;
   let key = 0;
@@ -64,7 +87,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
           const displayPath = decodeURIComponent(href.replace(/^file:\/\//, ''));
           nodes.push(
             <span key={key++} className="mg-file-pill" title={displayPath}>
-              <span className="mg-file-ext" aria-hidden="true">
+              <span className="mg-file-ext" data-ext={ext} aria-hidden="true">
                 {ext}
               </span>
               <span>{label}</span>
@@ -118,6 +141,12 @@ function renderMarkdownBlocks(body: string): ReactNode[] {
       continue;
     }
 
+    if (/^([-*_]){3,}$/.test(trimmed)) {
+      blocks.push(<hr key={key++} className="mg-md-hr" />);
+      i += 1;
+      continue;
+    }
+
     const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
     if (headingMatch) {
       const level = headingMatch[1]!.length;
@@ -143,6 +172,47 @@ function renderMarkdownBlocks(body: string): ReactNode[] {
         );
       }
       i += 1;
+      continue;
+    }
+
+    if (
+      trimmed.includes('|') &&
+      i + 1 < lines.length &&
+      isTableSeparatorRow(lines[i + 1] ?? '')
+    ) {
+      const headers = parseTableRow(trimmed);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length) {
+        const cur = (lines[i] ?? '').trim();
+        if (!cur || !cur.includes('|')) break;
+        rows.push(parseTableRow(cur));
+        i += 1;
+      }
+      blocks.push(
+        <div key={key++} className="mg-md-table-wrap">
+          <table className="mg-md-table">
+            <thead>
+              <tr>
+                {headers.map((h, hIdx) => (
+                  <th key={hIdx} scope="col">
+                    {renderInlineMarkdown(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rIdx) => (
+                <tr key={rIdx}>
+                  {headers.map((_, cIdx) => (
+                    <td key={cIdx}>{renderInlineMarkdown(row[cIdx] ?? '')}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
       continue;
     }
 
@@ -195,7 +265,14 @@ function renderMarkdownBlocks(body: string): ReactNode[] {
     const paraLines: string[] = [];
     while (i < lines.length) {
       const cur = (lines[i] ?? '').trim();
-      if (!cur || /^(#{1,4}\s+|>\s?|[-*]\s+|\d+\.\s+)/.test(cur)) break;
+      if (
+        !cur ||
+        /^([-*_]){3,}$/.test(cur) ||
+        /^(#{1,4}\s+|>\s?|[-*]\s+|\d+\.\s+)/.test(cur) ||
+        (cur.includes('|') && i + 1 < lines.length && isTableSeparatorRow(lines[i + 1] ?? ''))
+      ) {
+        break;
+      }
       paraLines.push(lines[i]!);
       i += 1;
     }
@@ -240,6 +317,99 @@ function CodeBlock({ lang, body }: { lang?: string; body: string }) {
   );
 }
 
+function TurnCopyButton({ content }: { content: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    void navigator.clipboard?.writeText(content).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      className="mg-turn-copy-btn"
+      aria-label="Copy response markdown"
+      onClick={handleCopy}
+    >
+      {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+    </button>
+  );
+}
+
+function InlineChangeSetCard({
+  changeSet,
+  onReviewDiff,
+}: {
+  changeSet: ChangeSet;
+  onReviewDiff?: () => void;
+}) {
+  const [expanded, setExpanded] = useState(true);
+  const totalAdd = changeSet.files.reduce((sum, f) => sum + f.additions, 0);
+  const totalDel = changeSet.files.reduce((sum, f) => sum + f.deletions, 0);
+
+  return (
+    <section className="mg-inline-diff-card" aria-label="Changed files summary">
+      <div className="mg-inline-diff-header">
+        <button
+          type="button"
+          className="mg-inline-diff-toggle"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+        >
+          <span>
+            {changeSet.files.length} {changeSet.files.length === 1 ? 'file' : 'files'} changed
+          </span>
+          <span className="mg-diff-add">+{totalAdd}</span>
+          <span className="mg-diff-del">-{totalDel}</span>
+          <ChevronDown
+            size={13}
+            aria-hidden="true"
+            style={{
+              transform: expanded ? 'rotate(0deg)' : 'rotate(-90deg)',
+              transition: 'transform 120ms ease',
+            }}
+          />
+        </button>
+        {onReviewDiff && (
+          <button type="button" className="mg-btn" onClick={onReviewDiff}>
+            <FileDiff size={13} aria-hidden="true" />
+            <span>Review</span>
+          </button>
+        )}
+      </div>
+
+      {expanded && (
+        <ul className="mg-inline-diff-list">
+          {changeSet.files.map((file) => {
+            const parts = file.path.split('/');
+            const fileName = parts.pop() ?? file.path;
+            const dirPath = parts.join('/');
+            const ext = getFileExtensionBadge(fileName, file.path);
+            return (
+              <li key={file.path} className="mg-inline-diff-row">
+                <span className="mg-inline-diff-file">
+                  <span className="mg-file-ext" data-ext={ext} aria-hidden="true">
+                    {ext}
+                  </span>
+                  <span className="mg-inline-diff-name">{fileName}</span>
+                  {dirPath && <span className="mg-inline-diff-dir">{dirPath}</span>}
+                </span>
+                <span className="mg-inline-diff-counts">
+                  <span className="mg-diff-add">+{file.additions}</span>
+                  <span className="mg-diff-del">-{file.deletions}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export interface VirtualWindow {
   startIndex: number;
   endIndex: number;
@@ -278,9 +448,16 @@ export function computeVisibleWindow(
 interface MessageStreamProps {
   accountLabel: string;
   messages: Message[];
+  changeSet?: ChangeSet | null;
+  onReviewDiff?: () => void;
 }
 
-export function MessageStream({ accountLabel, messages }: MessageStreamProps) {
+export function MessageStream({
+  accountLabel,
+  messages,
+  changeSet = null,
+  onReviewDiff,
+}: MessageStreamProps) {
   const [roleFilter, setRoleFilter] = useState<'all' | MessageRole>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [scrollTop, setScrollTop] = useState(() =>
@@ -316,6 +493,10 @@ export function MessageStream({ accountLabel, messages }: MessageStreamProps) {
   );
 
   const visibleItems = filtered.slice(win.startIndex, win.endIndex);
+  const userTurnCount = useMemo(
+    () => (filtered.length <= 40 ? filtered.filter((m) => m.role === 'user').length : 0),
+    [filtered]
+  );
 
   return (
     <div className="mg-stream-container">
@@ -374,61 +555,77 @@ export function MessageStream({ accountLabel, messages }: MessageStreamProps) {
             )}
           </div>
         ) : (
-          <div className="mg-stream-inner">
-            {win.topSpacerPx > 0 && (
-              <div style={{ height: win.topSpacerPx, flexShrink: 0 }} aria-hidden="true" />
+          <div className="mg-stream-stage">
+            {userTurnCount > 1 && (
+              <div className="mg-minimap" aria-hidden="true">
+                {Array.from({ length: Math.min(userTurnCount, 12) }, (_, idx) => (
+                  <span key={idx} className="mg-minimap-dot" />
+                ))}
+              </div>
             )}
-            {visibleItems.map((msg) => {
-              if (msg.role === 'tool') {
-                const lines = msg.content.split('\n');
-                const firstLine = lines[0] ?? 'Tool execution';
-                const restOutput = lines.slice(1).join('\n').trim();
-                const isFileRead = /^File\s+/i.test(firstLine);
-                return (
-                  <details key={msg.id} className="mg-msg mg-msg--tool">
-                    <summary className="mg-tool-summary">
-                      <ChevronRight size={13} aria-hidden="true" />
-                      {isFileRead ? (
-                        <FileText size={12} aria-hidden="true" />
-                      ) : (
-                        <Terminal size={12} aria-hidden="true" />
-                      )}
-                      <span className="mg-tool-tag">{isFileRead ? 'Read' : 'Ran'}</span>
-                      <span>{firstLine.replace(/^File\s+/i, '')}</span>
-                    </summary>
-                    <pre className="mg-tool-output">{restOutput || msg.content}</pre>
-                  </details>
-                );
-              }
+            <div className="mg-stream-inner">
+              {win.topSpacerPx > 0 && (
+                <div style={{ height: win.topSpacerPx, flexShrink: 0 }} aria-hidden="true" />
+              )}
+              {visibleItems.map((msg) => {
+                if (msg.role === 'tool') {
+                  const lines = msg.content.split('\n');
+                  const firstLine = lines[0] ?? 'Tool execution';
+                  const restOutput = lines.slice(1).join('\n').trim();
+                  const isFileRead = /^File\s+/i.test(firstLine);
+                  return (
+                    <details key={msg.id} className="mg-msg mg-msg--tool">
+                      <summary className="mg-tool-summary">
+                        <ChevronRight size={13} aria-hidden="true" />
+                        {isFileRead ? (
+                          <FileText size={12} aria-hidden="true" />
+                        ) : (
+                          <Terminal size={12} aria-hidden="true" />
+                        )}
+                        <span className="mg-tool-tag">{isFileRead ? 'Read' : 'Ran'}</span>
+                        <span>{firstLine.replace(/^File\s+/i, '')}</span>
+                      </summary>
+                      <pre className="mg-tool-output">{restOutput || msg.content}</pre>
+                    </details>
+                  );
+                }
 
-              if (msg.role === 'user' || msg.role === 'system' || msg.role === 'approval') {
+                if (msg.role === 'user' || msg.role === 'system' || msg.role === 'approval') {
+                  return (
+                    <article key={msg.id} className={`mg-msg mg-msg--${msg.role}`}>
+                      <div className="mg-msg-content">{msg.content}</div>
+                    </article>
+                  );
+                }
+
+                const segments = splitCodeBlocks(msg.content);
                 return (
-                  <article key={msg.id} className={`mg-msg mg-msg--${msg.role}`}>
-                    <div className="mg-msg-content">{msg.content}</div>
+                  <article key={msg.id} className="mg-msg mg-msg--assistant">
+                    <div className="mg-md-prose">
+                      {segments.map((seg, i) =>
+                        seg.kind === 'code' ? (
+                          <CodeBlock key={i} lang={seg.lang} body={seg.body} />
+                        ) : (
+                          <div key={i} className="mg-md-prose">
+                            {renderMarkdownBlocks(seg.body)}
+                          </div>
+                        )
+                      )}
+                    </div>
+                    <footer className="mg-turn-footer">
+                      <TurnCopyButton content={msg.content} />
+                      <span>{formatTurnAge(msg.timestamp)}</span>
+                    </footer>
                   </article>
                 );
-              }
-
-              const segments = splitCodeBlocks(msg.content);
-              return (
-                <article key={msg.id} className="mg-msg mg-msg--assistant">
-                  <div className="mg-md-prose">
-                    {segments.map((seg, i) =>
-                      seg.kind === 'code' ? (
-                        <CodeBlock key={i} lang={seg.lang} body={seg.body} />
-                      ) : (
-                        <div key={i} className="mg-md-prose">
-                          {renderMarkdownBlocks(seg.body)}
-                        </div>
-                      )
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-            {win.bottomSpacerPx > 0 && (
-              <div style={{ height: win.bottomSpacerPx, flexShrink: 0 }} aria-hidden="true" />
-            )}
+              })}
+              {win.bottomSpacerPx > 0 && (
+                <div style={{ height: win.bottomSpacerPx, flexShrink: 0 }} aria-hidden="true" />
+              )}
+              {changeSet && changeSet.files.length > 0 && (
+                <InlineChangeSetCard changeSet={changeSet} onReviewDiff={onReviewDiff} />
+              )}
+            </div>
           </div>
         )}
       </div>

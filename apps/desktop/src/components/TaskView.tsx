@@ -3,6 +3,7 @@ import { ArrowUp, Code2, Download, FileDiff, ListOrdered, Plus, Square } from 'l
 import type {
   Account,
   ApprovalRequestPayload,
+  ChangeSet,
   EffortLevel,
   Message,
   ModelDescriptor,
@@ -28,6 +29,7 @@ interface TaskViewProps {
   accountTotalTokens?: number;
   queuedItems?: QueuedTaskItem[];
   pendingApprovals?: ApprovalRequestPayload[];
+  changeSet?: ChangeSet | null;
   draftFolders?: DraftFolderAttachment[];
   onEnqueueTask?: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
   onReorderQueue?: (orderedIds: string[]) => Promise<void> | void;
@@ -64,6 +66,7 @@ export function TaskView({
   accountTotalTokens = 0,
   queuedItems = [],
   pendingApprovals = [],
+  changeSet = null,
   draftFolders = [],
   onEnqueueTask,
   onReorderQueue,
@@ -247,7 +250,12 @@ export function TaskView({
         </div>
       )}
 
-      <MessageStream accountLabel={account.label} messages={messages} />
+      <MessageStream
+        accountLabel={account.label}
+        messages={messages}
+        changeSet={changeSet}
+        onReviewDiff={activeTask && onOpenDiff ? () => onOpenDiff(activeTask.id) : undefined}
+      />
 
       <div className="mg-composer-dock">
         {showQueue && (queuedItems.length > 0 || onEnqueueTask) && (
