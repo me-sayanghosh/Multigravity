@@ -1225,10 +1225,15 @@ a:focus-visible,
 
 .mg-input {
   flex: 1;
-  background: var(--bg-surface);
+  background: var(--bg-code);
   border: 1px solid var(--border-subtle);
   border-radius: 7px;
   padding: 6px 10px;
+  transition: border-color 120ms ease;
+}
+
+.mg-input:hover {
+  border-color: var(--border-strong);
 }
 
 .mg-account-cards {
@@ -1241,10 +1246,15 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px;
+  padding: 14px 16px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 12px;
+  transition: border-color 120ms ease;
+}
+
+.mg-overview-card:hover {
+  border-color: var(--border-strong);
 }
 
 .mg-card-row {
@@ -1492,9 +1502,13 @@ a:focus-visible,
   text-align: left;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   padding: 6px 8px;
   cursor: pointer;
+}
+
+.mg-diff-file-btn:hover {
+  background: var(--bg-hover);
 }
 
 .mg-diff-file-btn--active {
@@ -1638,9 +1652,9 @@ a:focus-visible,
   max-width: 520px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   padding: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
 .mg-modal-header {
