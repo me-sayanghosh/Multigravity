@@ -384,10 +384,42 @@ export function App() {
       }
       topbarContent={
         <>
-          <strong>{APP_NAME}</strong>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="mg-topbar-breadcrumb">
+            {activeScreen === 'accounts' ? (
+              <strong>Accounts &amp; Settings</strong>
+            ) : activeScreen === 'overview' ? (
+              <strong>Multi-Account Overview</strong>
+            ) : activeAccount ? (
+              <>
+                <span>{activeAccount.label}</span>
+                <span className="mg-breadcrumb-sep" aria-hidden="true">
+                  /
+                </span>
+                <strong>{activeTask ? activeTask.title : 'New Task'}</strong>
+                {activeScreen === 'diff' && (
+                  <>
+                    <span className="mg-breadcrumb-sep" aria-hidden="true">
+                      /
+                    </span>
+                    <span>Diff Review</span>
+                  </>
+                )}
+                {activeScreen === 'editor' && (
+                  <>
+                    <span className="mg-breadcrumb-sep" aria-hidden="true">
+                      /
+                    </span>
+                    <span>Code Editor</span>
+                  </>
+                )}
+              </>
+            ) : (
+              <strong>{APP_NAME}</strong>
+            )}
+          </div>
+          <div className="mg-topbar-right">
             <StatusBadge status={engineHealth?.compatible ? 'done' : 'idle'} compact />
-            <span data-testid="ipc-status" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            <span data-testid="ipc-status" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
               {booted
                 ? engineHealth?.installed
                   ? `agy ${engineHealth.version ?? 'unknown'}`
@@ -396,7 +428,8 @@ export function App() {
             </span>
             <button
               type="button"
-              className="mg-btn"
+              className="mg-btn mg-btn--ghost"
+              style={{ padding: '4px 8px', fontSize: 12 }}
               aria-label="Keyboard shortcuts (Cmd+/)"
               onClick={() => setShortcutsOpen(true)}
             >
