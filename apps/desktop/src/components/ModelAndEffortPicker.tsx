@@ -31,29 +31,25 @@ export function ModelAndEffortPicker({
 
   return (
     <div className="mg-picker-bar" aria-label="Model and effort selector">
-      <label className="mg-picker-group">
-        <span className="mg-picker-label">Model</span>
-        <select
-          aria-label="Model"
-          className="mg-select"
-          value={currentModel?.baseId ?? selectedModelId}
-          disabled={disabled || models.length === 0}
-          onChange={(e) => handleModelChange(e.target.value)}
-        >
-          {models.length === 0 ? (
-            <option value={selectedModelId}>{selectedModelId}</option>
-          ) : (
-            models.map((model) => (
-              <option key={model.baseId} value={model.baseId} disabled={!model.available}>
-                {model.available ? model.displayName : `${model.displayName} (Unavailable on plan)`}
-              </option>
-            ))
-          )}
-        </select>
-      </label>
+      <select
+        aria-label="Model"
+        className="mg-select mg-select--ghost"
+        value={currentModel?.baseId ?? selectedModelId}
+        disabled={disabled || models.length === 0}
+        onChange={(e) => handleModelChange(e.target.value)}
+      >
+        {models.length === 0 ? (
+          <option value={selectedModelId}>{selectedModelId}</option>
+        ) : (
+          models.map((model) => (
+            <option key={model.baseId} value={model.baseId} disabled={!model.available}>
+              {model.available ? model.displayName : `${model.displayName} (Unavailable on plan)`}
+            </option>
+          ))
+        )}
+      </select>
 
       <div className="mg-picker-group">
-        <span className="mg-picker-label">Effort</span>
         {currentModel && !currentModel.adjustable ? (
           <div
             className="mg-effort-disabled"

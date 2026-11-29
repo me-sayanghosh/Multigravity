@@ -43,15 +43,13 @@ export function FolderChips({
         <button
           type="button"
           className="mg-btn mg-btn--ghost"
+          style={{ padding: '3px 7px', fontSize: 12 }}
           disabled={locked}
           onClick={() => void onAddFolders()}
         >
           <FolderPlus size={13} aria-hidden="true" />
           <span>Attach Folders</span>
         </button>
-        <span className="mg-composer-hint">
-          Files are read on demand; ignore rules apply automatically.
-        </span>
       </div>
 
       {folders.length > 0 && (
