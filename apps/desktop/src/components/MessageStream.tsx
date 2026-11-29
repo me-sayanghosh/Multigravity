@@ -238,15 +238,34 @@ function renderMarkdownBlocks(body: string): ReactNode[] {
     }
 
     if (/^[-*]\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^[-*]\s+/.test((lines[i] ?? '').trim())) {
-        items.push((lines[i] ?? '').trim().replace(/^[-*]\s+/, ''));
-        i += 1;
+      const items: Array<{ text: string; subItems: string[] }> = [];
+      while (i < lines.length) {
+        const curLine = lines[i] ?? '';
+        const curTrim = curLine.trim();
+        const indent = curLine.search(/\S/);
+        if (indent >= 2 && /^[-*]\s+/.test(curTrim) && items.length > 0) {
+          items[items.length - 1]!.subItems.push(curTrim.replace(/^[-*]\s+/, ''));
+          i += 1;
+        } else if (indent < 2 && /^[-*]\s+/.test(curTrim)) {
+          items.push({ text: curTrim.replace(/^[-*]\s+/, ''), subItems: [] });
+          i += 1;
+        } else {
+          break;
+        }
       }
       blocks.push(
         <ul key={key++} className="mg-md-list">
           {items.map((item, idx) => (
-            <li key={idx}>{renderInlineMarkdown(item)}</li>
+            <li key={idx}>
+              {renderInlineMarkdown(item.text)}
+              {item.subItems.length > 0 && (
+                <ul className="mg-md-list mg-md-sublist">
+                  {item.subItems.map((sub, sIdx) => (
+                    <li key={sIdx}>{renderInlineMarkdown(sub)}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
           ))}
         </ul>
       );
@@ -254,15 +273,34 @@ function renderMarkdownBlocks(body: string): ReactNode[] {
     }
 
     if (/^\d+\.\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\d+\.\s+/.test((lines[i] ?? '').trim())) {
-        items.push((lines[i] ?? '').trim().replace(/^\d+\.\s+/, ''));
-        i += 1;
+      const items: Array<{ text: string; subItems: string[] }> = [];
+      while (i < lines.length) {
+        const curLine = lines[i] ?? '';
+        const curTrim = curLine.trim();
+        const indent = curLine.search(/\S/);
+        if (indent >= 2 && /^([-*]|\d+\.)\s+/.test(curTrim) && items.length > 0) {
+          items[items.length - 1]!.subItems.push(curTrim.replace(/^([-*]|\d+\.)\s+/, ''));
+          i += 1;
+        } else if (indent < 2 && /^\d+\.\s+/.test(curTrim)) {
+          items.push({ text: curTrim.replace(/^\d+\.\s+/, ''), subItems: [] });
+          i += 1;
+        } else {
+          break;
+        }
       }
       blocks.push(
         <ol key={key++} className="mg-md-list">
           {items.map((item, idx) => (
-            <li key={idx}>{renderInlineMarkdown(item)}</li>
+            <li key={idx}>
+              {renderInlineMarkdown(item.text)}
+              {item.subItems.length > 0 && (
+                <ul className="mg-md-list mg-md-sublist">
+                  {item.subItems.map((sub, sIdx) => (
+                    <li key={sIdx}>{renderInlineMarkdown(sub)}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
           ))}
         </ol>
       );
@@ -504,6 +542,12 @@ export function MessageStream({
     () => (filtered.length <= 40 ? filtered.filter((m) => m.role === 'user').length : 0),
     [filtered]
   );
+  const lastAssistantId = useMemo(() => {
+    for (let idx = visibleItems.length - 1; idx >= 0; idx--) {
+      if (visibleItems[idx]?.role === 'assistant') return visibleItems[idx]!.id;
+    }
+    return null;
+  }, [visibleItems]);
 
   return (
     <div className="mg-stream-container">
@@ -606,6 +650,8 @@ export function MessageStream({
                 }
 
                 const segments = splitCodeBlocks(msg.content);
+                const attachInlineDiff =
+                  msg.id === lastAssistantId && changeSet && changeSet.files.length > 0;
                 return (
                   <article key={msg.id} className="mg-msg mg-msg--assistant">
                     <div className="mg-md-prose">
@@ -619,6 +665,9 @@ export function MessageStream({
                         )
                       )}
                     </div>
+                    {attachInlineDiff && (
+                      <InlineChangeSetCard changeSet={changeSet} onReviewDiff={onReviewDiff} />
+                    )}
                     <footer className="mg-turn-footer">
                       <TurnCopyButton content={msg.content} />
                       <span>{formatTurnAge(msg.timestamp)}</span>
@@ -629,7 +678,7 @@ export function MessageStream({
               {win.bottomSpacerPx > 0 && (
                 <div style={{ height: win.bottomSpacerPx, flexShrink: 0 }} aria-hidden="true" />
               )}
-              {changeSet && changeSet.files.length > 0 && (
+              {!lastAssistantId && changeSet && changeSet.files.length > 0 && (
                 <InlineChangeSetCard changeSet={changeSet} onReviewDiff={onReviewDiff} />
               )}
             </div>

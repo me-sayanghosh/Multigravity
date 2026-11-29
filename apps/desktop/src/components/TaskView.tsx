@@ -290,7 +290,7 @@ export function TaskView({
             aria-label="Prompt input"
             className="mg-textarea"
             rows={2}
-            placeholder={`Ask anything on ${account.label}... (Enter to send, Shift+Enter for newline)`}
+            placeholder={`Ask anything on ${account.label}, @ to mention, / for actions`}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -323,6 +323,7 @@ export function TaskView({
                 <button
                   type="button"
                   className="mg-btn mg-btn--ghost"
+                  style={{ padding: '4px 8px', fontSize: 12 }}
                   aria-expanded={showQueue}
                   onClick={() => setQueueOpen((prev) => !prev)}
                 >
@@ -332,11 +333,11 @@ export function TaskView({
               )}
               <button
                 type="submit"
-                className="mg-btn mg-btn--primary mg-btn--send"
+                aria-label={submitting ? 'Sending...' : 'Send'}
+                className="mg-send-circle"
                 disabled={!draft.trim() || submitting}
               >
-                <ArrowUp size={14} aria-hidden="true" />
-                <span>{submitting ? 'Sending...' : 'Send'}</span>
+                <ArrowUp size={15} aria-hidden="true" />
               </button>
             </div>
           </div>

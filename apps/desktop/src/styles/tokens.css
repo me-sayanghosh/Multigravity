@@ -48,17 +48,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-app: #0e0e10;
+    --bg-app: #070709;
     --bg-rail: #161618;
-    --bg-surface: #1b1b1e;
-    --bg-elevated: #222226;
-    --bg-composer: #18191c;
-    --bg-user-msg: #1d1e22;
-    --bg-code: #151619;
+    --bg-surface: #151619;
+    --bg-elevated: #1e1f24;
+    --bg-composer: #141518;
+    --bg-user-msg: #1c1d22;
+    --bg-code: #121317;
     --bg-hover: rgba(255, 255, 255, 0.06);
     --bg-active: rgba(255, 255, 255, 0.09);
 
-    --border-subtle: rgba(255, 255, 255, 0.075);
+    --border-subtle: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.14);
 
     --text-primary: #ececef;
@@ -67,7 +67,7 @@
 
     --accent: #3b82f6;
     --accent-contrast: #ffffff;
-    --focus-ring: 0 0 0 2px #0e0e10, 0 0 0 4px #3b82f6;
+    --focus-ring: 0 0 0 2px #070709, 0 0 0 4px #3b82f6;
 
     --tone-neutral-bg: rgba(255, 255, 255, 0.07);
     --tone-neutral-fg: #d4d4d8;

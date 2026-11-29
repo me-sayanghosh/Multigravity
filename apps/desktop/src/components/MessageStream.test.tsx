@@ -106,4 +106,24 @@ describe('MessageStream (FR6)', () => {
     expect(html).toContain('App.tsx');
     expect(html).toContain('Review');
   });
+
+  it('renders nested sub-bullets inside ordered lists', () => {
+    const html = renderToStaticMarkup(
+      <MessageStream
+        accountLabel="Work Pro"
+        messages={[
+          {
+            id: 'm-nest',
+            taskId: 't1',
+            role: 'assistant',
+            content: '1. **Top point**\n  - Nested child detail\n  - Second detail',
+            timestamp: 10,
+          },
+        ]}
+      />
+    );
+    expect(html).toContain('<ol class="mg-md-list">');
+    expect(html).toContain('<ul class="mg-md-list mg-md-sublist">');
+    expect(html).toContain('Nested child detail');
+  });
 });
