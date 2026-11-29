@@ -82,7 +82,12 @@ describe('MessageStream (FR6)', () => {
           diff: '',
           files: [
             { path: 'apps/desktop/src/App.tsx', status: 'modified', additions: 12, deletions: 3 },
-            { path: 'apps/desktop/src/styles/app.css', status: 'modified', additions: 40, deletions: 5 },
+            {
+              path: 'apps/desktop/src/styles/app.css',
+              status: 'modified',
+              additions: 40,
+              deletions: 5,
+            },
           ],
           reviewState: 'pending',
           reviewComment: null,

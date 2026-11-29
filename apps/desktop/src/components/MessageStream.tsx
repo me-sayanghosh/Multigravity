@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, FileDiff, FileText, Filter, Terminal } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  FileDiff,
+  FileText,
+  Filter,
+  Terminal,
+} from 'lucide-react';
 import type { ChangeSet, Message, MessageRole } from '@multigravity/shared';
 
 interface TextSegment {
@@ -61,7 +70,9 @@ function parseTableRow(line: string): string[] {
 
 function isTableSeparatorRow(line: string): boolean {
   const trimmed = line.trim();
-  return /^\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?$/.test(trimmed) || /^\|(\s*:?-+:?\s*\|)+$/.test(trimmed);
+  return (
+    /^\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?$/.test(trimmed) || /^\|(\s*:?-+:?\s*\|)+$/.test(trimmed)
+  );
 }
 
 function renderInlineMarkdown(text: string): ReactNode[] {
@@ -175,11 +186,7 @@ function renderMarkdownBlocks(body: string): ReactNode[] {
       continue;
     }
 
-    if (
-      trimmed.includes('|') &&
-      i + 1 < lines.length &&
-      isTableSeparatorRow(lines[i + 1] ?? '')
-    ) {
+    if (trimmed.includes('|') && i + 1 < lines.length && isTableSeparatorRow(lines[i + 1] ?? '')) {
       const headers = parseTableRow(trimmed);
       i += 2;
       const rows: string[][] = [];
