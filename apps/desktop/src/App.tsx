@@ -374,8 +374,11 @@ export function App() {
           accounts={accounts}
           tasksByAccount={tasksByAccount}
           activeAccountId={activeAccountId}
+          activeTaskId={activeTaskId}
           activeScreen={activeScreen}
           onSelectAccount={selectAccount}
+          onSelectTask={selectTask}
+          onNewTask={selectNewTask}
           onNavigate={setActiveScreen}
         />
       }

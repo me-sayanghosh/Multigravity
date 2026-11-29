@@ -33,5 +33,31 @@ describe('MessageStream (FR6)', () => {
     expect(html).toContain('<details');
     expect(html).toContain('npm test');
     expect(html).toContain('export const ok = true;');
+    expect(html).toContain('Copy');
+  });
+
+  it('renders Markdown headings, lists, bold, inline code, and file link pills instead of raw syntax', () => {
+    const msgs: Message[] = [
+      {
+        id: 'm-md',
+        taskId: 't1',
+        role: 'assistant',
+        content:
+          '### Summary\n\n1. **First item** in [package.json](file:///Users/test/repo/package.json)\n2. Run `npm test`\n',
+        timestamp: 3,
+      },
+    ];
+
+    const html = renderToStaticMarkup(<MessageStream accountLabel="Work Pro" messages={msgs} />);
+    expect(html).toContain('<h4');
+    expect(html).toContain('<ol');
+    expect(html).toContain('<strong>First item</strong>');
+    expect(html).toContain('mg-file-pill');
+    expect(html).toContain('JSON');
+    expect(html).toContain('package.json');
+    expect(html).toContain('<code class="mg-inline-code">npm test</code>');
+    // Raw markdown delimiters should not appear literally
+    expect(html).not.toContain('**First item**');
+    expect(html).not.toContain('](file://');
   });
 });

@@ -42,15 +42,15 @@ export function FolderChips({
       <div className="mg-folder-toolbar">
         <button
           type="button"
-          className="mg-btn"
+          className="mg-btn mg-btn--ghost"
           disabled={locked}
           onClick={() => void onAddFolders()}
         >
-          <FolderPlus size={14} aria-hidden="true" />
+          <FolderPlus size={13} aria-hidden="true" />
           <span>Attach Folders</span>
         </button>
-        <span className="mg-muted" style={{ fontSize: 12, margin: 0 }}>
-          Files are read on demand; ignored rules apply automatically.
+        <span className="mg-composer-hint">
+          Files are read on demand; ignore rules apply automatically.
         </span>
       </div>
 

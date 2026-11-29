@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Code2, Download, FileDiff, Play, Plus, Square } from 'lucide-react';
+import { ArrowUp, Code2, Download, FileDiff, ListOrdered, Plus, Square } from 'lucide-react';
 import type {
   Account,
   ApprovalRequestPayload,
@@ -87,9 +87,11 @@ export function TaskView({
   const [selectedEffort, setSelectedEffort] = useState<EffortLevel>('medium');
   const [submitting, setSubmitting] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [queueOpen, setQueueOpen] = useState(false);
 
   const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null;
   const isRunning = activeTask?.state === 'running' || activeTask?.state === 'waiting_approval';
+  const showQueue = queuedItems.length > 0 || queueOpen;
 
   const submitPrompt = async () => {
     const trimmed = draft.trim();
@@ -124,30 +126,35 @@ export function TaskView({
       <div className="mg-task-header">
         <div className="mg-task-header-left">
           <h1 className="mg-task-title">{account.label}</h1>
-          <StatusBadge status={account.status} />
+          <StatusBadge status={account.status} compact />
+          {tasks.length > 0 && (
+            <>
+              <span className="mg-breadcrumb-sep" aria-hidden="true">
+                /
+              </span>
+              <select
+                aria-label="Select task"
+                className="mg-select"
+                value={activeTask?.id ?? ''}
+                onChange={(e) => {
+                  if (e.target.value) onSelectTask(e.target.value);
+                  else onNewTask?.();
+                }}
+              >
+                {activeTask === null && <option value="">New Task (Draft)</option>}
+                {tasks.map((task) => (
+                  <option key={task.id} value={task.id}>
+                    {task.title} ({task.state})
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
         </div>
         <div className="mg-task-header-right">
-          {tasks.length > 0 && (
-            <select
-              aria-label="Select task"
-              className="mg-select"
-              value={activeTask?.id ?? ''}
-              onChange={(e) => {
-                if (e.target.value) onSelectTask(e.target.value);
-                else onNewTask?.();
-              }}
-            >
-              {activeTask === null && <option value="">New Task (Draft)</option>}
-              {tasks.map((task) => (
-                <option key={task.id} value={task.id}>
-                  {task.title} ({task.state})
-                </option>
-              ))}
-            </select>
-          )}
           {tasks.length > 0 && activeTask && onNewTask && (
-            <button type="button" className="mg-btn" onClick={onNewTask}>
-              <Plus size={14} aria-hidden="true" />
+            <button type="button" className="mg-btn mg-btn--ghost" onClick={onNewTask}>
+              <Plus size={13} aria-hidden="true" />
               <span>New Task</span>
             </button>
           )}
@@ -156,22 +163,26 @@ export function TaskView({
               {onOpenEditor && (
                 <button
                   type="button"
-                  className="mg-btn"
+                  className="mg-btn mg-btn--ghost"
                   onClick={() => onOpenEditor(activeTask.id)}
                 >
-                  <Code2 size={14} aria-hidden="true" />
+                  <Code2 size={13} aria-hidden="true" />
                   <span>Code Editor</span>
                 </button>
               )}
-              <button type="button" className="mg-btn" onClick={() => onOpenDiff?.(activeTask.id)}>
-                <FileDiff size={14} aria-hidden="true" />
+              <button
+                type="button"
+                className="mg-btn mg-btn--ghost"
+                onClick={() => onOpenDiff?.(activeTask.id)}
+              >
+                <FileDiff size={13} aria-hidden="true" />
                 <span>Review Diff</span>
               </button>
               {onExportTask && (
                 <>
                   <button
                     type="button"
-                    className="mg-btn"
+                    className="mg-btn mg-btn--ghost"
                     onClick={() => {
                       setExportNotice(null);
                       void Promise.resolve(onExportTask(activeTask.id, 'markdown')).then(
@@ -183,12 +194,12 @@ export function TaskView({
                       );
                     }}
                   >
-                    <Download size={14} aria-hidden="true" />
+                    <Download size={13} aria-hidden="true" />
                     <span>Export MD</span>
                   </button>
                   <button
                     type="button"
-                    className="mg-btn"
+                    className="mg-btn mg-btn--ghost"
                     onClick={() => {
                       setExportNotice(null);
                       void Promise.resolve(onExportTask(activeTask.id, 'json')).then(
@@ -200,7 +211,7 @@ export function TaskView({
                       );
                     }}
                   >
-                    <Download size={14} aria-hidden="true" />
+                    <Download size={13} aria-hidden="true" />
                     <span>Export JSON</span>
                   </button>
                 </>
@@ -213,7 +224,7 @@ export function TaskView({
               className="mg-btn mg-btn--danger"
               onClick={() => void onStopTask(activeTask.id)}
             >
-              <Square size={14} aria-hidden="true" />
+              <Square size={12} aria-hidden="true" />
               <span>Stop</span>
             </button>
           )}
@@ -226,81 +237,103 @@ export function TaskView({
       />
 
       {exportNotice && (
-        <div className="mg-callout" role="status" aria-live="polite" style={{ fontSize: 12 }}>
+        <div
+          className="mg-callout"
+          role="status"
+          aria-live="polite"
+          style={{ fontSize: 12, maxWidth: 820, width: '100%', margin: '0 auto' }}
+        >
           {exportNotice}
         </div>
       )}
 
       <MessageStream accountLabel={account.label} messages={messages} />
 
-      {(queuedItems.length > 0 || onEnqueueTask) && (
-        <TaskQueuePanel
-          accountLabel={account.label}
-          items={queuedItems}
-          onEnqueue={
-            onEnqueueTask
-              ? (prompt) =>
-                  onEnqueueTask(
-                    prompt,
-                    activeTask?.model ?? selectedModel,
-                    activeTask?.effort ?? selectedEffort
-                  )
-              : undefined
-          }
-          onReorder={(orderedIds) => onReorderQueue?.(orderedIds)}
-          onRemove={(itemId) => onRemoveQueued?.(itemId)}
-        />
-      )}
+      <div className="mg-composer-dock">
+        {showQueue && (queuedItems.length > 0 || onEnqueueTask) && (
+          <TaskQueuePanel
+            accountLabel={account.label}
+            items={queuedItems}
+            onEnqueue={
+              onEnqueueTask
+                ? (prompt) =>
+                    onEnqueueTask(
+                      prompt,
+                      activeTask?.model ?? selectedModel,
+                      activeTask?.effort ?? selectedEffort
+                    )
+                : undefined
+            }
+            onReorder={(orderedIds) => onReorderQueue?.(orderedIds)}
+            onRemove={(itemId) => onRemoveQueued?.(itemId)}
+          />
+        )}
 
-      <form className="mg-composer" onSubmit={handleSubmit}>
-        <FolderChips
-          folders={draftFolders}
-          locked={Boolean(activeTask)}
-          onAddFolders={() => onPickFolders?.()}
-          onToggleMode={(fp) => onToggleFolderMode?.(fp)}
-          onUpdateIgnorePatterns={(fp, patterns) => onUpdateFolderIgnore?.(fp, patterns)}
-          onRemoveFolder={(fp) => onRemoveFolder?.(fp)}
-        />
-        <div className="mg-composer-controls">
-          <ModelAndEffortPicker
-            models={models}
-            selectedModelId={activeTask?.model ?? selectedModel}
-            selectedEffort={activeTask?.effort ?? selectedEffort}
-            disabled={Boolean(activeTask)}
-            onChange={(modelId, effort) => {
-              setSelectedModel(modelId);
-              setSelectedEffort(effort);
-            }}
+        <form className="mg-composer" onSubmit={handleSubmit}>
+          <FolderChips
+            folders={draftFolders}
+            locked={Boolean(activeTask)}
+            onAddFolders={() => onPickFolders?.()}
+            onToggleMode={(fp) => onToggleFolderMode?.(fp)}
+            onUpdateIgnorePatterns={(fp, patterns) => onUpdateFolderIgnore?.(fp, patterns)}
+            onRemoveFolder={(fp) => onRemoveFolder?.(fp)}
           />
-          <TokenMeter
-            effort={activeTask?.effort ?? selectedEffort}
-            usage={taskUsage}
-            accountTotalFallback={accountTotalTokens}
+          <textarea
+            aria-label="Prompt input"
+            className="mg-textarea"
+            rows={2}
+            placeholder={`Ask anything on ${account.label}... (Enter to send, Shift+Enter for newline)`}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleKeyDown}
           />
-        </div>
-        <textarea
-          aria-label="Prompt input"
-          className="mg-textarea"
-          rows={3}
-          placeholder={`Message ${account.label}... (Enter to send, Shift+Enter for newline)`}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={handleKeyDown}
-        />
-        <div className="mg-composer-actions">
-          <span className="mg-composer-hint">
-            {activeTask ? `Model: ${activeTask.model} · Effort: ${activeTask.effort}` : 'New task'}
-          </span>
-          <button
-            type="submit"
-            className="mg-btn mg-btn--primary"
-            disabled={!draft.trim() || submitting}
-          >
-            <Play size={14} aria-hidden="true" />
-            <span>{submitting ? 'Sending...' : 'Send'}</span>
-          </button>
-        </div>
-      </form>
+          <div className="mg-composer-bottom">
+            <div className="mg-composer-controls">
+              <ModelAndEffortPicker
+                models={models}
+                selectedModelId={activeTask?.model ?? selectedModel}
+                selectedEffort={activeTask?.effort ?? selectedEffort}
+                disabled={Boolean(activeTask)}
+                onChange={(modelId, effort) => {
+                  setSelectedModel(modelId);
+                  setSelectedEffort(effort);
+                }}
+              />
+              <span className="mg-composer-hint">
+                {activeTask
+                  ? `Model: ${activeTask.model} · Effort: ${activeTask.effort}`
+                  : 'New task'}
+              </span>
+            </div>
+            <div className="mg-composer-actions">
+              <TokenMeter
+                effort={activeTask?.effort ?? selectedEffort}
+                usage={taskUsage}
+                accountTotalFallback={accountTotalTokens}
+              />
+              {onEnqueueTask && (
+                <button
+                  type="button"
+                  className="mg-btn mg-btn--ghost"
+                  aria-expanded={showQueue}
+                  onClick={() => setQueueOpen((prev) => !prev)}
+                >
+                  <ListOrdered size={13} aria-hidden="true" />
+                  <span>Queue{queuedItems.length > 0 ? ` (${queuedItems.length})` : ''}</span>
+                </button>
+              )}
+              <button
+                type="submit"
+                className="mg-btn mg-btn--primary mg-btn--send"
+                disabled={!draft.trim() || submitting}
+              >
+                <ArrowUp size={14} aria-hidden="true" />
+                <span>{submitting ? 'Sending...' : 'Send'}</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }
