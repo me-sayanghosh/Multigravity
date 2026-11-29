@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { Folder, LayoutGrid, Plus, Search, Settings, SquarePen } from 'lucide-react';
+import { Folder, FolderPlus, LayoutGrid, ListFilter, Plus, Search, Settings } from 'lucide-react';
 import { MAX_ACCOUNTS, type Account, type Task } from '@multigravity/shared';
 import type { ActiveScreen } from '../store/appStore';
 import { StatusBadge } from './StatusBadge';
@@ -92,7 +92,7 @@ export function AccountRail({
             onNavigate('task');
           }}
         >
-          <SquarePen size={14} aria-hidden="true" />
+          <Plus size={14} aria-hidden="true" />
           <span>New Conversation</span>
         </button>
       )}
@@ -109,25 +109,43 @@ export function AccountRail({
       </div>
 
       <div className="mg-rail-summary" aria-live="polite">
-        <span>
-          {accounts.length}/{MAX_ACCOUNTS} accounts
+        <span className="mg-rail-summary-label">
+          <span>
+            {accounts.length}/{MAX_ACCOUNTS} accounts
+          </span>
+          {totalRunning > 0 && (
+            <span className="mg-rail-running-count">· {totalRunning} running</span>
+          )}
         </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <span>{totalRunning} running</span>
+        <span className="mg-rail-summary-actions">
           {accounts.length > 0 && (
             <button
               type="button"
-              className="mg-rail-mini-btn"
+              className={`mg-rail-mini-btn ${searchOpen ? 'mg-rail-mini-btn--active' : ''}`}
               aria-label="Filter conversations"
               aria-expanded={searchOpen}
+              title="Filter conversations"
               onClick={() => {
                 setSearchOpen((prev) => !prev);
                 if (searchOpen) setTaskFilter('');
               }}
             >
-              <Search size={12} aria-hidden="true" />
+              {searchOpen ? (
+                <Search size={12} aria-hidden="true" />
+              ) : (
+                <ListFilter size={12} aria-hidden="true" />
+              )}
             </button>
           )}
+          <button
+            type="button"
+            className="mg-rail-mini-btn"
+            aria-label="Add account"
+            title="Manage accounts"
+            onClick={() => onNavigate('accounts')}
+          >
+            <FolderPlus size={12} aria-hidden="true" />
+          </button>
         </span>
       </div>
 
@@ -162,14 +180,12 @@ export function AccountRail({
           </div>
         ) : (
           accounts.map((account, idx) => {
-            const isActive = account.id === activeAccountId && activeScreen === 'task';
+            const isAccountCurrent = account.id === activeAccountId && activeScreen === 'task';
+            const isHeaderHighlighted = isAccountCurrent && !activeTaskId;
             const allAccountTasks = tasksByAccount[account.id] ?? [];
             const filteredTasks = normalizedFilter
               ? allAccountTasks.filter((t) => t.title.toLowerCase().includes(normalizedFilter))
               : allAccountTasks;
-            const activeCount = allAccountTasks.filter(
-              (t) => t.state === 'running' || t.state === 'waiting_approval'
-            ).length;
             const isExpanded = Boolean(expandedAccounts[account.id] || normalizedFilter);
             const visibleTasks = isExpanded
               ? filteredTasks
@@ -179,37 +195,30 @@ export function AccountRail({
               <div key={account.id} className="mg-rail-group">
                 <button
                   type="button"
-                  className={`mg-account-item ${isActive ? 'mg-account-item--active' : ''}`}
-                  aria-current={isActive ? 'page' : undefined}
+                  className={`mg-account-item ${isHeaderHighlighted ? 'mg-account-item--active' : ''} ${isAccountCurrent ? 'mg-account-item--current' : ''}`}
+                  aria-current={isAccountCurrent ? 'page' : undefined}
                   data-account-id={account.id}
+                  title={`${account.label} (⌘${idx + 1})`}
                   onClick={() => {
                     onSelectAccount(account.id);
                     onNavigate('task');
                   }}
                 >
-                  <div className="mg-account-row">
-                    <span className="mg-account-title-wrap">
-                      <Folder size={13} aria-hidden="true" className="mg-account-folder-icon" />
-                      <span className="mg-account-label">{account.label}</span>
-                    </span>
-                    <span className="mg-shortcut" aria-hidden="true">
-                      ⌘{idx + 1}
-                    </span>
-                  </div>
-                  <div className="mg-account-row">
+                  <span className="mg-account-title-wrap">
+                    <Folder size={13} aria-hidden="true" className="mg-account-folder-icon" />
+                    <span className="mg-account-label">{account.label}</span>
+                  </span>
+                  <span className="mg-account-right">
                     <StatusBadge status={account.status} compact />
-                    <span className="mg-task-count">
-                      {activeCount > 0
-                        ? `${activeCount} running`
-                        : `${allAccountTasks.length} tasks`}
-                    </span>
-                  </div>
+                  </span>
                 </button>
 
                 {visibleTasks.length > 0 && onSelectTask && (
                   <div className="mg-rail-subtasks">
                     {visibleTasks.map((task) => {
-                      const taskSelected = isActive && task.id === activeTaskId;
+                      const taskSelected = isAccountCurrent && task.id === activeTaskId;
+                      const taskLive =
+                        task.state === 'running' || task.state === 'waiting_approval';
                       return (
                         <button
                           key={task.id}
@@ -222,7 +231,16 @@ export function AccountRail({
                           }}
                         >
                           <span className="mg-rail-subtask-title">{task.title}</span>
-                          <span className="mg-task-count">{formatRelativeAge(task.createdAt)}</span>
+                          {taskLive ? (
+                            <span
+                              className="mg-task-live-dot"
+                              aria-label={task.state === 'waiting_approval' ? 'Waiting' : 'Running'}
+                            />
+                          ) : (
+                            <span className="mg-task-count">
+                              {formatRelativeAge(task.createdAt)}
+                            </span>
+                          )}
                         </button>
                       );
                     })}

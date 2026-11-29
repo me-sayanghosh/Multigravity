@@ -80,8 +80,8 @@ a:focus-visible,
   flex-direction: column;
   background: var(--bg-rail);
   border-right: 1px solid var(--border-subtle);
-  padding: 12px 10px 10px;
-  gap: 10px;
+  padding: 10px 10px 10px;
+  gap: 8px;
   overflow-y: auto;
   min-height: 0;
 }
@@ -90,7 +90,14 @@ a:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 8px;
+  padding: 2px 6px;
+  min-height: 26px;
+}
+
+.mg-rail-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .mg-brand {
@@ -98,9 +105,9 @@ a:focus-visible,
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  font-size: 13px;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
 }
 
 .mg-main {
@@ -234,7 +241,7 @@ a:focus-visible,
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: 10px;
+  gap: 6px;
 }
 
 .mg-rail-new-btn {
@@ -242,9 +249,9 @@ a:focus-visible,
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 12.5px;
@@ -257,24 +264,40 @@ a:focus-visible,
 
 .mg-rail-new-btn:hover {
   background: var(--bg-hover);
-  border-color: var(--border-strong);
 }
 
 .mg-rail-summary {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--text-muted);
-  padding: 2px 8px 0;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  padding: 8px 8px 2px;
+}
+
+.mg-rail-summary-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mg-rail-running-count {
+  color: var(--tone-active-fg);
+  font-size: 11px;
+}
+
+.mg-rail-summary-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .mg-rail-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -294,19 +317,21 @@ a:focus-visible,
 .mg-rail-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .mg-account-item {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   width: 100%;
   text-align: left;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 8px;
   cursor: pointer;
   transition: background 120ms ease;
 }
@@ -319,17 +344,10 @@ a:focus-visible,
   background: var(--bg-active);
 }
 
-.mg-account-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
 .mg-account-title-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
 }
 
@@ -344,7 +362,30 @@ a:focus-visible,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.mg-account-item:hover .mg-account-label,
+.mg-account-item--active .mg-account-label,
+.mg-account-item--current .mg-account-label {
   color: var(--text-primary);
+}
+
+.mg-account-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mg-account-item .mg-badge {
+  padding: 1px 5px;
+  font-size: 10px;
+  background: transparent;
+}
+
+.mg-account-item .mg-badge--neutral {
+  color: var(--text-muted);
 }
 
 .mg-shortcut,
@@ -352,30 +393,40 @@ a:focus-visible,
   font-size: 11px;
   color: var(--text-muted);
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-task-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  flex-shrink: 0;
 }
 
 .mg-rail-top-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--border-subtle);
+  gap: 1px;
+  padding-bottom: 2px;
 }
 
 .mg-rail-mini-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  border-radius: 4px;
+  border-radius: 5px;
   cursor: pointer;
 }
 
-.mg-rail-mini-btn:hover {
+.mg-rail-mini-btn:hover,
+.mg-rail-mini-btn--active {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
@@ -405,24 +456,25 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding-left: 10px;
-  margin-bottom: 4px;
+  padding-left: 16px;
+  margin-bottom: 2px;
 }
 
 .mg-rail-subtask {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-secondary);
   text-align: left;
   cursor: pointer;
+  transition: background 120ms ease;
 }
 
 .mg-rail-subtask:hover {
@@ -447,7 +499,7 @@ a:focus-visible,
   flex-direction: column;
   gap: 2px;
   border-top: 1px solid var(--border-subtle);
-  padding-top: 8px;
+  padding-top: 6px;
 }
 
 .mg-nav-btn {

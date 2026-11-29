@@ -22,21 +22,34 @@ export function AppShell({
       <aside className="mg-rail" aria-label="Account rail" aria-hidden={railCollapsed || undefined}>
         <div className="mg-rail-header">
           <span className="mg-brand">{APP_NAME}</span>
-          {railHeaderAction}
+          <div className="mg-rail-header-actions">
+            {railHeaderAction}
+            <button
+              type="button"
+              className="mg-rail-mini-btn"
+              aria-label="Collapse sidebar"
+              aria-expanded={!railCollapsed}
+              onClick={() => setRailCollapsed(true)}
+            >
+              <PanelLeft size={14} aria-hidden="true" />
+            </button>
+          </div>
         </div>
         {railContent}
       </aside>
       <div className="mg-main">
         <header className="mg-topbar">
-          <button
-            type="button"
-            className="mg-icon-btn"
-            aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-expanded={!railCollapsed}
-            onClick={() => setRailCollapsed((prev) => !prev)}
-          >
-            <PanelLeft size={15} aria-hidden="true" />
-          </button>
+          {railCollapsed && (
+            <button
+              type="button"
+              className="mg-icon-btn"
+              aria-label="Expand sidebar"
+              aria-expanded={false}
+              onClick={() => setRailCollapsed(false)}
+            >
+              <PanelLeft size={15} aria-hidden="true" />
+            </button>
+          )}
           {topbarContent}
         </header>
         <main className="mg-workspace">{children}</main>
