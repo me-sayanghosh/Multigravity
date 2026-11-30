@@ -1,13 +1,18 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { IpcMain } from 'electron';
 import { afterEach, describe, expect, it } from 'vitest';
+import { IPC_CHANNELS } from '@multigravity/shared';
+import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { ProfileDirectoryManager, redactSecrets } from '../engine/profile-manager.js';
+import { registerAppIpcHandlers } from '../ipc-handlers.js';
 import {
   isPathIgnored,
   isPathWithinRoots,
   loadFolderIgnoreRules,
 } from '../workspace/ignore-policy.js';
+import { AppCore } from './app-core.js';
 import { ApprovalManager, assessApprovalRisk } from './approval-manager.js';
 
 const tempDirs: string[] = [];
@@ -113,5 +118,38 @@ describe('P0 Security & Privacy Audit Checks (Step 068)', () => {
     expect(redacted).not.toContain('ya29.abc123456789');
     expect(redacted).not.toContain('4/0ASecretAuthCode');
     expect(redacted).not.toContain('AIzaSySecret123456789012345');
+  });
+
+  it('validates account folder connect, disconnect, and task projectFolder IPC inputs', async () => {
+    const dir = makeTempDir('mg-sec-ipc-');
+    const core = new AppCore({ dataDir: dir, adapter: new MockEngineAdapter() });
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const fakeIpc = {
+      handle(channel: string, listener: (...args: unknown[]) => unknown) {
+        handlers.set(channel, listener);
+      },
+    } as unknown as IpcMain;
+    const cleanup = registerAppIpcHandlers(fakeIpc, core, () => null);
+    try {
+      const connectHandler = handlers.get(IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT)!;
+      await expect(connectHandler(null, 'acc-1', '   ')).rejects.toThrow(/Invalid IPC argument/);
+      await expect(connectHandler(null, 'acc-1', '/repo', 'sudo_mode')).rejects.toThrow(
+        /Invalid workspace folder mode/
+      );
+      const createHandler = handlers.get(IPC_CHANNELS.TASKS_CREATE)!;
+      await expect(
+        createHandler(null, {
+          accountId: 'acc-1',
+          title: 'Test',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          projectFolder: '   ',
+          folders: [],
+        })
+      ).rejects.toThrow(/Invalid IPC argument: projectFolder/);
+    } finally {
+      cleanup();
+      await core.shutdown();
+    }
   });
 });
