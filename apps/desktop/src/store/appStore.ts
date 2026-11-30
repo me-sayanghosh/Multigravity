@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   DEFAULT_APP_SETTINGS,
   type Account,
+  type AccountProject,
   type AppEvent,
   type AppSettings,
   type ApprovalRequestPayload,
@@ -25,6 +26,7 @@ export interface MultiGravityState {
   updateState: UpdateStatePayload | null;
   accountOrder: string[];
   accountsById: Record<string, Account>;
+  projectsByAccount: Record<string, AccountProject[]>;
   tasksByAccount: Record<string, Task[]>;
   messagesByTask: Record<string, Message[]>;
   modelsByAccount: Record<string, ModelDescriptor[]>;
@@ -34,6 +36,7 @@ export interface MultiGravityState {
   queueByAccount: Record<string, QueuedTaskItem[]>;
   approvalsById: Record<string, ApprovalRequestPayload>;
   activeAccountId: string | null;
+  activeProjectByAccount: Record<string, string | null>;
   activeTaskByAccount: Record<string, string | null>;
   activeScreen: ActiveScreen;
 
@@ -60,6 +63,7 @@ const initialData = {
   updateState: null as UpdateStatePayload | null,
   accountOrder: [] as string[],
   accountsById: {} as Record<string, Account>,
+  projectsByAccount: {} as Record<string, AccountProject[]>,
   tasksByAccount: {} as Record<string, Task[]>,
   messagesByTask: {} as Record<string, Message[]>,
   modelsByAccount: {} as Record<string, ModelDescriptor[]>,
@@ -69,6 +73,7 @@ const initialData = {
   queueByAccount: {} as Record<string, QueuedTaskItem[]>,
   approvalsById: {} as Record<string, ApprovalRequestPayload>,
   activeAccountId: null as string | null,
+  activeProjectByAccount: {} as Record<string, string | null>,
   activeTaskByAccount: {} as Record<string, string | null>,
   activeScreen: 'task' as ActiveScreen,
 };
