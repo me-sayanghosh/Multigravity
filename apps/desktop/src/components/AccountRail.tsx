@@ -1,5 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import {
+  ChevronDown,
+  ChevronRight,
   FolderPlus,
   LayoutGrid,
   ListFilter,
@@ -59,16 +61,20 @@ export function AccountRail({
   accounts,
   tasksByAccount,
   activeAccountId,
+  activeProjectByAccount = {},
   activeTaskId = null,
   activeScreen,
   onSelectAccount,
+  onConnectFolder,
   onSelectTask,
   onNewTask,
+  onNewTaskInFolder,
   onNavigate,
 }: AccountRailProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [taskFilter, setTaskFilter] = useState('');
   const [expandedAccounts, setExpandedAccounts] = useState<Record<string, boolean>>({});
+  const [collapsedAccounts, setCollapsedAccounts] = useState<Record<string, boolean>>({});
 
   const totalRunning = accounts.reduce((acc, item) => {
     const tasks = tasksByAccount[item.id] ?? [];
@@ -97,12 +103,16 @@ export function AccountRail({
 
   return (
     <div className="mg-rail-body">
-      {activeAccountId && onNewTask && (
+      {activeAccountId && (onNewTaskInFolder || onNewTask) && (
         <button
           type="button"
           className="mg-rail-new-btn"
           onClick={() => {
-            onNewTask(activeAccountId);
+            if (onNewTaskInFolder) {
+              onNewTaskInFolder(activeAccountId, activeProjectByAccount[activeAccountId] ?? null);
+            } else {
+              onNewTask?.(activeAccountId);
+            }
             onNavigate('task');
           }}
         >
@@ -205,31 +215,72 @@ export function AccountRail({
               ? filteredTasks
               : filteredTasks.slice(0, DEFAULT_VISIBLE_TASKS);
 
+            const accountCollapsed = Boolean(collapsedAccounts[account.id] && !normalizedFilter);
+
             return (
               <div key={account.id} className="mg-rail-group">
-                <button
-                  type="button"
-                  className={`mg-account-item ${isHeaderHighlighted ? 'mg-account-item--active' : ''} ${isAccountCurrent ? 'mg-account-item--current' : ''}`}
-                  aria-current={isAccountCurrent ? 'page' : undefined}
-                  data-account-id={account.id}
-                  title={`${account.label} (⌘${idx + 1})`}
-                  onClick={() => {
-                    onSelectAccount(account.id);
-                    onNavigate('task');
-                  }}
+                <div
+                  className={`mg-account-header-row ${isHeaderHighlighted ? 'mg-account-header-row--active' : ''}`}
                 >
-                  <span className="mg-account-title-wrap">
-                    <span className="mg-account-avatar" aria-hidden="true">
-                      <User size={11} aria-hidden="true" />
+                  <button
+                    type="button"
+                    className={`mg-account-item ${isHeaderHighlighted ? 'mg-account-item--active' : ''} ${isAccountCurrent ? 'mg-account-item--current' : ''}`}
+                    aria-current={isAccountCurrent ? 'page' : undefined}
+                    data-account-id={account.id}
+                    title={`${account.label} (⌘${idx + 1})`}
+                    onClick={() => {
+                      onSelectAccount(account.id);
+                      onNavigate('task');
+                    }}
+                  >
+                    <span className="mg-account-title-wrap">
+                      <span className="mg-account-avatar" aria-hidden="true">
+                        <User size={11} aria-hidden="true" />
+                      </span>
+                      <span className="mg-account-label">{account.label}</span>
                     </span>
-                    <span className="mg-account-label">{account.label}</span>
-                  </span>
-                  <span className="mg-account-right">
-                    <StatusBadge status={account.status} compact />
-                  </span>
-                </button>
+                    <span className="mg-account-right">
+                      <StatusBadge status={account.status} compact />
+                    </span>
+                  </button>
+                  <div className="mg-account-actions">
+                    {onConnectFolder && (
+                      <button
+                        type="button"
+                        className="mg-rail-mini-btn"
+                        aria-label={`Connect folder for ${account.label}`}
+                        title={`Connect folder to ${account.label}`}
+                        onClick={() => onConnectFolder(account.id)}
+                      >
+                        <FolderPlus size={12} aria-hidden="true" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="mg-rail-mini-btn"
+                      aria-label={
+                        accountCollapsed
+                          ? `Expand ${account.label}`
+                          : `Collapse ${account.label}`
+                      }
+                      aria-expanded={!accountCollapsed}
+                      onClick={() =>
+                        setCollapsedAccounts((prev) => ({
+                          ...prev,
+                          [account.id]: !prev[account.id],
+                        }))
+                      }
+                    >
+                      {accountCollapsed ? (
+                        <ChevronRight size={12} aria-hidden="true" />
+                      ) : (
+                        <ChevronDown size={12} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
 
-                {visibleTasks.length > 0 && onSelectTask && (
+                {!accountCollapsed && visibleTasks.length > 0 && onSelectTask && (
                   <div className="mg-rail-subtasks">
                     {visibleTasks.map((task) => {
                       const taskSelected = isAccountCurrent && task.id === activeTaskId;
