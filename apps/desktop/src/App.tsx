@@ -239,9 +239,32 @@ export function App() {
     });
   };
 
-  const handlePickFolders = async () => {
+  const connectTrustedFolders = async (
+    accountId: string,
+    items: PendingTrustCandidate[],
+    mode: 'editable' | 'read_only'
+  ) => {
+    attachDraftFolders(accountId, items, mode);
     const bridge = window.multigravity;
-    if (!bridge || !activeAccount) return;
+    if (bridge) {
+      for (const item of items) {
+        try {
+          await bridge.connectAccountFolder(accountId, item.folderPath, mode);
+        } catch (err) {
+          reportError(err);
+        }
+      }
+    }
+    const last = items[items.length - 1];
+    if (last) {
+      selectFolder(accountId, last.folderPath);
+      setActiveScreen('task');
+    }
+  };
+
+  const handleConnectFolderForAccount = async (targetAccountId: string) => {
+    const bridge = window.multigravity;
+    if (!bridge) return;
     const picked = await bridge.pickFolders();
     if (picked.length === 0) return;
     const scans = await bridge.scanFolders(picked.map((folderPath) => ({ folderPath })));
@@ -257,11 +280,16 @@ export function App() {
     }
 
     if (trustedCandidates.length > 0) {
-      attachDraftFolders(activeAccount.id, trustedCandidates, 'editable');
+      await connectTrustedFolders(targetAccountId, trustedCandidates, 'editable');
     }
     if (untrustedCandidates.length > 0) {
-      setPendingTrust({ accountId: activeAccount.id, candidates: untrustedCandidates });
+      setPendingTrust({ accountId: targetAccountId, candidates: untrustedCandidates });
     }
+  };
+
+  const handlePickFolders = async () => {
+    if (!activeAccount) return;
+    await handleConnectFolderForAccount(activeAccount.id);
   };
 
   const handleToggleFolderMode = (folderPath: string) => {
