@@ -475,6 +475,19 @@ export function App() {
             ) : activeAccount ? (
               <>
                 <span>{activeAccount.label}</span>
+                {(activeTask?.projectFolder ?? activeProjectPath) && (
+                  <>
+                    <span className="mg-breadcrumb-sep" aria-hidden="true">
+                      /
+                    </span>
+                    <span className="mg-topbar-folder">
+                      {(activeTask?.projectFolder ?? activeProjectPath ?? '')
+                        .split(/[\\/]/)
+                        .filter(Boolean)
+                        .pop()}
+                    </span>
+                  </>
+                )}
                 <span className="mg-breadcrumb-sep" aria-hidden="true">
                   /
                 </span>
