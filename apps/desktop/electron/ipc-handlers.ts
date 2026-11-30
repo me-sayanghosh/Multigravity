@@ -216,7 +216,16 @@ export function registerAppIpcHandlers(
     accountId ? core.tasks.listByAccount(accountId) : core.tasks.listAll()
   );
   ipc.handle(IPC_CHANNELS.TASKS_CREATE, (_e, input: CreateTaskInput) =>
-    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_CREATE, () => core.createTask(input))
+    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_CREATE, () => {
+      if (input.projectFolder !== undefined && input.projectFolder !== null) {
+        assertNonEmptyString(input.projectFolder, 'projectFolder');
+      }
+      return core.createTask({
+        ...input,
+        accountId: assertNonEmptyString(input.accountId, 'accountId'),
+        title: assertNonEmptyString(input.title, 'title'),
+      });
+    })
   );
   ipc.handle(IPC_CHANNELS.TASKS_SEND_PROMPT, (_e, taskId: string, prompt: string) =>
     withIpcErrorLogging(core, IPC_CHANNELS.TASKS_SEND_PROMPT, async () => {
@@ -249,7 +258,16 @@ export function registerAppIpcHandlers(
     core.taskQueue.listByAccount(accountId)
   );
   ipc.handle(IPC_CHANNELS.QUEUE_ENQUEUE, (_e, input: EnqueueTaskInput) =>
-    withIpcErrorLogging(core, IPC_CHANNELS.QUEUE_ENQUEUE, () => core.taskQueue.enqueue(input))
+    withIpcErrorLogging(core, IPC_CHANNELS.QUEUE_ENQUEUE, () => {
+      if (input.projectFolder !== undefined && input.projectFolder !== null) {
+        assertNonEmptyString(input.projectFolder, 'projectFolder');
+      }
+      return core.taskQueue.enqueue({
+        ...input,
+        accountId: assertNonEmptyString(input.accountId, 'accountId'),
+        prompt: assertNonEmptyString(input.prompt, 'prompt'),
+      });
+    })
   );
   ipc.handle(IPC_CHANNELS.QUEUE_REORDER, (_e, accountId: string, orderedIds: string[]) =>
     core.taskQueue.reorder(accountId, orderedIds)
