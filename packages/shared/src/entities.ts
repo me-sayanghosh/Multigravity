@@ -90,8 +90,19 @@ export interface Task {
   model: string;
   effort: EffortLevel;
   conversationId: string | null;
+  projectFolder?: string | null;
   createdAt: number;
   finishedAt: number | null;
+}
+
+export interface AccountProject {
+  id: string;
+  accountId: string;
+  folderPath: string;
+  displayName: string;
+  defaultMode: WorkspaceRootMode;
+  createdAt: number;
+  lastUsedAt: number;
 }
 
 export type WorkspaceRootMode = 'editable' | 'read_only';
