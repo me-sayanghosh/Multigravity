@@ -4,6 +4,7 @@ import {
   DEFAULT_APP_SETTINGS,
   MAX_ACCOUNTS,
   type Account,
+  type AccountProject,
   type AccountStatus,
   type AppSettings,
   type ChangedFileEntry,
@@ -42,6 +43,7 @@ interface TaskRow {
   model: string;
   effort: EffortLevel;
   conversation_id: string | null;
+  project_folder: string | null;
   created_at: number;
   finished_at: number | null;
 }
@@ -75,6 +77,7 @@ function mapTask(row: TaskRow): Task {
     model: row.model,
     effort: row.effort,
     conversationId: row.conversation_id,
+    projectFolder: row.project_folder ?? null,
     createdAt: row.created_at,
     finishedAt: row.finished_at,
   };
@@ -206,13 +209,14 @@ export class TaskRepository {
     title: string;
     model: string;
     effort: EffortLevel;
+    projectFolder?: string | null;
     state?: TaskState;
   }): Task {
     const id = input.id ?? randomUUID();
     const now = Date.now();
     this.db
       .prepare(
-        'INSERT INTO tasks (id, account_id, title, state, model, effort, conversation_id, created_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, NULL)'
+        'INSERT INTO tasks (id, account_id, title, state, model, effort, conversation_id, project_folder, created_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL)'
       )
       .run(
         id,
@@ -221,9 +225,17 @@ export class TaskRepository {
         input.state ?? 'running',
         input.model,
         input.effort,
+        input.projectFolder ?? null,
         now
       );
     return this.getById(id)!;
+  }
+
+  clearProjectFolder(accountId: string, folderPath: string): number {
+    const info = this.db
+      .prepare('UPDATE tasks SET project_folder = NULL WHERE account_id = ? AND project_folder = ?')
+      .run(accountId, folderPath);
+    return Number(info.changes);
   }
 
   updateState(id: string, state: TaskState, finishedAt?: number | null): Task {
