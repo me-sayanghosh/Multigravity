@@ -146,10 +146,66 @@ export const MIGRATION_005_WORKSPACE_PRESETS: Migration = {
   `,
 };
 
+export const MIGRATION_006_ACCOUNT_PROJECTS: Migration = {
+  version: 6,
+  name: '006_account_projects',
+  sql: `
+    CREATE TABLE account_projects (
+      id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      folder_path TEXT NOT NULL,
+      display_name TEXT NOT NULL,
+      default_mode TEXT NOT NULL DEFAULT 'editable' CHECK (default_mode IN ('editable', 'read_only')),
+      created_at INTEGER NOT NULL,
+      last_used_at INTEGER NOT NULL,
+      UNIQUE(account_id, folder_path)
+    );
+
+    CREATE INDEX idx_account_projects_account ON account_projects(account_id, last_used_at DESC);
+
+    ALTER TABLE tasks ADD COLUMN project_folder TEXT;
+
+    CREATE INDEX idx_tasks_account_project ON tasks(account_id, project_folder, created_at DESC);
+
+    UPDATE tasks
+    SET project_folder = (
+      SELECT wr.folder_path
+      FROM workspace_roots wr
+      WHERE wr.task_id = tasks.id
+      ORDER BY wr.rowid ASC
+      LIMIT 1
+    )
+    WHERE project_folder IS NULL
+      AND EXISTS (SELECT 1 FROM workspace_roots wr WHERE wr.task_id = tasks.id);
+
+    INSERT OR IGNORE INTO account_projects (
+      id,
+      account_id,
+      folder_path,
+      display_name,
+      default_mode,
+      created_at,
+      last_used_at
+    )
+    SELECT
+      lower(hex(randomblob(16))),
+      t.account_id,
+      wr.folder_path,
+      '',
+      CASE WHEN MAX(wr.mode) = 'read_only' AND MIN(wr.mode) = 'read_only' THEN 'read_only' ELSE 'editable' END,
+      MIN(t.created_at),
+      MAX(t.created_at)
+    FROM workspace_roots wr
+    JOIN tasks t ON t.id = wr.task_id
+    GROUP BY t.account_id, wr.folder_path;
+  `,
+};
+
 export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_001_INITIAL,
   MIGRATION_002_APP_SETTINGS,
   MIGRATION_003_TASK_QUEUE,
   MIGRATION_004_PAIRED_DEVICES_META,
   MIGRATION_005_WORKSPACE_PRESETS,
+  MIGRATION_006_ACCOUNT_PROJECTS,
 ];
