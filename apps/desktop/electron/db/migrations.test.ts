@@ -106,15 +106,15 @@ describe('001_initial_entities migration', () => {
         .run('t1', 'a1', 'Check portfolio', 'done', 'gemini-4-hydrogen', 'medium', 100);
 
       conn.db
-        .prepare(
-          'INSERT INTO workspace_roots (id, task_id, folder_path, mode) VALUES (?, ?, ?, ?)'
-        )
+        .prepare('INSERT INTO workspace_roots (id, task_id, folder_path, mode) VALUES (?, ?, ?, ?)')
         .run('wr1', 't1', '/Users/sayan/portfolio-2.0', 'editable');
 
       const upgraded = conn.runMigrations([MIGRATION_006_ACCOUNT_PROJECTS]);
       expect(upgraded).toEqual([6]);
 
-      const taskRow = conn.db.prepare('SELECT project_folder FROM tasks WHERE id = ?').get('t1') as {
+      const taskRow = conn.db
+        .prepare('SELECT project_folder FROM tasks WHERE id = ?')
+        .get('t1') as {
         project_folder: string | null;
       };
       expect(taskRow.project_folder).toBe('/Users/sayan/portfolio-2.0');

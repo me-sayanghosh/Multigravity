@@ -295,16 +295,14 @@ export function registerAppIpcHandlers(
         );
       })
   );
-  ipc.handle(
-    IPC_CHANNELS.FOLDERS_DISCONNECT_ACCOUNT,
-    (_e, accountId: string, folderPath: string) =>
-      withIpcErrorLogging(core, IPC_CHANNELS.FOLDERS_DISCONNECT_ACCOUNT, () => {
-        core.disconnectAccountFolder(
-          assertNonEmptyString(accountId, 'accountId'),
-          assertNonEmptyString(folderPath, 'folderPath')
-        );
-        return { ok: true as const };
-      })
+  ipc.handle(IPC_CHANNELS.FOLDERS_DISCONNECT_ACCOUNT, (_e, accountId: string, folderPath: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.FOLDERS_DISCONNECT_ACCOUNT, () => {
+      core.disconnectAccountFolder(
+        assertNonEmptyString(accountId, 'accountId'),
+        assertNonEmptyString(folderPath, 'folderPath')
+      );
+      return { ok: true as const };
+    })
   );
   ipc.handle(IPC_CHANNELS.FOLDERS_LIST_BY_TASK, (_e, taskId: string) =>
     core.workspaceRoots.listByTask(taskId)
