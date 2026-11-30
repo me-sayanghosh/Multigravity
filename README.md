@@ -77,6 +77,21 @@ Parallel multi-account AI agent command center built on top of the Google Antigr
 
 ---
 
+## SQLite Data Model (Migrations 001–006)
+
+State is stored locally via `node:sqlite` (`multigravity.sqlite`) with foreign-key cascading deletes from `accounts`:
+
+| Migration | Table / Change                                                                                       | Purpose                                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `001`     | `accounts`, `tasks`, `workspace_roots`, `messages`, `change_sets`, `usage_records`, `paired_devices` | Core entities for multi-account state, task runs, per-task workspace roots/worktrees, stream history, diffs, metering, and paired devices.       |
+| `002`     | `app_settings`                                                                                       | Persisted desktop settings (`keepAwake`, `customAgyPath`, `trustedFolders`, `remoteRelayUrl`, `remoteDirectHost`).                               |
+| `003`     | `task_queue`                                                                                         | Per-account FIFO queued prompts with model, effort, and folder snapshot metadata.                                                                |
+| `004`     | `paired_devices` metadata columns                                                                    | Adds `signing_key`, `session_ttl_ms`, and `push_subscription_json`.                                                                              |
+| `005`     | `workspace_presets`                                                                                  | Saved multi-account workspace presets (`WorkspacePresetSlot[]`).                                                                                 |
+| `006`     | `account_projects`, `tasks.project_folder`                                                           | Per-account connected project folders (`UNIQUE(account_id, folder_path)`), indexed task grouping, and automatic backfill from `workspace_roots`. |
+
+---
+
 ## Prerequisites & Engine Compatibility
 
 - **Node.js:** `>= 20.0.0` (CI and local verification run on Node `22`)
