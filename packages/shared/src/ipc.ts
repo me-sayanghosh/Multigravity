@@ -1,5 +1,6 @@
 import type {
   Account,
+  AccountProject,
   AccountStatus,
   ChangeSet,
   EffortLevel,
@@ -199,6 +200,7 @@ export interface CreateTaskInput {
   title: string;
   model: string;
   effort: EffortLevel;
+  projectFolder?: string | null;
   folders: Array<{
     folderPath: string;
     mode: WorkspaceRootMode;
@@ -212,6 +214,7 @@ export interface EnqueueTaskInput {
   prompt: string;
   model: string;
   effort: EffortLevel;
+  projectFolder?: string | null;
   folders: QueuedTaskFolder[];
 }
 
@@ -230,6 +233,8 @@ export type AppEvent =
   | { type: 'account:updated'; account: Account }
   | { type: 'account:status'; accountId: string; status: AccountStatus; timestamp: number }
   | { type: 'account:removed'; accountId: string }
+  | { type: 'account:project-added'; accountId: string; project: AccountProject }
+  | { type: 'account:project-removed'; accountId: string; folderPath: string }
   | { type: 'task:updated'; task: Task }
   | { type: 'message:added'; accountId: string; message: Message }
   | { type: 'messages:replaced'; accountId: string; taskId: string; messages: Message[] }
@@ -278,6 +283,7 @@ export interface BootStatePayload {
   version: string;
   engineHealth: EngineHealthStatus;
   accounts: Account[];
+  accountProjects?: AccountProject[];
   tasks: Task[];
   pendingApprovals: ApprovalRequestPayload[];
   settings?: AppSettings;
