@@ -38,6 +38,9 @@ export const IPC_CHANNELS = {
   MESSAGES_LIST: 'mg:messages:list',
   FOLDERS_PICK: 'mg:folders:pick',
   FOLDERS_SCAN: 'mg:folders:scan',
+  FOLDERS_LIST_BY_ACCOUNT: 'mg:folders:list-by-account',
+  FOLDERS_CONNECT_ACCOUNT: 'mg:folders:connect-account',
+  FOLDERS_DISCONNECT_ACCOUNT: 'mg:folders:disconnect-account',
   FOLDERS_LIST_BY_TASK: 'mg:folders:list-by-task',
   FOLDERS_UPDATE_IGNORE: 'mg:folders:update-ignore',
   APPROVAL_RESPOND: 'mg:approval:respond',
@@ -330,6 +333,13 @@ export interface MultiGravityBridge {
     folders: Array<{ folderPath: string; ignorePatterns?: string[] }>
   ): Promise<FolderScanResult[]>;
   listTaskFolders(taskId: string): Promise<WorkspaceRoot[]>;
+  listAccountFolders?(accountId: string): Promise<AccountProject[]>;
+  connectAccountFolder?(
+    accountId: string,
+    folderPath: string,
+    defaultMode?: WorkspaceRootMode
+  ): Promise<AccountProject>;
+  disconnectAccountFolder?(accountId: string, folderPath: string): Promise<{ ok: true }>;
   updateTaskFolderIgnore(
     taskId: string,
     folderPath: string,
