@@ -152,6 +152,7 @@ export class AppCore {
           title: item.title,
           model: item.model,
           effort: item.effort,
+          projectFolder: item.folders[0]?.folderPath ?? null,
           folders: item.folders,
         });
         await this.sendPrompt(task.id, item.prompt);
