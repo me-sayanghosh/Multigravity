@@ -306,13 +306,25 @@ export const useAppStore = create<MultiGravityState>((set) => ({
     set(() => {
       const accountsById: Record<string, Account> = {};
       const accountOrder: string[] = [];
+      const projectsByAccount: Record<string, AccountProject[]> = {};
       const tasksByAccount: Record<string, Task[]> = {};
+      const activeProjectByAccount: Record<string, string | null> = {};
       const activeTaskByAccount: Record<string, string | null> = {};
 
       for (const acc of boot.accounts) {
         accountsById[acc.id] = acc;
         accountOrder.push(acc.id);
+        projectsByAccount[acc.id] = [];
         tasksByAccount[acc.id] = [];
+      }
+
+      for (const proj of boot.accountProjects ?? []) {
+        const list = projectsByAccount[proj.accountId] ?? [];
+        list.push(proj);
+        projectsByAccount[proj.accountId] = list;
+        if (activeProjectByAccount[proj.accountId] === undefined) {
+          activeProjectByAccount[proj.accountId] = proj.folderPath;
+        }
       }
 
       for (const task of boot.tasks) {
@@ -321,6 +333,9 @@ export const useAppStore = create<MultiGravityState>((set) => ({
         tasksByAccount[task.accountId] = arr;
         if (!activeTaskByAccount[task.accountId]) {
           activeTaskByAccount[task.accountId] = task.id;
+          if (task.projectFolder) {
+            activeProjectByAccount[task.accountId] = task.projectFolder;
+          }
         }
       }
 
@@ -335,9 +350,11 @@ export const useAppStore = create<MultiGravityState>((set) => ({
         settings: boot.settings ?? { ...DEFAULT_APP_SETTINGS },
         accountOrder,
         accountsById,
+        projectsByAccount,
         tasksByAccount,
         approvalsById,
         activeAccountId: accountOrder[0] ?? null,
+        activeProjectByAccount,
         activeTaskByAccount,
       };
     }),
