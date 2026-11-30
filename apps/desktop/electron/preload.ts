@@ -47,6 +47,17 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     scanFolders: (folders) => ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_SCAN, folders),
     listTaskFolders: (taskId: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_LIST_BY_TASK, taskId),
+    listAccountFolders: (accountId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_LIST_BY_ACCOUNT, accountId),
+    connectAccountFolder: (accountId: string, folderPath: string, defaultMode) =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT,
+        accountId,
+        folderPath,
+        defaultMode
+      ),
+    disconnectAccountFolder: (accountId: string, folderPath: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_DISCONNECT_ACCOUNT, accountId, folderPath),
     updateTaskFolderIgnore: (taskId: string, folderPath: string, ignorePatterns: string[]) =>
       ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_UPDATE_IGNORE, taskId, folderPath, ignorePatterns),
     respondToApproval: (approvalId: string, approved: boolean, editedCommand?: string) =>

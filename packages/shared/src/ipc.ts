@@ -333,13 +333,13 @@ export interface MultiGravityBridge {
     folders: Array<{ folderPath: string; ignorePatterns?: string[] }>
   ): Promise<FolderScanResult[]>;
   listTaskFolders(taskId: string): Promise<WorkspaceRoot[]>;
-  listAccountFolders?(accountId: string): Promise<AccountProject[]>;
-  connectAccountFolder?(
+  listAccountFolders(accountId: string): Promise<AccountProject[]>;
+  connectAccountFolder(
     accountId: string,
     folderPath: string,
     defaultMode?: WorkspaceRootMode
   ): Promise<AccountProject>;
-  disconnectAccountFolder?(accountId: string, folderPath: string): Promise<{ ok: true }>;
+  disconnectAccountFolder(accountId: string, folderPath: string): Promise<{ ok: true }>;
   updateTaskFolderIgnore(
     taskId: string,
     folderPath: string,
