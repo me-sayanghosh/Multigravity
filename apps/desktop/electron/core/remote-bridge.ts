@@ -890,7 +890,18 @@ export class RemoteBridge {
       case 'task:updated':
         return {
           ...event,
-          task: { ...event.task, title: redactSecrets(event.task.title) },
+          task: {
+            ...event.task,
+            title: redactSecrets(event.task.title),
+          },
+        };
+      case 'account:project-added':
+        return {
+          ...event,
+          project: {
+            ...event.project,
+            displayName: redactSecrets(event.project.displayName),
+          },
         };
       case 'message:added':
         return {
