@@ -294,9 +294,13 @@ export function App() {
 
   const handleToggleFolderMode = (folderPath: string) => {
     if (!activeAccount) return;
+    const currentList = foldersByAccount[activeAccount.id] ?? [];
+    const baseList = currentList.some((f) => f.folderPath === folderPath)
+      ? currentList
+      : draftFoldersWithProject;
     setFoldersByAccount((prev) => ({
       ...prev,
-      [activeAccount.id]: (prev[activeAccount.id] ?? []).map((f) =>
+      [activeAccount.id]: baseList.map((f) =>
         f.folderPath === folderPath
           ? { ...f, mode: f.mode === 'editable' ? 'read_only' : 'editable' }
           : f
@@ -321,9 +325,13 @@ export function App() {
         });
       return;
     }
+    const currentList = foldersByAccount[activeAccount.id] ?? [];
+    const baseList = currentList.some((f) => f.folderPath === folderPath)
+      ? currentList
+      : draftFoldersWithProject;
     setFoldersByAccount((prev) => ({
       ...prev,
-      [activeAccount.id]: (prev[activeAccount.id] ?? []).map((f) =>
+      [activeAccount.id]: baseList.map((f) =>
         f.folderPath === folderPath ? { ...f, ignorePatterns: patterns } : f
       ),
     }));
@@ -335,6 +343,22 @@ export function App() {
       ...prev,
       [activeAccount.id]: (prev[activeAccount.id] ?? []).filter((f) => f.folderPath !== folderPath),
     }));
+    if (!activeTaskId && activeProjectPath === folderPath) {
+      selectNewTaskInFolder(activeAccount.id, null);
+    }
+  };
+
+  const handleDisconnectAccountFolder = async (accountId: string, folderPath: string) => {
+    setUiError(null);
+    try {
+      await window.multigravity?.disconnectAccountFolder(accountId, folderPath);
+      setFoldersByAccount((prev) => ({
+        ...prev,
+        [accountId]: (prev[accountId] ?? []).filter((f) => f.folderPath !== folderPath),
+      }));
+    } catch (err) {
+      reportError(err);
+    }
   };
 
   const handleCreateAndSend = async (prompt: string, model: string, effort: EffortLevel) => {
