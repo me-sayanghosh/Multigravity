@@ -455,13 +455,19 @@ export function App() {
       railContent={
         <AccountRail
           accounts={accounts}
+          projectsByAccount={projectsByAccount}
           tasksByAccount={tasksByAccount}
           activeAccountId={activeAccountId}
+          activeProjectByAccount={activeProjectByAccount}
           activeTaskId={activeTaskId}
           activeScreen={activeScreen}
           onSelectAccount={selectAccount}
+          onSelectFolder={selectFolder}
+          onConnectFolder={(accId) => void handleConnectFolderForAccount(accId)}
+          onDisconnectFolder={(accId, fp) => void handleDisconnectAccountFolder(accId, fp)}
           onSelectTask={selectTask}
           onNewTask={selectNewTask}
+          onNewTaskInFolder={selectNewTaskInFolder}
           onNavigate={setActiveScreen}
         />
       }

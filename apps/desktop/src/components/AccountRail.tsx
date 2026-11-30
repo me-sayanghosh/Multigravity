@@ -1,18 +1,24 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Folder, FolderPlus, LayoutGrid, ListFilter, Plus, Search, Settings } from 'lucide-react';
-import { MAX_ACCOUNTS, type Account, type Task } from '@multigravity/shared';
+import { MAX_ACCOUNTS, type Account, type AccountProject, type Task } from '@multigravity/shared';
 import type { ActiveScreen } from '../store/appStore';
 import { StatusBadge } from './StatusBadge';
 
 interface AccountRailProps {
   accounts: Account[];
+  projectsByAccount?: Record<string, AccountProject[]>;
   tasksByAccount: Record<string, Task[]>;
   activeAccountId: string | null;
+  activeProjectByAccount?: Record<string, string | null>;
   activeTaskId?: string | null;
   activeScreen: ActiveScreen;
   onSelectAccount: (accountId: string) => void;
+  onSelectFolder?: (accountId: string, folderPath: string | null) => void;
+  onConnectFolder?: (accountId: string) => void;
+  onDisconnectFolder?: (accountId: string, folderPath: string) => void;
   onSelectTask?: (accountId: string, taskId: string) => void;
   onNewTask?: (accountId: string) => void;
+  onNewTaskInFolder?: (accountId: string, folderPath: string | null) => void;
   onNavigate: (screen: ActiveScreen) => void;
 }
 
