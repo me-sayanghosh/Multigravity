@@ -70,7 +70,9 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
       await expect(page.getByText(/Echo: Implement feature flag/)).toBeVisible();
       await expect(page.locator('.mg-topbar-folder')).toHaveText('repo');
       await expect(
-        page.locator('.mg-rail-project-group', { hasText: 'repo' }).locator('.mg-rail-subtask-title')
+        page
+          .locator('.mg-rail-project-group', { hasText: 'repo' })
+          .locator('.mg-rail-subtask-title')
       ).toContainText('Implement feature flag');
 
       // Simulate an agent edit inside the task worktree & verify FR7/FR8 Diff Review + Apply

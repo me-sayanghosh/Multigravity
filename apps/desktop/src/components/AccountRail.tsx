@@ -310,8 +310,7 @@ export function AccountRail({
               return null;
             }
             const activeFolderPath = activeProjectByAccount[account.id] ?? null;
-            const isHeaderHighlighted =
-              isAccountCurrent && !activeTaskId && !activeFolderPath;
+            const isHeaderHighlighted = isAccountCurrent && !activeTaskId && !activeFolderPath;
             const accountCollapsed = Boolean(collapsedAccounts[account.id] && !normalizedFilter);
 
             return (

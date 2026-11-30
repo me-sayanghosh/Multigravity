@@ -77,10 +77,7 @@ describe('UI NFR Benchmark (Step 069)', () => {
     }
 
     const t0 = performance.now();
-    const groups = groupAccountTasksByFolder(
-      projectsByAccount['acc-1']!,
-      tasksByAccount['acc-1']!
-    );
+    const groups = groupAccountTasksByFolder(projectsByAccount['acc-1']!, tasksByAccount['acc-1']!);
     const html = renderToStaticMarkup(
       <AccountRail
         accounts={accounts}

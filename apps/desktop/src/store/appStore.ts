@@ -150,7 +150,10 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
         projectsByAccount: { ...state.projectsByAccount, [event.accountId]: nextList },
         activeProjectByAccount:
           curActive === event.folderPath
-            ? { ...state.activeProjectByAccount, [event.accountId]: nextList[0]?.folderPath ?? null }
+            ? {
+                ...state.activeProjectByAccount,
+                [event.accountId]: nextList[0]?.folderPath ?? null,
+              }
             : state.activeProjectByAccount,
       };
     }
