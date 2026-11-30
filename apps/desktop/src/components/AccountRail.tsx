@@ -55,6 +55,89 @@ function formatRelativeAge(ts: number): string {
   return `${Math.floor(diffHr / 24)}d`;
 }
 
+export interface ProjectTaskGroup {
+  key: string;
+  folderPath: string | null;
+  displayName: string;
+  connected: boolean;
+  tasks: Task[];
+}
+
+function getFolderDisplayName(folderPath: string): string {
+  const parts = folderPath.split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] ?? folderPath;
+}
+
+export function groupAccountTasksByFolder(
+  projects: readonly AccountProject[],
+  tasks: readonly Task[],
+  filterQuery = ''
+): ProjectTaskGroup[] {
+  const normalized = filterQuery.trim().toLowerCase();
+  const groupMap = new Map<string, ProjectTaskGroup>();
+
+  for (const project of projects) {
+    groupMap.set(project.folderPath, {
+      key: project.folderPath,
+      folderPath: project.folderPath,
+      displayName: project.displayName || getFolderDisplayName(project.folderPath),
+      connected: true,
+      tasks: [],
+    });
+  }
+
+  const generalTasks: Task[] = [];
+  for (const task of tasks) {
+    const folder = task.projectFolder ?? null;
+    if (!folder) {
+      generalTasks.push(task);
+      continue;
+    }
+    let existing = groupMap.get(folder);
+    if (!existing) {
+      existing = {
+        key: folder,
+        folderPath: folder,
+        displayName: getFolderDisplayName(folder),
+        connected: false,
+        tasks: [],
+      };
+      groupMap.set(folder, existing);
+    }
+    existing.tasks.push(task);
+  }
+
+  const result: ProjectTaskGroup[] = [];
+  for (const group of groupMap.values()) {
+    if (!normalized) {
+      result.push(group);
+      continue;
+    }
+    const folderMatches = group.displayName.toLowerCase().includes(normalized);
+    const matchedTasks = folderMatches
+      ? group.tasks
+      : group.tasks.filter((t) => t.title.toLowerCase().includes(normalized));
+    if (folderMatches || matchedTasks.length > 0) {
+      result.push({ ...group, tasks: matchedTasks });
+    }
+  }
+
+  const filteredGeneral = normalized
+    ? generalTasks.filter((t) => t.title.toLowerCase().includes(normalized))
+    : generalTasks;
+  if (filteredGeneral.length > 0) {
+    result.push({
+      key: '__general__',
+      folderPath: null,
+      displayName: 'General',
+      connected: false,
+      tasks: filteredGeneral,
+    });
+  }
+
+  return result;
+}
+
 const DEFAULT_VISIBLE_TASKS = 4;
 
 export function AccountRail({
