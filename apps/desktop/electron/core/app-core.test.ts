@@ -189,4 +189,45 @@ describe('AppCore isolated sign-in and persistence', () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('persists connected account folders, scopes tasks, and clears projectFolder safely on disconnect', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-core-folders-'));
+    const repoDir = path.join(tmp, 'portfolio-2.0');
+    fs.mkdirSync(repoDir, { recursive: true });
+    const events: string[] = [];
+    const core = new AppCore({ dataDir: tmp, adapter: new MockEngineAdapter() });
+    const unsub = core.bus.subscribe((ev) => events.push(ev.type));
+    try {
+      const account = await core.addAccount('sayanghosh1887@gmail.com');
+      const connected = core.connectAccountFolder(account.id, repoDir, 'editable');
+      expect(connected.displayName).toBe('portfolio-2.0');
+      expect(events).toContain('account:project-added');
+
+      const boot = await core.getBootState();
+      expect(boot.accountProjects).toHaveLength(1);
+      expect(boot.accountProjects?.[0]?.accountId).toBe(account.id);
+
+      const task = await core.createTask({
+        accountId: account.id,
+        title: 'Inspect hero component',
+        model: 'gemini-4-hydrogen',
+        effort: 'medium',
+        projectFolder: repoDir,
+        folders: [{ folderPath: repoDir, mode: 'editable' }],
+      });
+      expect(task.projectFolder).toBe(repoDir);
+      await core.sendPrompt(task.id, 'Hello repo');
+      expect(core.listMessages(task.id).length).toBeGreaterThan(0);
+
+      core.disconnectAccountFolder(account.id, repoDir);
+      expect(events).toContain('account:project-removed');
+      expect(core.listAccountFolders(account.id)).toHaveLength(0);
+      expect(core.tasks.getById(task.id)?.projectFolder).toBeNull();
+      expect(core.listMessages(task.id).length).toBeGreaterThan(0);
+    } finally {
+      unsub();
+      await core.shutdown();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
