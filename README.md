@@ -8,10 +8,12 @@ Parallel multi-account AI agent command center built on top of the Google Antigr
 
 - [Core Capabilities](#core-capabilities)
 - [Architecture & Monorepo Structure](#architecture--monorepo-structure)
+- [SQLite Data Model (Migrations 001–006)](#sqlite-data-model-migrations-001006)
 - [Prerequisites & Engine Compatibility](#prerequisites--engine-compatibility)
 - [Quick Start (Local Development)](#quick-start-local-development)
 - [Usage Highlights & Keyboard Shortcuts](#usage-highlights--keyboard-shortcuts)
 - [Security & Cryptographic Design](#security--cryptographic-design)
+- [Troubleshooting & Engine Auth Notes](#troubleshooting--engine-auth-notes)
 - [Environment Variables Reference](#environment-variables-reference)
 - [Scripts, Testing & Packaging](#scripts-testing--packaging)
 - [Relay Hosting (Docker / Fly.io / Cloud Run)](#relay-hosting-docker--flyio--cloud-run)
@@ -22,7 +24,8 @@ Parallel multi-account AI agent command center built on top of the Google Antigr
 ## Core Capabilities
 
 - **Parallel Multi-Account Isolation (Up to 6 Accounts):** Each Google AI Pro / Antigravity account runs in an isolated `0700` profile directory (`HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`) managed by `ProfileDirectoryManager`. Multi-Gravity never extracts, caches, or shares OAuth tokens or passwords across accounts.
-- **3-Level Account → Project Folders → Sessions Hierarchy:** Each signed-in email account in the sidebar (`AccountRail`) persists its own connected desktop project folders in SQLite (`account_projects`), nesting folder-scoped tasks (`Task.projectFolder`) directly beneath their connected project folder (with a `General` group for unfoldered chats). Connect/disconnect folders from any account header (`+ Connect Folder`) or launch folder-scoped subchats with one click.
+- **3-Level Account → Project Folders → Sessions Hierarchy:** Each signed-in email account in the sidebar (`AccountRail`) displays a distinct user avatar badge and persists its own connected desktop project folders in SQLite (`account_projects`). Folder-scoped tasks (`Task.projectFolder`) nest directly under their connected project folder (with a `General` group for unfoldered chats), live running/approval status dots, per-folder `+ New conversation`, `Disconnect`, and cross-level search.
+- **Rich Chat Canvas, Inline Diffs & Streamlined Composer:** `MessageStream` renders sanitized Markdown (headings, nested sub-bullets, tables, blockquotes, fenced code blocks with copy actions, periwinkle file pills with path tooltips, and collapsible tool disclosures) with inline `ChangeSet` diff summaries inside turns and <100ms virtualization across 6 parallel streams. `TaskView` provides a single-row composer with `ModelAndEffortPicker`, inline `FolderChips`, `TokenMeter`, queue drawer, and circular Send control.
 - **Git Worktree Branch Isolation:** Editable folders attached to a task run on dedicated Git worktree branches (`GitWorktreeManager`, `worktree-apply.ts`) with safe staged-patch rollback on error and conflict detection (`WorktreeApplyConflictError`), preventing parallel agents from overwriting each other or corrupting your base checkout.
 - **Embedded Offline Monaco Diff & Code Editors:** Review changes side-by-side or inline (`DiffReview`), approve & apply worktree patches back to the target repository, request changes with review feedback, or inspect and edit worktree files directly in tabs (`WorkspaceCodeEditor`) using bundled Monaco workers with zero external CDN requests.
 - **Per-Account FIFO Task Queues & Workspace Presets:** Enqueue follow-up prompts (`AccountTaskQueueService`) persisted in SQLite (`node:sqlite`), reorder/remove queued tasks, and save multi-account folder + model + effort layouts (`WorkspacePresetsPanel`) to launch parallel workspaces in one click.
