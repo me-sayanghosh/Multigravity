@@ -136,7 +136,8 @@ npm run dev --workspace=@multigravity/pwa
 
 ## Usage Highlights & Keyboard Shortcuts
 
-- **New Task Draft Mode:** Click `+ New Task` inside a task account view to clear the active selection cleanly (`activeTaskByAccount[accountId] = null`) and configure folders/model/effort for a brand-new task without background `task:updated` events hijacking focus.
+- **Per-Account Connected Project Folders:** Click the `+ Connect folder` icon on any email account row (or attach a folder in the composer) to open the folder picker, verify trust via `WorkspaceTrustDialog`, and persist the folder under that account (`account_projects`). Clicking a folder selects that workspace context (`Account / ProjectFolder / Task` top breadcrumb); clicking its `+` button starts a new conversation auto-scoped to that folder. Disconnecting a folder unlinks it cleanly while keeping historical transcripts intact under `General`.
+- **New Task Draft Mode & Cross-Level Filter:** Click `+ New Conversation` or `+ New Task` to clear the active selection cleanly (`activeTaskByAccount[accountId] = null`) and compose a new folder-scoped or general prompt without background `task:updated` events hijacking focus. Use the sidebar filter icon to search simultaneously across account emails, project folder names, and conversation titles.
 - **Workspace Trust & Ignores:** Attaching folders triggers `WorkspaceTrustDialog` with file/byte statistics from `scanFolderStats`; `.gitignore`, `node_modules`, `dist`, `build`, and `.git` are handled alongside per-folder custom ignore patterns.
 - **Approval Controls & Remote Confirmation:** Risky local actions pause in `ApprovalPromptBanner` with editable command support (`y` approve, `n` deny). Remote destructive prompts (`rm -rf`, `sudo`, `mkfs`, `dd if=`, `git push --force`, `DROP TABLE/DATABASE`, sensitive system/SSH paths) trigger a native confirmation dialog on the desktop host (`confirmRemoteCommand` in [`apps/desktop/electron/main.ts`](apps/desktop/electron/main.ts)).
 - **Persistent Remote Configuration:** Configured `remoteRelayUrl` and `remoteDirectHost` settings persist across desktop restarts and reconnect automatically via `AppCore.restoreRemoteConnections()`.
@@ -145,16 +146,16 @@ npm run dev --workspace=@multigravity/pwa
 
 Background shortcuts are automatically suppressed whenever a modal overlay (`ShortcutHelpModal`, `WorkspaceTrustDialog`, or `EngineCompatibilityModal`) is open; pressing `Escape` closes active overlays or returns to the task view.
 
-| Shortcut             | Action                                                           |
-| -------------------- | ---------------------------------------------------------------- |
-| `⌘/Ctrl + 1..6`      | Switch to Account 1–6                                            |
-| `↑ / ↓ / Home / End` | Navigate accounts in the sidebar rail                            |
-| `⌘/Ctrl + Shift + O` | Open 6-account **Overview** screen                               |
-| `⌘/Ctrl + ,`         | Open **Accounts & Settings**                                     |
-| `⌘/Ctrl + D`         | Open **Diff Review** for active task                             |
-| `⌘/Ctrl + /`         | Toggle keyboard shortcuts help modal                             |
-| `y / n`              | Approve or deny first pending approval (outside editable inputs) |
-| `Esc`                | Close active modal or return to active task screen               |
+| Shortcut             | Action                                                                         |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `⌘/Ctrl + 1..6`      | Switch to Account 1–6                                                          |
+| `↑ / ↓ / Home / End` | Navigate accounts, connected project folders, and sessions in the sidebar rail |
+| `⌘/Ctrl + Shift + O` | Open 6-account **Overview** screen                                             |
+| `⌘/Ctrl + ,`         | Open **Accounts & Settings**                                                   |
+| `⌘/Ctrl + D`         | Open **Diff Review** for active task                                           |
+| `⌘/Ctrl + /`         | Toggle keyboard shortcuts help modal                                           |
+| `y / n`              | Approve or deny first pending approval (outside editable inputs)               |
+| `Esc`                | Close active modal or return to active task screen                             |
 
 ---
 
