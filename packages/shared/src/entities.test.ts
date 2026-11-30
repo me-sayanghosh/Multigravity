@@ -4,6 +4,7 @@ import {
   ACCOUNT_STATUS_META,
   isAccountStatus,
   type Account,
+  type AccountProject,
   type ChangeSet,
   type Message,
   type PairedDevice,
@@ -99,5 +100,18 @@ describe('core domain entities and account statuses', () => {
     expect(device.revoked).toBe(false);
     expect('password' in account).toBe(false);
     expect('token' in account).toBe(false);
+
+    const project: AccountProject = {
+      id: 'proj-1',
+      accountId: account.id,
+      folderPath: '/repo',
+      displayName: 'repo',
+      defaultMode: 'editable',
+      createdAt: 1000,
+      lastUsedAt: 1006,
+    };
+    const scopedTask: Task = { ...task, projectFolder: project.folderPath };
+    expect(project.accountId).toBe(account.id);
+    expect(scopedTask.projectFolder).toBe('/repo');
   });
 });

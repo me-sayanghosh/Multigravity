@@ -21,5 +21,21 @@ describe('IPC contracts and Event Bus payloads', () => {
     if (event.type === 'account:status') {
       expect(event.status).toBe('running');
     }
+
+    const projectEvent: AppEvent = {
+      type: 'account:project-added',
+      accountId: 'acc-1',
+      project: {
+        id: 'proj-1',
+        accountId: 'acc-1',
+        folderPath: '/repo',
+        displayName: 'repo',
+        defaultMode: 'editable',
+        createdAt: 10,
+        lastUsedAt: 10,
+      },
+    };
+    expect(projectEvent.type).toBe('account:project-added');
+    expect(IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT).toBe('mg:folders:connect-account');
   });
 });
