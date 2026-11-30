@@ -7,6 +7,7 @@ import {
   type CreateTaskInput,
   type EnqueueTaskInput,
   type TaskExportOptions,
+  type WorkspaceRootMode,
 } from '@multigravity/shared';
 import type { AppCore } from './core/app-core.js';
 import { writeDiagnosticBundleFile } from './core/diagnostics.js';
@@ -15,6 +16,7 @@ import { scanFolderStats } from './workspace/folder-scanner.js';
 import { WorktreeApplyConflictError } from './workspace/worktree-apply.js';
 
 const VALID_REVIEW_DECISIONS = new Set(['approved', 'rejected', 'changes_requested']);
+const VALID_WORKSPACE_MODES = new Set<WorkspaceRootMode>(['editable', 'read_only']);
 
 function assertNonEmptyString(value: unknown, label: string): string {
   if (typeof value !== 'string' || !value.trim()) {
@@ -256,6 +258,36 @@ export function registerAppIpcHandlers(
     core.taskQueue.remove(accountId, itemId)
   );
   ipc.handle(IPC_CHANNELS.MESSAGES_LIST, (_e, taskId: string) => core.listMessages(taskId));
+  ipc.handle(IPC_CHANNELS.FOLDERS_LIST_BY_ACCOUNT, (_e, accountId: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.FOLDERS_LIST_BY_ACCOUNT, () =>
+      core.listAccountFolders(assertNonEmptyString(accountId, 'accountId'))
+    )
+  );
+  ipc.handle(
+    IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT,
+    (_e, accountId: string, folderPath: string, defaultMode?: WorkspaceRootMode) =>
+      withIpcErrorLogging(core, IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT, () => {
+        if (defaultMode !== undefined && !VALID_WORKSPACE_MODES.has(defaultMode)) {
+          throw new Error(`Invalid workspace folder mode: ${String(defaultMode)}`);
+        }
+        return core.connectAccountFolder(
+          assertNonEmptyString(accountId, 'accountId'),
+          assertNonEmptyString(folderPath, 'folderPath'),
+          defaultMode
+        );
+      })
+  );
+  ipc.handle(
+    IPC_CHANNELS.FOLDERS_DISCONNECT_ACCOUNT,
+    (_e, accountId: string, folderPath: string) =>
+      withIpcErrorLogging(core, IPC_CHANNELS.FOLDERS_DISCONNECT_ACCOUNT, () => {
+        core.disconnectAccountFolder(
+          assertNonEmptyString(accountId, 'accountId'),
+          assertNonEmptyString(folderPath, 'folderPath')
+        );
+        return { ok: true as const };
+      })
+  );
   ipc.handle(IPC_CHANNELS.FOLDERS_LIST_BY_TASK, (_e, taskId: string) =>
     core.workspaceRoots.listByTask(taskId)
   );
