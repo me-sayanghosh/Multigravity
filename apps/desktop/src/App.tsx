@@ -889,7 +889,7 @@ export function App() {
         onCancel={() => setPendingTrust(null)}
         onConfirm={(mode, rememberTrust) => {
           if (!pendingTrust) return;
-          attachDraftFolders(pendingTrust.accountId, pendingTrust.candidates, mode);
+          void connectTrustedFolders(pendingTrust.accountId, pendingTrust.candidates, mode);
           if (rememberTrust) {
             const nextTrusted = Array.from(
               new Set([
