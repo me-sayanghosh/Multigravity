@@ -41,6 +41,7 @@ export function App() {
   const setUpdateState = useAppStore((s) => s.setUpdateState);
   const accountOrder = useAppStore((s) => s.accountOrder);
   const accountsById = useAppStore((s) => s.accountsById);
+  const projectsByAccount = useAppStore((s) => s.projectsByAccount);
   const tasksByAccount = useAppStore((s) => s.tasksByAccount);
   const messagesByTask = useAppStore((s) => s.messagesByTask);
   const modelsByAccount = useAppStore((s) => s.modelsByAccount);
@@ -50,11 +51,14 @@ export function App() {
   const queueByAccount = useAppStore((s) => s.queueByAccount);
   const approvalsById = useAppStore((s) => s.approvalsById);
   const activeAccountId = useAppStore((s) => s.activeAccountId);
+  const activeProjectByAccount = useAppStore((s) => s.activeProjectByAccount);
   const activeTaskByAccount = useAppStore((s) => s.activeTaskByAccount);
   const activeScreen = useAppStore((s) => s.activeScreen);
   const selectAccount = useAppStore((s) => s.selectAccount);
+  const selectFolder = useAppStore((s) => s.selectFolder);
   const selectTask = useAppStore((s) => s.selectTask);
   const selectNewTask = useAppStore((s) => s.selectNewTask);
+  const selectNewTaskInFolder = useAppStore((s) => s.selectNewTaskInFolder);
   const setActiveScreen = useAppStore((s) => s.setActiveScreen);
   const setMessagesForTask = useAppStore((s) => s.setMessagesForTask);
   const setModelsForAccount = useAppStore((s) => s.setModelsForAccount);
@@ -93,10 +97,14 @@ export function App() {
     .filter((a): a is Account => Boolean(a));
   const activeAccount = activeAccountId ? (accountsById[activeAccountId] ?? null) : null;
   const activeTasks = activeAccount ? (tasksByAccount[activeAccount.id] ?? []) : [];
+  const activeProjects = activeAccount ? (projectsByAccount[activeAccount.id] ?? []) : [];
   const activeTaskId = activeAccount
     ? activeTaskByAccount[activeAccount.id] === undefined
       ? (activeTasks[0]?.id ?? null)
       : (activeTaskByAccount[activeAccount.id] ?? null)
+    : null;
+  const activeProjectPath = activeAccount
+    ? (activeProjectByAccount[activeAccount.id] ?? null)
     : null;
   const activeMessages = activeTaskId ? (messagesByTask[activeTaskId] ?? []) : [];
   const activeModels = activeAccount ? (modelsByAccount[activeAccount.id] ?? []) : [];
@@ -106,12 +114,24 @@ export function App() {
   const activeApprovals = activeAccount
     ? Object.values(approvalsById).filter((a) => a.accountId === activeAccount.id)
     : [];
+  const baseDraftFolders = activeAccount ? (foldersByAccount[activeAccount.id] ?? []) : [];
+  const scopedProjectObj = activeProjectPath
+    ? activeProjects.find((p) => p.folderPath === activeProjectPath)
+    : undefined;
+  const draftFoldersWithProject =
+    activeProjectPath && !baseDraftFolders.some((f) => f.folderPath === activeProjectPath)
+      ? [
+          {
+            folderPath: activeProjectPath,
+            mode: scopedProjectObj?.defaultMode ?? ('editable' as const),
+            ignorePatterns: ['node_modules', 'dist', 'build', '.git'],
+          },
+          ...baseDraftFolders,
+        ]
+      : baseDraftFolders;
   const activeDraftFolders = activeTaskId
-    ? (foldersByTask[activeTaskId] ??
-      (activeAccount ? (foldersByAccount[activeAccount.id] ?? []) : []))
-    : activeAccount
-      ? (foldersByAccount[activeAccount.id] ?? [])
-      : [];
+    ? (foldersByTask[activeTaskId] ?? draftFoldersWithProject)
+    : draftFoldersWithProject;
 
   useEffect(() => {
     const bridge = window.multigravity;
