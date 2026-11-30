@@ -399,13 +399,26 @@ export class AppCore {
     const account = this.accounts.getById(input.accountId);
     if (!account) throw new Error(`Account not found: ${input.accountId}`);
 
+    const resolvedProjectFolder = input.projectFolder ?? input.folders[0]?.folderPath ?? null;
+
     const task = this.tasks.create({
       accountId: input.accountId,
       title: input.title,
       model: input.model,
       effort: input.effort,
+      projectFolder: resolvedProjectFolder,
       state: 'running',
     });
+
+    for (const folder of input.folders) {
+      this.connectAccountFolder(account.id, folder.folderPath, folder.mode);
+    }
+    if (
+      resolvedProjectFolder &&
+      !input.folders.some((f) => f.folderPath === resolvedProjectFolder)
+    ) {
+      this.connectAccountFolder(account.id, resolvedProjectFolder, 'editable');
+    }
 
     const effectiveDirs: string[] = [];
     for (let i = 0; i < input.folders.length; i++) {
