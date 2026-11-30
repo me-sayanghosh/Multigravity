@@ -179,7 +179,9 @@ export function AccountRail({
     const container = listRef.current;
     if (!container) return;
     const buttons = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('button.mg-account-item')
+      container.querySelectorAll<HTMLButtonElement>(
+        'button.mg-account-item, button.mg-rail-project-btn, button.mg-rail-subtask'
+      )
     );
     const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const nextIndex = computeRailFocusIndex(event.key, currentIndex, buttons.length);
