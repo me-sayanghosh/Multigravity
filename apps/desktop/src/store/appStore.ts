@@ -43,8 +43,10 @@ export interface MultiGravityState {
   applyBootState: (boot: BootStatePayload) => void;
   applyEventBatch: (events: readonly AppEvent[]) => void;
   selectAccount: (accountId: string) => void;
+  selectFolder: (accountId: string, folderPath: string | null) => void;
   selectTask: (accountId: string, taskId: string) => void;
   selectNewTask: (accountId: string) => void;
+  selectNewTaskInFolder: (accountId: string, folderPath: string | null) => void;
   setActiveScreen: (screen: ActiveScreen) => void;
   setMessagesForTask: (taskId: string, messages: Message[]) => void;
   setModelsForAccount: (accountId: string, models: ModelDescriptor[]) => void;
@@ -413,6 +415,22 @@ export const useAppStore = create<MultiGravityState>((set) => ({
   selectAccount: (accountId) =>
     set((state) => (state.accountsById[accountId] ? { activeAccountId: accountId } : state)),
 
+  selectFolder: (accountId, folderPath) =>
+    set((state) => {
+      const accountTasks = state.tasksByAccount[accountId] ?? [];
+      const matchingTask = folderPath
+        ? accountTasks.find((t) => t.projectFolder === folderPath)
+        : accountTasks.find((t) => !t.projectFolder);
+      return {
+        activeAccountId: state.accountsById[accountId] ? accountId : state.activeAccountId,
+        activeProjectByAccount: { ...state.activeProjectByAccount, [accountId]: folderPath },
+        activeTaskByAccount: {
+          ...state.activeTaskByAccount,
+          [accountId]: matchingTask?.id ?? null,
+        },
+      };
+    }),
+
   selectTask: (accountId, taskId) =>
     set((state) => ({
       activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: taskId },
@@ -420,6 +438,13 @@ export const useAppStore = create<MultiGravityState>((set) => ({
 
   selectNewTask: (accountId) =>
     set((state) => ({
+      activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: null },
+    })),
+
+  selectNewTaskInFolder: (accountId, folderPath) =>
+    set((state) => ({
+      activeAccountId: state.accountsById[accountId] ? accountId : state.activeAccountId,
+      activeProjectByAccount: { ...state.activeProjectByAccount, [accountId]: folderPath },
       activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: null },
     })),
 
