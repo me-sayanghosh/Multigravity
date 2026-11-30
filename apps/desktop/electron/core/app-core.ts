@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
   Account,
+  AccountProject,
   AppSettings,
   BootStatePayload,
   ChangeReviewState,
@@ -12,10 +13,12 @@ import type {
   ModelDescriptor,
   Task,
   WorkspaceEditorFileItem,
+  WorkspaceRootMode,
 } from '@multigravity/shared';
 import { APP_NAME, MAX_ACCOUNTS } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from '../db/migrations.js';
 import {
+  AccountProjectRepository,
   AccountRepository,
   ChangeSetRepository,
   MessageRepository,
@@ -75,6 +78,7 @@ export interface AppCoreOptions {
 export class AppCore {
   readonly conn: SqliteConnection;
   readonly accounts: AccountRepository;
+  readonly accountProjects: AccountProjectRepository;
   readonly tasks: TaskRepository;
   readonly queueRepo: TaskQueueRepository;
   readonly messages: MessageRepository;
@@ -114,6 +118,7 @@ export class AppCore {
     this.conn.runMigrations(ALL_MIGRATIONS);
 
     this.accounts = new AccountRepository(this.conn.db);
+    this.accountProjects = new AccountProjectRepository(this.conn.db);
     this.tasks = new TaskRepository(this.conn.db);
     this.queueRepo = new TaskQueueRepository(this.conn.db);
     this.messages = new MessageRepository(this.conn.db);
@@ -227,6 +232,7 @@ export class AppCore {
       version: this.appVersion,
       engineHealth,
       accounts: this.accounts.list(),
+      accountProjects: this.accountProjects.listAll(),
       tasks: this.tasks.listAll(),
       pendingApprovals: this.approvals.listPending(),
       settings: this.settings.getSettings(),
