@@ -148,6 +148,12 @@ a:focus-visible,
   white-space: nowrap;
 }
 
+.mg-topbar-folder {
+  color: var(--text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .mg-topbar-right {
   display: flex;
   align-items: center;
@@ -317,7 +323,24 @@ a:focus-visible,
 .mg-rail-group {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+}
+
+.mg-account-header-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 7px;
+  padding-right: 2px;
+  transition: background 120ms ease;
+}
+
+.mg-account-header-row:hover {
+  background: var(--bg-hover);
+}
+
+.mg-account-header-row--active {
+  background: var(--bg-active);
 }
 
 .mg-account-item {
@@ -326,22 +349,32 @@ a:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   text-align: left;
   background: transparent;
   border: 0;
   border-radius: 7px;
-  padding: 4px 8px;
+  padding: 4px 6px;
   cursor: pointer;
-  transition: background 120ms ease;
-}
-
-.mg-account-item:hover {
-  background: var(--bg-hover);
 }
 
 .mg-account-item--active {
-  background: var(--bg-active);
+  background: transparent;
+}
+
+.mg-account-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+  opacity: 0.72;
+  transition: opacity 120ms ease;
+}
+
+.mg-account-header-row:hover .mg-account-actions,
+.mg-account-header-row:focus-within .mg-account-actions {
+  opacity: 1;
 }
 
 .mg-account-title-wrap {
@@ -351,20 +384,28 @@ a:focus-visible,
   min-width: 0;
 }
 
-.mg-account-folder-icon {
-  color: var(--text-muted);
+.mg-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--tone-active-bg);
+  color: var(--tone-active-fg);
   flex-shrink: 0;
 }
 
 .mg-account-label {
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
 }
 
+.mg-account-header-row:hover .mg-account-label,
 .mg-account-item:hover .mg-account-label,
 .mg-account-item--active .mg-account-label,
 .mg-account-item--current .mg-account-label {
@@ -374,18 +415,121 @@ a:focus-visible,
 .mg-account-right {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
 .mg-account-item .mg-badge {
-  padding: 1px 5px;
+  padding: 1px 4px;
   font-size: 10px;
   background: transparent;
 }
 
 .mg-account-item .mg-badge--neutral {
   color: var(--text-muted);
+}
+
+.mg-rail-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 10px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.mg-rail-project-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mg-rail-project-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+  padding-right: 2px;
+  transition: background 120ms ease;
+}
+
+.mg-rail-project-row:hover {
+  background: var(--bg-hover);
+}
+
+.mg-rail-project-row--active {
+  background: var(--bg-active);
+}
+
+.mg-rail-project-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 4px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-rail-project-row:hover .mg-rail-project-btn,
+.mg-rail-project-row--active .mg-rail-project-btn {
+  color: var(--text-primary);
+}
+
+.mg-rail-project-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.mg-rail-project-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-rail-project-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+  opacity: 0.4;
+  transition: opacity 120ms ease;
+}
+
+.mg-rail-project-row:hover .mg-rail-project-actions,
+.mg-rail-project-row:focus-within .mg-rail-project-actions {
+  opacity: 1;
+}
+
+.mg-rail-connect-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: transparent;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.mg-rail-connect-inline:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
 }
 
 .mg-shortcut,
@@ -456,7 +600,7 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding-left: 16px;
+  padding-left: 14px;
   margin-bottom: 2px;
 }
 
