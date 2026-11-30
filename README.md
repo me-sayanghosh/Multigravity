@@ -207,7 +207,7 @@ npm run typecheck
 npm run build
 
 # Full Vitest unit & integration suite across packages/*, apps/*, tests/*
-# Currently 90 test files / 162 tests
+# Currently 90 test files / 175 tests
 npm test
 
 # Watch mode during development
