@@ -293,7 +293,11 @@ export function TaskView({
             aria-label="Prompt input"
             className="mg-textarea"
             rows={2}
-            placeholder={`Ask anything on ${account.label}, @ to mention, / for actions`}
+            placeholder={
+              !activeTask && draftFolders[0]
+                ? `Ask about ${draftFolders[0].folderPath.split(/[\\/]/).filter(Boolean).pop() ?? draftFolders[0].folderPath} on ${account.label}, @ to mention, / for actions`
+                : `Ask anything on ${account.label}, @ to mention, / for actions`
+            }
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
