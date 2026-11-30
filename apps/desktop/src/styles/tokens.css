@@ -43,7 +43,7 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
-  --rail-width: 264px;
+  --rail-width: 276px;
 }
 
 @media (prefers-color-scheme: dark) {
