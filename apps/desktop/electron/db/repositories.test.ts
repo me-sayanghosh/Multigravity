@@ -4,7 +4,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAX_ACCOUNTS } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from './migrations.js';
-import { AccountRepository, MessageRepository, TaskRepository } from './repositories.js';
+import {
+  AccountProjectRepository,
+  AccountRepository,
+  MessageRepository,
+  TaskRepository,
+  deriveFolderDisplayName,
+} from './repositories.js';
 import { openSqliteDatabase } from './sqlite.js';
 
 describe('SQLite repositories', () => {
@@ -83,5 +89,63 @@ describe('SQLite repositories', () => {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it('connects, deduplicates, lists, and disconnects per-account project folders', () => {
+    const conn = openSqliteDatabase(':memory:');
+    conn.runMigrations(ALL_MIGRATIONS);
+
+    const accounts = new AccountRepository(conn.db);
+    const acc1 = accounts.create({
+      id: 'acc-1',
+      label: 'sayanghosh1887@gmail.com',
+      profileFolder: '/tmp/p1',
+    });
+    const acc2 = accounts.create({
+      id: 'acc-2',
+      label: 'g.moumita.polu@gmail.com',
+      profileFolder: '/tmp/p2',
+    });
+
+    const projects = new AccountProjectRepository(conn.db);
+    const p1 = projects.upsertConnect({
+      accountId: acc1.id,
+      folderPath: '/Users/sayan/Desktop/portfolio-2.0',
+      defaultMode: 'editable',
+    });
+    expect(p1.displayName).toBe('portfolio-2.0');
+    expect(deriveFolderDisplayName('C:\\Users\\Sayan\\Desktop\\Multigravity')).toBe('Multigravity');
+
+    // Reconnecting the same folder updates mode rather than creating duplicates
+    const p1Updated = projects.upsertConnect({
+      accountId: acc1.id,
+      folderPath: '/Users/sayan/Desktop/portfolio-2.0',
+      defaultMode: 'read_only',
+    });
+    expect(p1Updated.id).toBe(p1.id);
+    expect(p1Updated.defaultMode).toBe('read_only');
+
+    projects.upsertConnect({
+      accountId: acc2.id,
+      folderPath: '/Users/moumita/Desktop/web-app',
+    });
+    expect(projects.listByAccount(acc1.id)).toHaveLength(1);
+    expect(projects.listByAccount(acc2.id)).toHaveLength(1);
+
+    const tasks = new TaskRepository(conn.db);
+    const scopedTask = tasks.create({
+      accountId: acc1.id,
+      title: 'Update hero section',
+      model: 'gemini-4-hydrogen',
+      effort: 'medium',
+      projectFolder: p1.folderPath,
+    });
+    expect(tasks.getById(scopedTask.id)?.projectFolder).toBe(p1.folderPath);
+
+    projects.disconnect(acc1.id, p1.folderPath);
+    tasks.clearProjectFolder(acc1.id, p1.folderPath);
+    expect(projects.listByAccount(acc1.id)).toHaveLength(0);
+    expect(tasks.getById(scopedTask.id)?.projectFolder).toBeNull();
+    conn.close();
   });
 });
