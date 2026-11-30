@@ -67,6 +67,13 @@ describe('TaskView', () => {
         tasks={[task]}
         activeTaskId={null}
         messages={[]}
+        draftFolders={[
+          {
+            folderPath: '/Users/sayan/Desktop/portfolio-2.0',
+            mode: 'editable',
+            ignorePatterns: ['node_modules'],
+          },
+        ]}
         onSelectTask={() => {}}
         onNewTask={() => {}}
         onCreateAndSend={() => {}}
@@ -76,5 +83,6 @@ describe('TaskView', () => {
     );
     expect(draftHtml).toContain('New Task (Draft)');
     expect(draftHtml).toContain('New task');
+    expect(draftHtml).toContain('Ask about portfolio-2.0 on Work Pro');
   });
 });
