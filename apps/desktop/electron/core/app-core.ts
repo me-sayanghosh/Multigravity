@@ -359,6 +359,42 @@ export class AppCore {
     return this.modelCatalog.getOrFetch(accountId, account.profileFolder);
   }
 
+  listAccountFolders(accountId: string): AccountProject[] {
+    const account = this.accounts.getById(accountId);
+    if (!account) throw new Error(`Account not found: ${accountId}`);
+    return this.accountProjects.listByAccount(accountId);
+  }
+
+  connectAccountFolder(
+    accountId: string,
+    folderPath: string,
+    defaultMode: WorkspaceRootMode = 'editable'
+  ): AccountProject {
+    const account = this.accounts.getById(accountId);
+    if (!account) throw new Error(`Account not found: ${accountId}`);
+    const project = this.accountProjects.upsertConnect({
+      accountId,
+      folderPath,
+      defaultMode,
+    });
+    this.bus.publish({ type: 'account:project-added', accountId, project });
+    return project;
+  }
+
+  disconnectAccountFolder(accountId: string, folderPath: string): void {
+    const account = this.accounts.getById(accountId);
+    if (!account) throw new Error(`Account not found: ${accountId}`);
+    this.accountProjects.disconnect(accountId, folderPath);
+    const affectedTasks = this.tasks
+      .listByAccount(accountId)
+      .filter((t) => t.projectFolder === folderPath);
+    this.tasks.clearProjectFolder(accountId, folderPath);
+    this.bus.publish({ type: 'account:project-removed', accountId, folderPath });
+    for (const t of affectedTasks) {
+      this.bus.publish({ type: 'task:updated', task: { ...t, projectFolder: null } });
+    }
+  }
+
   async createTask(input: CreateTaskInput): Promise<Task> {
     const account = this.accounts.getById(input.accountId);
     if (!account) throw new Error(`Account not found: ${input.accountId}`);
