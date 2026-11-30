@@ -1,5 +1,13 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { Folder, FolderPlus, LayoutGrid, ListFilter, Plus, Search, Settings } from 'lucide-react';
+import {
+  FolderPlus,
+  LayoutGrid,
+  ListFilter,
+  Plus,
+  Search,
+  Settings,
+  User,
+} from 'lucide-react';
 import { MAX_ACCOUNTS, type Account, type AccountProject, type Task } from '@multigravity/shared';
 import type { ActiveScreen } from '../store/appStore';
 import { StatusBadge } from './StatusBadge';
@@ -211,7 +219,9 @@ export function AccountRail({
                   }}
                 >
                   <span className="mg-account-title-wrap">
-                    <Folder size={13} aria-hidden="true" className="mg-account-folder-icon" />
+                    <span className="mg-account-avatar" aria-hidden="true">
+                      <User size={11} aria-hidden="true" />
+                    </span>
                     <span className="mg-account-label">{account.label}</span>
                   </span>
                   <span className="mg-account-right">
