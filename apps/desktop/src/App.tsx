@@ -371,6 +371,7 @@ export function App() {
         title: prompt.slice(0, 48),
         model,
         effort,
+        projectFolder: activeProjectPath ?? activeDraftFolders[0]?.folderPath ?? null,
         folders: activeDraftFolders.map((f) => ({
           folderPath: f.folderPath,
           mode: f.mode,
@@ -830,6 +831,7 @@ export function App() {
                 prompt,
                 model,
                 effort,
+                projectFolder: activeProjectPath ?? activeDraftFolders[0]?.folderPath ?? null,
                 folders: activeDraftFolders.map((f) => ({
                   folderPath: f.folderPath,
                   mode: f.mode,
