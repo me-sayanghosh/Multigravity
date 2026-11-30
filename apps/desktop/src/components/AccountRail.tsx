@@ -2,13 +2,16 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Folder,
   FolderPlus,
   LayoutGrid,
   ListFilter,
+  MessageSquare,
   Plus,
   Search,
   Settings,
   User,
+  X,
 } from 'lucide-react';
 import { MAX_ACCOUNTS, type Account, type AccountProject, type Task } from '@multigravity/shared';
 import type { ActiveScreen } from '../store/appStore';
@@ -142,13 +145,16 @@ const DEFAULT_VISIBLE_TASKS = 4;
 
 export function AccountRail({
   accounts,
+  projectsByAccount = {},
   tasksByAccount,
   activeAccountId,
   activeProjectByAccount = {},
   activeTaskId = null,
   activeScreen,
   onSelectAccount,
+  onSelectFolder,
   onConnectFolder,
+  onDisconnectFolder,
   onSelectTask,
   onNewTask,
   onNewTaskInFolder,
@@ -156,8 +162,9 @@ export function AccountRail({
 }: AccountRailProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [taskFilter, setTaskFilter] = useState('');
-  const [expandedAccounts, setExpandedAccounts] = useState<Record<string, boolean>>({});
+  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
   const [collapsedAccounts, setCollapsedAccounts] = useState<Record<string, boolean>>({});
+  const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
 
   const totalRunning = accounts.reduce((acc, item) => {
     const tasks = tasksByAccount[item.id] ?? [];
@@ -288,16 +295,12 @@ export function AccountRail({
         ) : (
           accounts.map((account, idx) => {
             const isAccountCurrent = account.id === activeAccountId && activeScreen === 'task';
-            const isHeaderHighlighted = isAccountCurrent && !activeTaskId;
+            const accountProjects = projectsByAccount[account.id] ?? [];
             const allAccountTasks = tasksByAccount[account.id] ?? [];
-            const filteredTasks = normalizedFilter
-              ? allAccountTasks.filter((t) => t.title.toLowerCase().includes(normalizedFilter))
-              : allAccountTasks;
-            const isExpanded = Boolean(expandedAccounts[account.id] || normalizedFilter);
-            const visibleTasks = isExpanded
-              ? filteredTasks
-              : filteredTasks.slice(0, DEFAULT_VISIBLE_TASKS);
-
+            const groups = groupAccountTasksByFolder(accountProjects, allAccountTasks, normalizedFilter);
+            const activeFolderPath = activeProjectByAccount[account.id] ?? null;
+            const isHeaderHighlighted =
+              isAccountCurrent && !activeTaskId && !activeFolderPath;
             const accountCollapsed = Boolean(collapsedAccounts[account.id] && !normalizedFilter);
 
             return (
@@ -342,9 +345,7 @@ export function AccountRail({
                       type="button"
                       className="mg-rail-mini-btn"
                       aria-label={
-                        accountCollapsed
-                          ? `Expand ${account.label}`
-                          : `Collapse ${account.label}`
+                        accountCollapsed ? `Expand ${account.label}` : `Collapse ${account.label}`
                       }
                       aria-expanded={!accountCollapsed}
                       onClick={() =>
@@ -363,49 +364,177 @@ export function AccountRail({
                   </div>
                 </div>
 
-                {!accountCollapsed && visibleTasks.length > 0 && onSelectTask && (
-                  <div className="mg-rail-subtasks">
-                    {visibleTasks.map((task) => {
-                      const taskSelected = isAccountCurrent && task.id === activeTaskId;
-                      const taskLive =
-                        task.state === 'running' || task.state === 'waiting_approval';
+                {!accountCollapsed && (
+                  <div className="mg-rail-projects">
+                    {groups.map((group) => {
+                      const folderKey = `${account.id}:${group.key}`;
+                      const folderCollapsed = Boolean(
+                        collapsedFolders[folderKey] && !normalizedFilter
+                      );
+                      const isFolderSelected =
+                        isAccountCurrent &&
+                        group.folderPath !== null &&
+                        activeFolderPath === group.folderPath &&
+                        !activeTaskId;
+                      const isFolderExpanded = Boolean(
+                        expandedFolders[folderKey] || normalizedFilter
+                      );
+                      const visibleGroupTasks = isFolderExpanded
+                        ? group.tasks
+                        : group.tasks.slice(0, DEFAULT_VISIBLE_TASKS);
+
                       return (
-                        <button
-                          key={task.id}
-                          type="button"
-                          className={`mg-rail-subtask ${taskSelected ? 'mg-rail-subtask--active' : ''}`}
-                          onClick={() => {
-                            onSelectAccount(account.id);
-                            onSelectTask(account.id, task.id);
-                            onNavigate('task');
-                          }}
-                        >
-                          <span className="mg-rail-subtask-title">{task.title}</span>
-                          {taskLive ? (
-                            <span
-                              className="mg-task-live-dot"
-                              aria-label={task.state === 'waiting_approval' ? 'Waiting' : 'Running'}
-                            />
-                          ) : (
-                            <span className="mg-task-count">
-                              {formatRelativeAge(task.createdAt)}
-                            </span>
+                        <div key={group.key} className="mg-rail-project-group">
+                          <div
+                            className={`mg-rail-project-row ${isFolderSelected ? 'mg-rail-project-row--active' : ''}`}
+                          >
+                            <button
+                              type="button"
+                              className="mg-rail-project-btn"
+                              title={group.folderPath ?? 'Unfoldered chats'}
+                              onClick={() => {
+                                if (onSelectFolder) {
+                                  onSelectFolder(account.id, group.folderPath);
+                                } else {
+                                  onSelectAccount(account.id);
+                                }
+                                onNavigate('task');
+                              }}
+                            >
+                              {group.folderPath ? (
+                                <Folder
+                                  size={12}
+                                  aria-hidden="true"
+                                  className="mg-rail-project-icon"
+                                />
+                              ) : (
+                                <MessageSquare
+                                  size={12}
+                                  aria-hidden="true"
+                                  className="mg-rail-project-icon"
+                                />
+                              )}
+                              <span className="mg-rail-project-name">{group.displayName}</span>
+                            </button>
+                            <div className="mg-rail-project-actions">
+                              {(onNewTaskInFolder || onNewTask) && (
+                                <button
+                                  type="button"
+                                  className="mg-rail-mini-btn"
+                                  aria-label={`New conversation in ${group.displayName}`}
+                                  title={`New chat in ${group.displayName}`}
+                                  onClick={() => {
+                                    if (onNewTaskInFolder) {
+                                      onNewTaskInFolder(account.id, group.folderPath);
+                                    } else {
+                                      onNewTask?.(account.id);
+                                    }
+                                    onNavigate('task');
+                                  }}
+                                >
+                                  <Plus size={11} aria-hidden="true" />
+                                </button>
+                              )}
+                              {group.connected && group.folderPath && onDisconnectFolder && (
+                                <button
+                                  type="button"
+                                  className="mg-rail-mini-btn"
+                                  aria-label={`Disconnect ${group.displayName} from ${account.label}`}
+                                  title={`Disconnect ${group.displayName}`}
+                                  onClick={() => onDisconnectFolder(account.id, group.folderPath!)}
+                                >
+                                  <X size={11} aria-hidden="true" />
+                                </button>
+                              )}
+                              {group.tasks.length > 0 && (
+                                <button
+                                  type="button"
+                                  className="mg-rail-mini-btn"
+                                  aria-label={
+                                    folderCollapsed
+                                      ? `Expand ${group.displayName}`
+                                      : `Collapse ${group.displayName}`
+                                  }
+                                  aria-expanded={!folderCollapsed}
+                                  onClick={() =>
+                                    setCollapsedFolders((prev) => ({
+                                      ...prev,
+                                      [folderKey]: !prev[folderKey],
+                                    }))
+                                  }
+                                >
+                                  {folderCollapsed ? (
+                                    <ChevronRight size={11} aria-hidden="true" />
+                                  ) : (
+                                    <ChevronDown size={11} aria-hidden="true" />
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {!folderCollapsed && visibleGroupTasks.length > 0 && onSelectTask && (
+                            <div className="mg-rail-subtasks">
+                              {visibleGroupTasks.map((task) => {
+                                const taskSelected = isAccountCurrent && task.id === activeTaskId;
+                                const taskLive =
+                                  task.state === 'running' || task.state === 'waiting_approval';
+                                return (
+                                  <button
+                                    key={task.id}
+                                    type="button"
+                                    className={`mg-rail-subtask ${taskSelected ? 'mg-rail-subtask--active' : ''}`}
+                                    onClick={() => {
+                                      onSelectAccount(account.id);
+                                      onSelectTask(account.id, task.id);
+                                      onNavigate('task');
+                                    }}
+                                  >
+                                    <span className="mg-rail-subtask-title">{task.title}</span>
+                                    {taskLive ? (
+                                      <span
+                                        className="mg-task-live-dot"
+                                        aria-label={
+                                          task.state === 'waiting_approval' ? 'Waiting' : 'Running'
+                                        }
+                                      />
+                                    ) : (
+                                      <span className="mg-task-count">
+                                        {formatRelativeAge(task.createdAt)}
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                              {!normalizedFilter && group.tasks.length > DEFAULT_VISIBLE_TASKS && (
+                                <button
+                                  type="button"
+                                  className="mg-rail-see-all"
+                                  onClick={() =>
+                                    setExpandedFolders((prev) => ({
+                                      ...prev,
+                                      [folderKey]: !prev[folderKey],
+                                    }))
+                                  }
+                                >
+                                  {isFolderExpanded
+                                    ? 'Show less'
+                                    : `See all (${group.tasks.length})`}
+                                </button>
+                              )}
+                            </div>
                           )}
-                        </button>
+                        </div>
                       );
                     })}
-                    {!normalizedFilter && filteredTasks.length > DEFAULT_VISIBLE_TASKS && (
+                    {accountProjects.length === 0 && !normalizedFilter && onConnectFolder && (
                       <button
                         type="button"
-                        className="mg-rail-see-all"
-                        onClick={() =>
-                          setExpandedAccounts((prev) => ({
-                            ...prev,
-                            [account.id]: !prev[account.id],
-                          }))
-                        }
+                        className="mg-rail-connect-inline"
+                        onClick={() => onConnectFolder(account.id)}
                       >
-                        {isExpanded ? 'Show less' : `See all (${filteredTasks.length})`}
+                        <FolderPlus size={12} aria-hidden="true" />
+                        <span>Connect project folder</span>
                       </button>
                     )}
                   </div>
