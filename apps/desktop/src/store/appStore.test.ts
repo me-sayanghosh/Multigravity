@@ -193,4 +193,107 @@ describe('account:removed cleans up activeTaskByAccount sentinel', () => {
     // Other accounts are unaffected
     expect(state.activeTaskByAccount['acc-2']).toBe('task-77');
   });
+
+  it('tracks per-account connected project folders, task scoping, and folder removal', () => {
+    useAppStore.getState().applyBootState({
+      appName: 'Multi-Gravity',
+      version: '0.1.0',
+      engineHealth: {
+        installed: true,
+        binaryPath: '/usr/local/bin/agy',
+        version: '1.5.19',
+        pinnedVersion: '1.5.19',
+        compatible: true,
+      },
+      accounts: [
+        {
+          id: 'acc-1',
+          label: 'sayanghosh1887@gmail.com',
+          profileFolder: '/tmp/p1',
+          status: 'idle',
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      accountProjects: [
+        {
+          id: 'proj-1',
+          accountId: 'acc-1',
+          folderPath: '/Desktop/portfolio-2.0',
+          displayName: 'portfolio-2.0',
+          defaultMode: 'editable',
+          createdAt: 1,
+          lastUsedAt: 10,
+        },
+      ],
+      tasks: [
+        {
+          id: 'task-proj',
+          accountId: 'acc-1',
+          title: 'Portfolio fix',
+          state: 'done',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          conversationId: null,
+          projectFolder: '/Desktop/portfolio-2.0',
+          createdAt: 10,
+          finishedAt: 11,
+        },
+        {
+          id: 'task-gen',
+          accountId: 'acc-1',
+          title: 'hii',
+          state: 'done',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          conversationId: null,
+          projectFolder: null,
+          createdAt: 5,
+          finishedAt: 6,
+        },
+      ],
+      pendingApprovals: [],
+    });
+
+    expect(useAppStore.getState().projectsByAccount['acc-1']).toHaveLength(1);
+    expect(useAppStore.getState().activeProjectByAccount['acc-1']).toBe('/Desktop/portfolio-2.0');
+
+    useAppStore.getState().selectTask('acc-1', 'task-gen');
+    expect(useAppStore.getState().activeProjectByAccount['acc-1']).toBeNull();
+
+    useAppStore.getState().selectNewTaskInFolder('acc-1', '/Desktop/portfolio-2.0');
+    expect(useAppStore.getState().activeProjectByAccount['acc-1']).toBe('/Desktop/portfolio-2.0');
+    expect(useAppStore.getState().activeTaskByAccount['acc-1']).toBeNull();
+
+    useAppStore.getState().applyEventBatch([
+      {
+        type: 'account:project-added',
+        accountId: 'acc-1',
+        project: {
+          id: 'proj-2',
+          accountId: 'acc-1',
+          folderPath: '/Desktop/Multigravity',
+          displayName: 'Multigravity',
+          defaultMode: 'editable',
+          createdAt: 20,
+          lastUsedAt: 20,
+        },
+      },
+    ]);
+    expect(useAppStore.getState().projectsByAccount['acc-1']).toHaveLength(2);
+
+    useAppStore.getState().selectFolder('acc-1', '/Desktop/Multigravity');
+    expect(useAppStore.getState().activeProjectByAccount['acc-1']).toBe('/Desktop/Multigravity');
+    expect(useAppStore.getState().activeTaskByAccount['acc-1']).toBeNull();
+
+    useAppStore.getState().applyEventBatch([
+      {
+        type: 'account:project-removed',
+        accountId: 'acc-1',
+        folderPath: '/Desktop/Multigravity',
+      },
+    ]);
+    expect(useAppStore.getState().projectsByAccount['acc-1']).toHaveLength(1);
+    expect(useAppStore.getState().activeProjectByAccount['acc-1']).toBe('/Desktop/portfolio-2.0');
+  });
 });
