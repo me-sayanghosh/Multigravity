@@ -268,7 +268,7 @@ export function AccountRail({
           type="search"
           aria-label="Filter sidebar conversations"
           className="mg-input mg-rail-search"
-          placeholder="Search conversations..."
+          placeholder="Search accounts, folders, or chats..."
           value={taskFilter}
           onChange={(e) => setTaskFilter(e.target.value)}
         />
@@ -297,7 +297,16 @@ export function AccountRail({
             const isAccountCurrent = account.id === activeAccountId && activeScreen === 'task';
             const accountProjects = projectsByAccount[account.id] ?? [];
             const allAccountTasks = tasksByAccount[account.id] ?? [];
-            const groups = groupAccountTasksByFolder(accountProjects, allAccountTasks, normalizedFilter);
+            const accountMatchesFilter =
+              Boolean(normalizedFilter) && account.label.toLowerCase().includes(normalizedFilter);
+            const groups = groupAccountTasksByFolder(
+              accountProjects,
+              allAccountTasks,
+              accountMatchesFilter ? '' : normalizedFilter
+            );
+            if (normalizedFilter && !accountMatchesFilter && groups.length === 0) {
+              return null;
+            }
             const activeFolderPath = activeProjectByAccount[account.id] ?? null;
             const isHeaderHighlighted =
               isAccountCurrent && !activeTaskId && !activeFolderPath;
