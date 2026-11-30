@@ -103,20 +103,53 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
     case 'account:removed': {
       const nextAccounts = { ...state.accountsById };
       delete nextAccounts[event.accountId];
+      const nextProjects = { ...state.projectsByAccount };
+      delete nextProjects[event.accountId];
       const nextTasks = { ...state.tasksByAccount };
       delete nextTasks[event.accountId];
       const nextOrder = state.accountOrder.filter((id) => id !== event.accountId);
       const nextActive =
         state.activeAccountId === event.accountId ? (nextOrder[0] ?? null) : state.activeAccountId;
       // Also clear the active-task sentinel so stale task IDs don't survive a re-add
+      const nextActiveProjectByAccount = { ...state.activeProjectByAccount };
+      delete nextActiveProjectByAccount[event.accountId];
       const nextActiveTaskByAccount = { ...state.activeTaskByAccount };
       delete nextActiveTaskByAccount[event.accountId];
       return {
         accountsById: nextAccounts,
+        projectsByAccount: nextProjects,
         tasksByAccount: nextTasks,
         accountOrder: nextOrder,
         activeAccountId: nextActive,
+        activeProjectByAccount: nextActiveProjectByAccount,
         activeTaskByAccount: nextActiveTaskByAccount,
+      };
+    }
+
+    case 'account:project-added': {
+      const prevList = state.projectsByAccount[event.accountId] ?? [];
+      const filtered = prevList.filter((p) => p.folderPath !== event.project.folderPath);
+      const nextList = [event.project, ...filtered];
+      return {
+        projectsByAccount: { ...state.projectsByAccount, [event.accountId]: nextList },
+        activeProjectByAccount: {
+          ...state.activeProjectByAccount,
+          [event.accountId]:
+            state.activeProjectByAccount[event.accountId] ?? event.project.folderPath,
+        },
+      };
+    }
+
+    case 'account:project-removed': {
+      const prevList = state.projectsByAccount[event.accountId] ?? [];
+      const nextList = prevList.filter((p) => p.folderPath !== event.folderPath);
+      const curActive = state.activeProjectByAccount[event.accountId];
+      return {
+        projectsByAccount: { ...state.projectsByAccount, [event.accountId]: nextList },
+        activeProjectByAccount:
+          curActive === event.folderPath
+            ? { ...state.activeProjectByAccount, [event.accountId]: nextList[0]?.folderPath ?? null }
+            : state.activeProjectByAccount,
       };
     }
 
@@ -125,15 +158,22 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       const idx = list.findIndex((t) => t.id === event.task.id);
       const nextList =
         idx === -1 ? [event.task, ...list] : list.map((t, i) => (i === idx ? event.task : t));
+      const wasUndefined = state.activeTaskByAccount[event.task.accountId] === undefined;
       return {
         tasksByAccount: { ...state.tasksByAccount, [event.task.accountId]: nextList },
         activeTaskByAccount: {
           ...state.activeTaskByAccount,
-          [event.task.accountId]:
-            state.activeTaskByAccount[event.task.accountId] === undefined
-              ? event.task.id
-              : (state.activeTaskByAccount[event.task.accountId] ?? null),
+          [event.task.accountId]: wasUndefined
+            ? event.task.id
+            : (state.activeTaskByAccount[event.task.accountId] ?? null),
         },
+        activeProjectByAccount:
+          wasUndefined && event.task.projectFolder
+            ? {
+                ...state.activeProjectByAccount,
+                [event.task.accountId]: event.task.projectFolder,
+              }
+            : state.activeProjectByAccount,
       };
     }
 
