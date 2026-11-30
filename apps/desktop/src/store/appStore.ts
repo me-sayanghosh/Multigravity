@@ -432,9 +432,15 @@ export const useAppStore = create<MultiGravityState>((set) => ({
     }),
 
   selectTask: (accountId, taskId) =>
-    set((state) => ({
-      activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: taskId },
-    })),
+    set((state) => {
+      const task = (state.tasksByAccount[accountId] ?? []).find((t) => t.id === taskId);
+      return {
+        activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: taskId },
+        activeProjectByAccount: task
+          ? { ...state.activeProjectByAccount, [accountId]: task.projectFolder ?? null }
+          : state.activeProjectByAccount,
+      };
+    }),
 
   selectNewTask: (accountId) =>
     set((state) => ({
