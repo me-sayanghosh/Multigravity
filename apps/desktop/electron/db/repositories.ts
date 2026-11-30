@@ -1055,3 +1055,108 @@ export class WorkspacePresetRepository {
     this.db.prepare('DELETE FROM workspace_presets WHERE id = ?').run(id);
   }
 }
+
+interface AccountProjectRow {
+  id: string;
+  account_id: string;
+  folder_path: string;
+  display_name: string;
+  default_mode: WorkspaceRootMode;
+  created_at: number;
+  last_used_at: number;
+}
+
+export function deriveFolderDisplayName(folderPath: string): string {
+  const parts = folderPath.split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] ?? folderPath;
+}
+
+function mapAccountProjectRow(row: AccountProjectRow): AccountProject {
+  const displayName = row.display_name.trim() || deriveFolderDisplayName(row.folder_path);
+  return {
+    id: row.id,
+    accountId: row.account_id,
+    folderPath: row.folder_path,
+    displayName,
+    defaultMode: row.default_mode,
+    createdAt: row.created_at,
+    lastUsedAt: row.last_used_at,
+  };
+}
+
+export class AccountProjectRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  listAll(): AccountProject[] {
+    const rows = this.db
+      .prepare('SELECT * FROM account_projects ORDER BY last_used_at DESC, created_at ASC')
+      .all() as unknown as AccountProjectRow[];
+    return rows.map(mapAccountProjectRow);
+  }
+
+  listByAccount(accountId: string): AccountProject[] {
+    const rows = this.db
+      .prepare(
+        'SELECT * FROM account_projects WHERE account_id = ? ORDER BY last_used_at DESC, created_at ASC'
+      )
+      .all(accountId) as unknown as AccountProjectRow[];
+    return rows.map(mapAccountProjectRow);
+  }
+
+  upsertConnect(input: {
+    accountId: string;
+    folderPath: string;
+    defaultMode?: WorkspaceRootMode;
+  }): AccountProject {
+    const folderPath = input.folderPath.trim();
+    if (!folderPath) {
+      throw new Error('Folder path cannot be empty.');
+    }
+    const displayName = deriveFolderDisplayName(folderPath);
+    const defaultMode: WorkspaceRootMode = input.defaultMode ?? 'editable';
+    const now = Date.now();
+
+    const existing = this.db
+      .prepare('SELECT * FROM account_projects WHERE account_id = ? AND folder_path = ?')
+      .get(input.accountId, folderPath) as unknown as AccountProjectRow | undefined;
+
+    if (existing) {
+      this.db
+        .prepare(
+          'UPDATE account_projects SET display_name = ?, default_mode = COALESCE(?, default_mode), last_used_at = ? WHERE id = ?'
+        )
+        .run(displayName, input.defaultMode ?? null, now, existing.id);
+      const updated = this.db
+        .prepare('SELECT * FROM account_projects WHERE id = ?')
+        .get(existing.id) as unknown as AccountProjectRow;
+      return mapAccountProjectRow(updated);
+    }
+
+    const id = randomUUID();
+    this.db
+      .prepare(
+        `INSERT INTO account_projects (id, account_id, folder_path, display_name, default_mode, created_at, last_used_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(id, input.accountId, folderPath, displayName, defaultMode, now, now);
+
+    const created = this.db
+      .prepare('SELECT * FROM account_projects WHERE id = ?')
+      .get(id) as unknown as AccountProjectRow;
+    return mapAccountProjectRow(created);
+  }
+
+  touchLastUsed(accountId: string, folderPath: string): void {
+    this.db
+      .prepare(
+        'UPDATE account_projects SET last_used_at = ? WHERE account_id = ? AND folder_path = ?'
+      )
+      .run(Date.now(), accountId, folderPath);
+  }
+
+  disconnect(accountId: string, folderPath: string): void {
+    this.db
+      .prepare('DELETE FROM account_projects WHERE account_id = ? AND folder_path = ?')
+      .run(accountId, folderPath);
+  }
+}
