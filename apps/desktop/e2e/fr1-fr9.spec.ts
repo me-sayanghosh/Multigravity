@@ -48,16 +48,17 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
       // Switch to Work Pro from rail
       await page.locator('.mg-account-item', { hasText: 'Work Pro' }).click();
 
-      // FR4/FR9: Attach folder via mocked picker + confirm Workspace Trust dialog
-      await page.getByRole('button', { name: 'Attach Folders' }).click();
+      // FR4/FR9: Connect folder directly from account row in sidebar + confirm Workspace Trust dialog
+      await page.getByRole('button', { name: 'Connect folder for Work Pro' }).click();
       await expect(page.getByText('Trust Workspace Folder?')).toBeVisible();
       await page.getByRole('button', { name: 'Trust & Attach' }).click();
+      await expect(page.locator('.mg-rail-project-name').first()).toHaveText('repo');
       await expect(page.locator('.mg-folder-name')).toHaveText('repo');
       await expect(
         page.getByRole('button', { name: /Toggle mode for repo, currently editable/i })
       ).toBeVisible();
 
-      // FR3/FR5: Select model/effort and send prompt
+      // FR3/FR5: Select model/effort and send prompt scoped inside connected project folder
       await page.getByLabel('Prompt input').fill('Implement feature flag');
       await page.getByRole('button', { name: 'Send' }).click();
 
@@ -65,8 +66,12 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
       await expect(page.getByText('Approval needed')).toBeVisible();
       await page.getByRole('button', { name: 'Approve' }).click();
 
-      // Assistant stream renders response
+      // Assistant stream renders response and session stays nested inside repo project
       await expect(page.getByText(/Echo: Implement feature flag/)).toBeVisible();
+      await expect(page.locator('.mg-topbar-folder')).toHaveText('repo');
+      await expect(
+        page.locator('.mg-rail-project-group', { hasText: 'repo' }).locator('.mg-rail-subtask-title')
+      ).toContainText('Implement feature flag');
 
       // Simulate an agent edit inside the task worktree & verify FR7/FR8 Diff Review + Apply
       const worktreesDir = path.join(dataDir, 'worktrees');
