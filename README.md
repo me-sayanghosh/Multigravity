@@ -172,6 +172,14 @@ Background shortcuts are automatically suppressed whenever a modal overlay (`Sho
 
 ---
 
+## Troubleshooting & Engine Auth Notes
+
+- **macOS `Keychain Not Found` Dialog (`"A keychain cannot be found to store 'antigravity'"`):** Because Multi-Gravity isolates `HOME` per account (`profiles/<accountId>`) so multiple Google accounts do not overwrite each other, Apple Keychain may show this prompt during initial sign-in or when a newly spawned `agy acp` process refreshes an expired ~1-hour OAuth token. Click **Cancel** (never **Reset To Defaults**) — `agy` falls back cleanly after its 5s keyring timeout to isolated file-based token storage (`<profileFolder>/.gemini/antigravity-cli/antigravity-oauth-token`) and continues the session normally.
+- **Engine Binary Not Found on macOS GUI Launch:** Packaged Finder apps receive a minimal `PATH`. `getCandidateAgyPaths()` / `locateAgyBinary()` automatically checks `AGY_BIN`, user settings `customAgyPath`, `~/.local/bin/agy`, `~/.npm-global/bin/agy`, `/opt/homebrew/bin/agy`, `/usr/local/bin/agy`, `/opt/local/bin/agy`, and `/usr/bin/agy` (plus Windows `%LOCALAPPDATA%` / `%APPDATA%` / `Program Files` locations).
+- **Linux Keyring Diagnostics:** Diagnostic exports (`exportDiagnosticBundle()`) include `linuxEnvironment` checks for D-Bus sessions and `gnome-keyring` / `kwallet` / `secret-tool`.
+
+---
+
 ## Environment Variables Reference
 
 | Variable                                                                       | Component            | Purpose                                                                                                  |
