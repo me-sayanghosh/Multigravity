@@ -349,5 +349,45 @@ describe('Accessibility & Non-Color-Only Status Enforcement (Step 057)', () => {
       />
     );
     expect(folderHtml).toContain('aria-label="Attached workspace folders"');
+
+    const treeRailHtml = renderToStaticMarkup(
+      <AccountRail
+        accounts={[
+          {
+            id: 'acc-1',
+            label: 'sayanghosh1887@gmail.com',
+            profileFolder: '/tmp/p1',
+            status: 'idle',
+            createdAt: 1,
+            updatedAt: 1,
+          },
+        ]}
+        projectsByAccount={{
+          'acc-1': [
+            {
+              id: 'proj-1',
+              accountId: 'acc-1',
+              folderPath: '/repo/web',
+              displayName: 'web',
+              defaultMode: 'editable',
+              createdAt: 1,
+              lastUsedAt: 1,
+            },
+          ],
+        }}
+        tasksByAccount={{ 'acc-1': [] }}
+        activeAccountId="acc-1"
+        activeScreen="task"
+        onSelectAccount={() => {}}
+        onConnectFolder={() => {}}
+        onDisconnectFolder={() => {}}
+        onNewTaskInFolder={() => {}}
+        onNavigate={() => {}}
+      />
+    );
+    expect(treeRailHtml).toContain('aria-label="Connect folder for sayanghosh1887@gmail.com"');
+    expect(treeRailHtml).toContain('aria-label="Collapse sayanghosh1887@gmail.com"');
+    expect(treeRailHtml).toContain('aria-label="New conversation in web"');
+    expect(treeRailHtml).toContain('aria-label="Disconnect web from sayanghosh1887@gmail.com"');
   });
 });
