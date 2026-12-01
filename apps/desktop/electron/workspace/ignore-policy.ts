@@ -34,15 +34,36 @@ export function compileIgnorePatterns(patterns: readonly string[]): IgnoreRule[]
   return rules;
 }
 
+export const DEFAULT_SCAN_CACHE_IGNORES: readonly string[] = [
+  '.next',
+  '.nuxt',
+  '.turbo',
+  '.cache',
+  '.svelte-kit',
+  '.parcel-cache',
+  'coverage',
+  '__pycache__',
+  '.venv',
+  'venv',
+  'target',
+];
+
 export function loadFolderIgnoreRules(
   folderPath: string,
   taskPatterns: readonly string[] = DEFAULT_IGNORE_PATTERNS
 ): IgnoreRule[] {
-  const combined = [...DEFAULT_IGNORE_PATTERNS, ...taskPatterns];
+  const combined = [...DEFAULT_IGNORE_PATTERNS, ...DEFAULT_SCAN_CACHE_IGNORES, ...taskPatterns];
   const gitignorePath = path.join(folderPath, '.gitignore');
-  if (fs.existsSync(gitignorePath)) {
-    const lines = fs.readFileSync(gitignorePath, 'utf8').split(/\r?\n/);
-    combined.push(...lines);
+  try {
+    if (fs.existsSync(gitignorePath)) {
+      const stat = fs.statSync(gitignorePath);
+      if (stat.isFile()) {
+        const lines = fs.readFileSync(gitignorePath, 'utf8').split(/\r?\n/);
+        combined.push(...lines);
+      }
+    }
+  } catch {
+    // Ignore unreadable .gitignore or permission-restricted entries so any folder can open
   }
   return compileIgnorePatterns(Array.from(new Set(combined)));
 }
