@@ -208,6 +208,26 @@ export interface WorkspacePreset {
   updatedAt: number;
 }
 
+export type AttachmentKind = 'image' | 'text' | 'binary';
+
+export interface PromptAttachment {
+  id: string;
+  name: string;
+  filePath?: string;
+  mimeType?: string;
+  size: number;
+  kind: AttachmentKind;
+  dataBase64?: string;
+  textContent?: string;
+}
+
+export interface WorkspaceFileSuggestion {
+  id: string;
+  rootFolderPath: string;
+  relativePath: string;
+  fullPath: string;
+}
+
 export function isAccountStatus(value: string): value is AccountStatus {
   return (ACCOUNT_STATUSES as readonly string[]).includes(value);
 }
