@@ -25,7 +25,7 @@ Parallel multi-account AI agent command center built on top of the Google Antigr
 
 - **Parallel Multi-Account Isolation (Up to 6 Accounts):** Each Google AI Pro / Antigravity account runs in an isolated `0700` profile directory (`HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`) managed by `ProfileDirectoryManager`. Multi-Gravity never extracts, caches, or shares OAuth tokens or passwords across accounts.
 - **3-Level Account → Project Folders → Sessions Hierarchy:** Each signed-in email account in the sidebar (`AccountRail`) displays a distinct user avatar badge and persists its own connected desktop project folders in SQLite (`account_projects`). Folder-scoped tasks (`Task.projectFolder`) nest directly under their connected project folder (with a `General` group for unfoldered chats), live running/approval status dots, per-folder `+ New conversation`, `Disconnect`, and cross-level search.
-- **Rich Chat Canvas, Inline Diffs & Streamlined Composer:** `MessageStream` renders sanitized Markdown (headings, nested sub-bullets, tables, blockquotes, fenced code blocks with copy actions, periwinkle file pills with path tooltips, and collapsible tool disclosures) with inline `ChangeSet` diff summaries inside turns and <100ms virtualization across 6 parallel streams. `TaskView` provides a single-row composer with `ModelAndEffortPicker`, inline `FolderChips`, `TokenMeter`, queue drawer, and circular Send control.
+- **Rich Chat Canvas, Inline Diffs & Antigravity Composer:** `MessageStream` renders sanitized Markdown (headings, nested sub-bullets, tables, blockquotes, fenced code blocks with copy actions, periwinkle file pills with path tooltips, user attachment chips, and collapsible tool disclosures) with inline `ChangeSet` diff summaries inside turns and <100ms virtualization across 6 parallel streams. `TaskView` provides a single-row composer with live in-chat/in-folder model switching and `Low | Medium | High | Extra` intensity controls (`ModelAndEffortPicker`), `Attach Files` / `Attach Folders`, drag-and-drop and clipboard image/file paste, `@` workspace file mentions, `/` slash actions, `TokenMeter`, queue drawer, and circular Send control.
 - **Git Worktree Branch Isolation:** Editable folders attached to a task run on dedicated Git worktree branches (`GitWorktreeManager`, `worktree-apply.ts`) with safe staged-patch rollback on error and conflict detection (`WorktreeApplyConflictError`), preventing parallel agents from overwriting each other or corrupting your base checkout.
 - **Embedded Offline Monaco Diff & Code Editors:** Review changes side-by-side or inline (`DiffReview`), approve & apply worktree patches back to the target repository, request changes with review feedback, or inspect and edit worktree files directly in tabs (`WorkspaceCodeEditor`) using bundled Monaco workers with zero external CDN requests.
 - **Per-Account FIFO Task Queues & Workspace Presets:** Enqueue follow-up prompts (`AccountTaskQueueService`) persisted in SQLite (`node:sqlite`), reorder/remove queued tasks, and save multi-account folder + model + effort layouts (`WorkspacePresetsPanel`) to launch parallel workspaces in one click.
@@ -184,16 +184,16 @@ Background shortcuts are automatically suppressed whenever a modal overlay (`Sho
 
 ## Environment Variables Reference
 
-| Variable                                                                       | Component            | Purpose                                                                                                  |
-| ------------------------------------------------------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `MG_DATA_DIR`                                                                  | Desktop              | Overrides SQLite, worktrees, logs, and profile storage root (defaults to `app.getPath('userData')`).     |
-| `MG_HEADLESS`                                                                  | Desktop              | Suppresses showing the Electron window and auto-restoring remote connections (used in headless tests).   |
-| `MG_LOAD_FILE`                                                                 | Desktop              | Loads built `apps/desktop/dist/index.html` instead of `VITE_DEV_SERVER_URL`.                             |
-| `VITE_DEV_SERVER_URL`                                                          | Desktop              | Dev renderer URL override when running unpackaged (defaults to `http://localhost:5173`).                 |
-| `MG_SMOKE_BOOT` / `MG_SMOKE_OUT`                                               | Desktop              | Boots app, records timing/boot health JSON to `MG_SMOKE_OUT`, and exits `0`.                             |
-| `MG_E2E_MOCK` / `MG_E2E_PERMISSION` / `MG_E2E_PICKED_FOLDER`                   | Desktop (unpackaged) | Enables `MockEngineAdapter`, permission gating, and mocked folder picker for Playwright E2E tests.       |
-| `PORT` / `HOST`                                                                | Relay                | HTTP/WebSocket bind port (default `8787`) and host (default `0.0.0.0`).                                  |
-| `SKIP_NOTARIZE` / `APPLE_ID` / `APPLE_APP_SPECIFIC_PASSWORD` / `APPLE_TEAM_ID` | Release              | Controls macOS notarization in [`apps/desktop/scripts/notarize.mjs`](apps/desktop/scripts/notarize.mjs). |
+| Variable                                                                             | Component            | Purpose                                                                                                  |
+| ------------------------------------------------------------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `MG_DATA_DIR`                                                                        | Desktop              | Overrides SQLite, worktrees, logs, and profile storage root (defaults to `app.getPath('userData')`).     |
+| `MG_HEADLESS`                                                                        | Desktop              | Suppresses showing the Electron window and auto-restoring remote connections (used in headless tests).   |
+| `MG_LOAD_FILE`                                                                       | Desktop              | Loads built `apps/desktop/dist/index.html` instead of `VITE_DEV_SERVER_URL`.                             |
+| `VITE_DEV_SERVER_URL`                                                                | Desktop              | Dev renderer URL override when running unpackaged (defaults to `http://localhost:5173`).                 |
+| `MG_SMOKE_BOOT` / `MG_SMOKE_OUT`                                                     | Desktop              | Boots app, records timing/boot health JSON to `MG_SMOKE_OUT`, and exits `0`.                             |
+| `MG_E2E_MOCK` / `MG_E2E_PERMISSION` / `MG_E2E_PICKED_FOLDER` / `MG_E2E_PICKED_FILES` | Desktop (unpackaged) | Enables `MockEngineAdapter`, permission gating, and mocked folder/file pickers for Playwright E2E tests. |
+| `PORT` / `HOST`                                                                      | Relay                | HTTP/WebSocket bind port (default `8787`) and host (default `0.0.0.0`).                                  |
+| `SKIP_NOTARIZE` / `APPLE_ID` / `APPLE_APP_SPECIFIC_PASSWORD` / `APPLE_TEAM_ID`       | Release              | Controls macOS notarization in [`apps/desktop/scripts/notarize.mjs`](apps/desktop/scripts/notarize.mjs). |
 
 ---
 
@@ -209,7 +209,7 @@ npm run typecheck
 npm run build
 
 # Full Vitest unit & integration suite across packages/*, apps/*, tests/*
-# Currently 90 test files / 175 tests
+# Currently 90 test files / 183 tests
 npm test
 
 # Watch mode during development
