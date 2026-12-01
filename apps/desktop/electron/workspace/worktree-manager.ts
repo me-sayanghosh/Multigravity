@@ -121,10 +121,28 @@ export class GitWorktreeManager {
     const shortTask = taskId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12) || 'task';
     const branchName = `mg/${shortTask}-${rootIndex}-${Date.now().toString(36)}`;
     const worktreeRoot = path.join(this.worktreesRoot, shortTask, `root-${rootIndex}`);
-    fs.mkdirSync(path.dirname(worktreeRoot), { recursive: true });
 
     const git = simpleGit(info.topLevel);
-    await git.raw(['worktree', 'add', '-b', branchName, worktreeRoot, info.headCommit]);
+    try {
+      fs.mkdirSync(path.dirname(worktreeRoot), { recursive: true });
+      await git.raw(['worktree', 'add', '-b', branchName, worktreeRoot, info.headCommit]);
+    } catch (err) {
+      try {
+        fs.rmSync(worktreeRoot, { recursive: true, force: true });
+      } catch {
+        // ignore cleanup error when parent path was blocked
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      return {
+        isGitRepo: true,
+        repoTopLevel: info.topLevel,
+        worktreePath: resolvedFolder,
+        branchName: null,
+        baseCommit: info.headCommit,
+        hasUncommittedChanges: info.isDirty,
+        warning: `Git worktree isolation fell back to direct folder (${msg}).`,
+      };
+    }
 
     const relSubdir = path.relative(info.topLevel, resolvedFolder);
     const effectivePath =

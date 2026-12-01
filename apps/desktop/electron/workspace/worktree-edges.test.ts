@@ -52,6 +52,14 @@ describe('GitWorktreeManager edge cases', () => {
       // 4. Stale pruning
       const pruned = mgr.pruneStaleDirectories(new Set());
       expect(pruned).toContain('task-3');
+
+      // 5. Fallback when `git worktree add` fails (e.g., invalid/non-writable target parent)
+      const blockingFile = path.join(dataDir, 'worktrees', 'task-4');
+      fs.writeFileSync(blockingFile, 'blocker');
+      const fallbackAlloc = await mgr.createTaskWorktree('task-4', 0, dirtyRepo);
+      expect(fallbackAlloc.worktreePath).toBe(path.resolve(dirtyRepo));
+      expect(fallbackAlloc.branchName).toBeNull();
+      expect(fallbackAlloc.warning).toContain('fell back to direct folder');
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
