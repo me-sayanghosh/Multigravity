@@ -3,9 +3,9 @@ import path from 'node:path';
 import type { FolderScanResult } from '@multigravity/shared';
 import { isPathIgnored, loadFolderIgnoreRules } from './ignore-policy.js';
 
-export const DEFAULT_MAX_FILES_WARN = 5000;
-export const DEFAULT_MAX_BYTES_WARN = 50 * 1024 * 1024;
-export const DEFAULT_SCAN_CAP_FILES = 20000;
+export const DEFAULT_MAX_FILES_WARN = 25000;
+export const DEFAULT_MAX_BYTES_WARN = 500 * 1024 * 1024;
+export const DEFAULT_SCAN_CAP_FILES = 50000;
 
 export interface FolderScannerOptions {
   maxFilesWarn?: number;
@@ -40,6 +40,9 @@ export async function scanFolderStats(
     }
 
     for (const entry of entries) {
+      if (entry.isSymbolicLink()) {
+        continue;
+      }
       const fullPath = path.join(currentDir, entry.name);
       const relPosix = path.relative(resolvedRoot, fullPath).replace(/\\/g, '/');
       const isDir = entry.isDirectory();
