@@ -46,5 +46,6 @@ describe('FolderChips (FR7)', () => {
     expect(html).toContain('Read-only');
     expect(html).toContain('42 files');
     expect(html).toContain('Large folder warning');
+    expect(html).toContain('Dismiss large folder warning');
   });
 });

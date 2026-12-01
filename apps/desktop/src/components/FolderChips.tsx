@@ -34,8 +34,11 @@ export function FolderChips({
 }: FolderChipsProps) {
   const [editingIgnoreFor, setEditingIgnoreFor] = useState<string | null>(null);
   const [ignoreDraft, setIgnoreDraft] = useState('');
+  const [dismissedWarningsKey, setDismissedWarningsKey] = useState<string | null>(null);
 
   const largeFolders = folders.filter((f) => f.scan?.exceedsWarningThreshold);
+  const warningSignature = largeFolders.map((f) => f.folderPath).join('|');
+  const showLargeWarning = largeFolders.length > 0 && dismissedWarningsKey !== warningSignature;
 
   return (
     <div className="mg-folder-section" aria-label="Attached workspace folders">
@@ -143,11 +146,21 @@ export function FolderChips({
         </div>
       )}
 
-      {largeFolders.length > 0 && (
+      {showLargeWarning && (
         <div className="mg-callout mg-callout--warning" role="alert">
-          <div className="mg-callout-title">
-            <AlertTriangle size={15} aria-hidden="true" />
-            <strong>Large folder warning</strong>
+          <div className="mg-callout-title" style={{ justifyContent: 'space-between' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <AlertTriangle size={14} aria-hidden="true" />
+              <strong>Large folder warning</strong>
+            </span>
+            <button
+              type="button"
+              className="mg-chip-remove"
+              aria-label="Dismiss large folder warning"
+              onClick={() => setDismissedWarningsKey(warningSignature)}
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
           </div>
           <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 12 }}>
             {largeFolders.map((f) => (
