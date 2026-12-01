@@ -75,7 +75,9 @@ export class ModelCatalogService {
   async refresh(accountId: string, profileFolder: string): Promise<ModelDescriptor[]> {
     const live = await this.adapter.listModels(profileFolder);
     const merged = mergeAccountModelsWithCatalog(live);
-    this.cache.set(accountId, merged);
+    if (live.length > 0) {
+      this.cache.set(accountId, merged);
+    }
     return merged;
   }
 

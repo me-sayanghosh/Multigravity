@@ -40,4 +40,30 @@ describe('ModelCatalogService', () => {
     const third = await svc.getOrFetch('acc-1', '/tmp/p1');
     expect(third).not.toBe(first);
   });
+
+  it('does not cache empty model list permanently when CLI returns nothing', async () => {
+    const adapter = new MockEngineAdapter();
+    let calls = 0;
+    adapter.listModels = async () => {
+      calls += 1;
+      return calls === 1
+        ? []
+        : [
+            {
+              baseId: 'gemini-4-hydrogen',
+              displayName: 'Gemini 4 Hydrogen',
+              adjustable: true,
+              supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
+              defaultNewTaskEffort: 'medium',
+              available: true,
+              variantIds: {},
+            },
+          ];
+    };
+    const svc = new ModelCatalogService(adapter);
+    const first = await svc.getOrFetch('acc-empty', '/tmp/p-empty');
+    expect(first.every((m) => !m.available)).toBe(true);
+    const second = await svc.getOrFetch('acc-empty', '/tmp/p-empty');
+    expect(second.some((m) => m.available)).toBe(true);
+  });
 });

@@ -8,9 +8,11 @@ import type {
   ChangeSet,
   CreateTaskInput,
   DiagnosticBundlePayload,
+  EffortLevel,
   EngineHealthStatus,
   Message,
   ModelDescriptor,
+  PromptAttachment,
   Task,
   WorkspaceEditorFileItem,
   WorkspaceRootMode,
@@ -360,6 +362,13 @@ export class AppCore {
     return this.modelCatalog.getOrFetch(accountId, account.profileFolder);
   }
 
+  async refreshAccountModels(accountId: string): Promise<ModelDescriptor[]> {
+    const account = this.accounts.getById(accountId);
+    if (!account) throw new Error(`Account not found: ${accountId}`);
+    this.modelCatalog.evict(accountId);
+    return this.modelCatalog.refresh(accountId, account.profileFolder);
+  }
+
   listAccountFolders(accountId: string): AccountProject[] {
     const account = this.accounts.getById(accountId);
     if (!account) throw new Error(`Account not found: ${accountId}`);
@@ -450,13 +459,49 @@ export class AppCore {
     return task;
   }
 
-  async sendPrompt(taskId: string, prompt: string): Promise<void> {
+  async updateTaskModelAndEffort(
+    taskId: string,
+    model: string,
+    effort: EffortLevel
+  ): Promise<Task> {
+    const existing = this.tasks.getById(taskId);
+    if (!existing) throw new Error(`Task not found: ${taskId}`);
+    const updated = this.tasks.updateModelAndEffort(taskId, model, effort);
+    if (
+      this.supervisor.getActiveTaskId(existing.accountId) === taskId &&
+      this.supervisor.hasActiveSession(existing.accountId)
+    ) {
+      await this.supervisor.setModelAndEffort(existing.accountId, updated.model, updated.effort);
+    }
+    this.bus.publish({ type: 'task:updated', task: updated });
+    return updated;
+  }
+
+  async sendPrompt(
+    taskId: string,
+    prompt: string,
+    attachments: readonly PromptAttachment[] = []
+  ): Promise<void> {
     const task = this.tasks.getById(taskId);
     if (!task) throw new Error(`Task not found: ${taskId}`);
     const account = this.accounts.getById(task.accountId);
     if (!account) throw new Error(`Account not found: ${task.accountId}`);
 
-    this.stateMachine.handleUserPrompt(account.id, task.id, prompt);
+    const attachmentMeta =
+      attachments.length > 0
+        ? {
+            attachments: attachments.map((att) => ({
+              id: att.id,
+              name: att.name,
+              filePath: att.filePath,
+              mimeType: att.mimeType,
+              size: att.size,
+              kind: att.kind,
+            })),
+          }
+        : undefined;
+
+    this.stateMachine.handleUserPrompt(account.id, task.id, prompt, attachmentMeta);
     await this.compaction.compactIfNeeded(account.id, task.id);
     this.tokenMeter.beginTurn(task.id);
 

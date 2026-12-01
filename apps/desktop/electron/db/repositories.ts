@@ -250,6 +250,20 @@ export class TaskRepository {
     return updated;
   }
 
+  updateModelAndEffort(id: string, model: string, effort: EffortLevel): Task {
+    const trimmedModel = model.trim();
+    if (!trimmedModel) {
+      throw new Error('Model ID cannot be empty.');
+    }
+    const info = this.db
+      .prepare('UPDATE tasks SET model = ?, effort = ? WHERE id = ?')
+      .run(trimmedModel, effort, id);
+    if (info.changes === 0) {
+      throw new Error(`Task not found: ${id}`);
+    }
+    return this.getById(id)!;
+  }
+
   setConversationId(id: string, conversationId: string): void {
     this.db.prepare('UPDATE tasks SET conversation_id = ? WHERE id = ?').run(conversationId, id);
   }

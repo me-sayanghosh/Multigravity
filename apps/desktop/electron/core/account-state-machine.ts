@@ -33,11 +33,17 @@ export class AccountStateMachine {
     this.bus.publish({ type: 'task:updated', task });
   }
 
-  handleUserPrompt(accountId: string, taskId: string, prompt: string): void {
+  handleUserPrompt(
+    accountId: string,
+    taskId: string,
+    prompt: string,
+    metadata?: Record<string, unknown>
+  ): void {
     const userMsg = this.messages.append({
       taskId,
       role: 'user',
       content: prompt,
+      metadata,
     });
     this.bus.publish({ type: 'message:added', accountId, message: userMsg });
     this.transitionAccountAndTask(accountId, taskId, 'running');
