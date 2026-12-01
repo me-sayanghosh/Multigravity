@@ -230,4 +230,73 @@ describe('AppCore isolated sign-in and persistence', () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('connects non-git >50 MB folder with spaces cleanly via IPC without large-folder warning', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-core-spaces-'));
+    const dataDir = path.join(tmp, 'appdata');
+    const spacedFolder = path.join(tmp, 'PHICSIT PROJECTS', 'OSC-India');
+    fs.mkdirSync(path.join(spacedFolder, '.next', 'cache'), { recursive: true });
+    fs.writeFileSync(path.join(spacedFolder, '.next', 'cache', 'chunk.bin'), 'cached');
+    fs.writeFileSync(path.join(spacedFolder, 'README.md'), '# OSC India\n');
+
+    const bundlePath = path.join(spacedFolder, 'assets.bin');
+    const fd = fs.openSync(bundlePath, 'w');
+    try {
+      fs.ftruncateSync(fd, 55 * 1024 * 1024);
+    } finally {
+      fs.closeSync(fd);
+    }
+
+    const core = new AppCore({ dataDir, adapter: new MockEngineAdapter() });
+    const handlers = new Map<string, (...args: unknown[]) => Promise<unknown> | unknown>();
+    const fakeIpc = {
+      handle(channel: string, listener: (...args: unknown[]) => Promise<unknown> | unknown) {
+        handlers.set(channel, listener);
+      },
+    } as unknown as IpcMain;
+    const cleanup = registerAppIpcHandlers(fakeIpc, core, () => null);
+
+    try {
+      const account = await core.addAccount('gmoumitapolu@gmail.com');
+      const connectHandler = handlers.get(IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT);
+      const scanHandler = handlers.get(IPC_CHANNELS.FOLDERS_SCAN);
+      expect(connectHandler).toBeTypeOf('function');
+      expect(scanHandler).toBeTypeOf('function');
+
+      const scanResult = (await scanHandler!(null, [{ folderPath: spacedFolder }])) as Array<{
+        folderPath: string;
+        fileCount: number;
+        totalBytes: number;
+        exceedsWarningThreshold: boolean;
+        warningReason?: string;
+      }>;
+      expect(scanResult).toHaveLength(1);
+      expect(scanResult[0]!.exceedsWarningThreshold).toBe(false);
+      expect(scanResult[0]!.warningReason).toBeUndefined();
+      expect(scanResult[0]!.fileCount).toBe(2);
+      expect(scanResult[0]!.totalBytes).toBeGreaterThan(50 * 1024 * 1024);
+
+      const connected = (await connectHandler!(null, account.id, spacedFolder, 'editable')) as {
+        displayName: string;
+        folderPath: string;
+      };
+      expect(connected.displayName).toBe('OSC-India');
+      expect(connected.folderPath).toBe(path.resolve(spacedFolder));
+
+      const task = await core.createTask({
+        accountId: account.id,
+        title: 'Inspect OSC-India',
+        model: 'gemini-4-hydrogen',
+        effort: 'medium',
+        projectFolder: connected.folderPath,
+        folders: [{ folderPath: connected.folderPath, mode: 'editable' }],
+      });
+      await core.sendPrompt(task.id, 'Summarize project');
+      expect(core.listMessages(task.id).length).toBeGreaterThan(0);
+    } finally {
+      cleanup();
+      await core.shutdown();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
