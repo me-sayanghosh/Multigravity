@@ -118,7 +118,7 @@ npm run build
 npm run dev --workspace=@multigravity/desktop
 ```
 
-This builds Electron main/preload bundles (`apps/desktop/dist-electron/`), starts Vite on `http://localhost:5173`, waits for the dev server, and launches Electron.
+This starts Vite on `http://localhost:5173`, waits for the dev server, builds Electron main/preload bundles (`apps/desktop/dist-electron/`), and launches Electron via [`apps/desktop/scripts/dev-electron.mjs`](apps/desktop/scripts/dev-electron.mjs) so edits in `apps/desktop/electron/` or `packages/shared/dist/` automatically rebuild and restart the main process.
 
 ### 2. Run the Blind Relay & Mobile PWA Locally
 
@@ -177,6 +177,8 @@ Background shortcuts are automatically suppressed whenever a modal overlay (`Sho
 - **macOS `Keychain Not Found` Dialog (`"A keychain cannot be found to store 'antigravity'"`):** Because Multi-Gravity isolates `HOME` per account (`profiles/<accountId>`) so multiple Google accounts do not overwrite each other, Apple Keychain may show this prompt during initial sign-in or when a newly spawned `agy acp` process refreshes an expired ~1-hour OAuth token. Click **Cancel** (never **Reset To Defaults**) — `agy` falls back cleanly after its 5s keyring timeout to isolated file-based token storage (`<profileFolder>/.gemini/antigravity-cli/antigravity-oauth-token`) and continues the session normally.
 - **Engine Binary Not Found on macOS GUI Launch:** Packaged Finder apps receive a minimal `PATH`. `getCandidateAgyPaths()` / `locateAgyBinary()` automatically checks `AGY_BIN`, user settings `customAgyPath`, `~/.local/bin/agy`, `~/.npm-global/bin/agy`, `/opt/homebrew/bin/agy`, `/usr/local/bin/agy`, `/opt/local/bin/agy`, and `/usr/bin/agy` (plus Windows `%LOCALAPPDATA%` / `%APPDATA%` / `Program Files` locations).
 - **Linux Keyring Diagnostics:** Diagnostic exports (`exportDiagnosticBundle()`) include `linuxEnvironment` checks for D-Bus sessions and `gnome-keyring` / `kwallet` / `secret-tool`.
+- **`No handler registered for 'mg:...'` After Updates:** Occurs when a hot-reloaded renderer window talks to an older Electron main process kept open in memory. Restart `npm run dev --workspace=@multigravity/desktop` (or rebuild packaged binaries with `npm run pack:dir --workspace=@multigravity/desktop`).
+- **Folder Scanning Thresholds & Non-Git Folders:** `scanFolderStats` warns only above `500 MB` or `25,000` files (`DEFAULT_MAX_BYTES_WARN` / `DEFAULT_MAX_FILES_WARN`), automatically ignores common cache directories (`.next`, `.turbo`, `.venv`, `target`, etc.) and symlinks, allows dismissing any large-folder banner, and falls back to opening non-git or worktree-restricted folders directly without blocking.
 
 ---
 
