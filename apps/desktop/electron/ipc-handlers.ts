@@ -315,7 +315,17 @@ export function registerAppIpcHandlers(
   ipc.handle(
     IPC_CHANNELS.FOLDERS_SCAN,
     (_e, folders: Array<{ folderPath: string; ignorePatterns?: string[] }>) =>
-      Promise.all(folders.map((f) => scanFolderStats(f.folderPath, f.ignorePatterns)))
+      Promise.all(
+        folders.map((f) =>
+          scanFolderStats(f.folderPath, f.ignorePatterns).catch(() => ({
+            folderPath: f.folderPath,
+            fileCount: 0,
+            totalBytes: 0,
+            truncated: false,
+            exceedsWarningThreshold: false,
+          }))
+        )
+      )
   );
   ipc.handle(
     IPC_CHANNELS.APPROVAL_RESPOND,

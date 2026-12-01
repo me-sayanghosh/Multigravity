@@ -1066,6 +1066,14 @@ interface AccountProjectRow {
   last_used_at: number;
 }
 
+export function normalizeProjectFolderPath(folderPath: string): string {
+  const trimmed = folderPath.trim();
+  if (!trimmed || trimmed === '/' || /^[a-zA-Z]:[\\/]?$/.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed.replace(/[\\/]+$/, '');
+}
+
 export function deriveFolderDisplayName(folderPath: string): string {
   const parts = folderPath.split(/[\\/]/).filter(Boolean);
   return parts[parts.length - 1] ?? folderPath;
@@ -1108,7 +1116,7 @@ export class AccountProjectRepository {
     folderPath: string;
     defaultMode?: WorkspaceRootMode;
   }): AccountProject {
-    const folderPath = input.folderPath.trim();
+    const folderPath = normalizeProjectFolderPath(input.folderPath);
     if (!folderPath) {
       throw new Error('Folder path cannot be empty.');
     }
@@ -1147,16 +1155,18 @@ export class AccountProjectRepository {
   }
 
   touchLastUsed(accountId: string, folderPath: string): void {
+    const normalized = normalizeProjectFolderPath(folderPath);
     this.db
       .prepare(
         'UPDATE account_projects SET last_used_at = ? WHERE account_id = ? AND folder_path = ?'
       )
-      .run(Date.now(), accountId, folderPath);
+      .run(Date.now(), accountId, normalized);
   }
 
   disconnect(accountId: string, folderPath: string): void {
+    const normalized = normalizeProjectFolderPath(folderPath);
     this.db
       .prepare('DELETE FROM account_projects WHERE account_id = ? AND folder_path = ?')
-      .run(accountId, folderPath);
+      .run(accountId, normalized);
   }
 }
