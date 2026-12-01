@@ -324,7 +324,7 @@ export interface MultiGravityBridge {
   removeAccount(accountId: string): Promise<{ ok: true }>;
   reauthAccount(accountId: string): Promise<Account>;
   getAccountModels(accountId: string): Promise<ModelDescriptor[]>;
-  refreshAccountModels?(accountId: string): Promise<ModelDescriptor[]>;
+  refreshAccountModels(accountId: string): Promise<ModelDescriptor[]>;
   listTasks(accountId?: string): Promise<Task[]>;
   createTask(input: CreateTaskInput): Promise<Task>;
   sendPrompt(
@@ -332,7 +332,7 @@ export interface MultiGravityBridge {
     prompt: string,
     attachments?: PromptAttachment[]
   ): Promise<{ ok: true }>;
-  updateTaskConfig?(taskId: string, model: string, effort: EffortLevel): Promise<Task>;
+  updateTaskConfig(taskId: string, model: string, effort: EffortLevel): Promise<Task>;
   stopTask(taskId: string): Promise<{ ok: true }>;
   exportTaskHistory(taskId: string, options: TaskExportOptions): Promise<TaskExportResult>;
   listQueuedTasks(accountId: string): Promise<QueuedTaskItem[]>;
@@ -340,10 +340,10 @@ export interface MultiGravityBridge {
   reorderQueuedTasks(accountId: string, orderedIds: string[]): Promise<QueuedTaskItem[]>;
   removeQueuedTask(accountId: string, itemId: string): Promise<QueuedTaskItem[]>;
   listMessages(taskId: string): Promise<Message[]>;
-  pickFiles?(): Promise<PromptAttachment[]>;
+  pickFiles(): Promise<PromptAttachment[]>;
   getPathForFile?: (file: unknown) => string;
   pickFolders(): Promise<string[]>;
-  listFolderFiles?(folderPaths: string[]): Promise<WorkspaceFileSuggestion[]>;
+  listFolderFiles(folderPaths: string[]): Promise<WorkspaceFileSuggestion[]>;
   scanFolders(
     folders: Array<{ folderPath: string; ignorePatterns?: string[] }>
   ): Promise<FolderScanResult[]>;

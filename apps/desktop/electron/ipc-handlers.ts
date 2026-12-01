@@ -1,22 +1,82 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import { dialog, type BrowserWindow, type IpcMain } from 'electron';
 import QRCode from 'qrcode';
 import {
   IPC_CHANNELS,
   type AppSettings,
+  type AttachmentKind,
   type CreateTaskInput,
+  type EffortLevel,
   type EnqueueTaskInput,
+  type PromptAttachment,
   type TaskExportOptions,
   type WorkspaceRootMode,
 } from '@multigravity/shared';
 import type { AppCore } from './core/app-core.js';
 import { writeDiagnosticBundleFile } from './core/diagnostics.js';
 import { buildTaskExportBundle } from './core/task-exporter.js';
+import { listFoldersSuggestions } from './workspace/editor-files.js';
 import { scanFolderStats } from './workspace/folder-scanner.js';
 import { WorktreeApplyConflictError } from './workspace/worktree-apply.js';
 
 const VALID_REVIEW_DECISIONS = new Set(['approved', 'rejected', 'changes_requested']);
 const VALID_WORKSPACE_MODES = new Set<WorkspaceRootMode>(['editable', 'read_only']);
+const VALID_EFFORT_LEVELS = new Set<EffortLevel>(['low', 'medium', 'high', 'xhigh', 'fixed']);
+
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg']);
+const BINARY_EXTENSIONS = new Set([
+  '.pdf',
+  '.zip',
+  '.gz',
+  '.tar',
+  '.tgz',
+  '.dmg',
+  '.exe',
+  '.bin',
+  '.woff',
+  '.woff2',
+  '.mp3',
+  '.mp4',
+  '.mov',
+]);
+
+function inferPickedMimeAndKind(fileName: string): { kind: AttachmentKind; mimeType: string } {
+  const ext = path.extname(fileName).toLowerCase();
+  if (ext === '.png') return { kind: 'image', mimeType: 'image/png' };
+  if (ext === '.jpg' || ext === '.jpeg') return { kind: 'image', mimeType: 'image/jpeg' };
+  if (ext === '.webp') return { kind: 'image', mimeType: 'image/webp' };
+  if (ext === '.gif') return { kind: 'image', mimeType: 'image/gif' };
+  if (ext === '.svg') return { kind: 'image', mimeType: 'image/svg+xml' };
+  if (IMAGE_EXTENSIONS.has(ext)) return { kind: 'image', mimeType: 'image/png' };
+  if (ext === '.json') return { kind: 'text', mimeType: 'application/json' };
+  if (ext === '.md') return { kind: 'text', mimeType: 'text/markdown' };
+  if (ext === '.csv') return { kind: 'text', mimeType: 'text/csv' };
+  if (ext === '.pdf') return { kind: 'binary', mimeType: 'application/pdf' };
+  if (BINARY_EXTENSIONS.has(ext)) return { kind: 'binary', mimeType: 'application/octet-stream' };
+  return { kind: 'text', mimeType: 'text/plain' };
+}
+
+function buildPickedFileAttachment(filePath: string): PromptAttachment {
+  const resolved = path.resolve(filePath);
+  const name = path.basename(resolved);
+  let size = 0;
+  try {
+    size = fs.statSync(resolved).size;
+  } catch {
+    size = 0;
+  }
+  const { kind, mimeType } = inferPickedMimeAndKind(name);
+  return {
+    id: randomUUID(),
+    name,
+    filePath: resolved,
+    mimeType,
+    size,
+    kind,
+  };
+}
 
 function assertNonEmptyString(value: unknown, label: string): string {
   if (typeof value !== 'string' || !value.trim()) {
@@ -212,6 +272,11 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.ACCOUNTS_MODELS, (_e, accountId: string) =>
     core.getAccountModels(accountId)
   );
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_REFRESH_MODELS, (_e, accountId: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_REFRESH_MODELS, () =>
+      core.refreshAccountModels(assertNonEmptyString(accountId, 'accountId'))
+    )
+  );
   ipc.handle(IPC_CHANNELS.TASKS_LIST, (_e, accountId?: string) =>
     accountId ? core.tasks.listByAccount(accountId) : core.tasks.listAll()
   );
@@ -227,14 +292,31 @@ export function registerAppIpcHandlers(
       });
     })
   );
-  ipc.handle(IPC_CHANNELS.TASKS_SEND_PROMPT, (_e, taskId: string, prompt: string) =>
-    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_SEND_PROMPT, async () => {
-      await core.sendPrompt(
-        assertNonEmptyString(taskId, 'taskId'),
-        assertNonEmptyString(prompt, 'prompt')
-      );
-      return { ok: true as const };
-    })
+  ipc.handle(
+    IPC_CHANNELS.TASKS_SEND_PROMPT,
+    (_e, taskId: string, prompt: string, attachments?: PromptAttachment[]) =>
+      withIpcErrorLogging(core, IPC_CHANNELS.TASKS_SEND_PROMPT, async () => {
+        await core.sendPrompt(
+          assertNonEmptyString(taskId, 'taskId'),
+          assertNonEmptyString(prompt, 'prompt'),
+          Array.isArray(attachments) ? attachments : []
+        );
+        return { ok: true as const };
+      })
+  );
+  ipc.handle(
+    IPC_CHANNELS.TASKS_UPDATE_CONFIG,
+    (_e, taskId: string, model: string, effort: EffortLevel) =>
+      withIpcErrorLogging(core, IPC_CHANNELS.TASKS_UPDATE_CONFIG, async () => {
+        if (!VALID_EFFORT_LEVELS.has(effort)) {
+          throw new Error(`Invalid effort level: ${String(effort)}`);
+        }
+        return core.updateTaskModelAndEffort(
+          assertNonEmptyString(taskId, 'taskId'),
+          assertNonEmptyString(model, 'model'),
+          effort
+        );
+      })
   );
   ipc.handle(IPC_CHANNELS.TASKS_STOP, (_e, taskId: string) =>
     withIpcErrorLogging(core, IPC_CHANNELS.TASKS_STOP, async () => {
@@ -428,6 +510,23 @@ export function registerAppIpcHandlers(
     core.presets.delete(presetId);
     return { ok: true as const };
   });
+  ipc.handle(IPC_CHANNELS.FILES_PICK, async () => {
+    if (process.env['MG_E2E_MOCK'] === '1' && process.env['MG_E2E_PICKED_FILES']) {
+      return process.env['MG_E2E_PICKED_FILES']
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map(buildPickedFileAttachment);
+    }
+    const win = getMainWindow();
+    const res = win
+      ? await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'] })
+      : await dialog.showOpenDialog({ properties: ['openFile', 'multiSelections'] });
+    return res.canceled ? [] : res.filePaths.map(buildPickedFileAttachment);
+  });
+  ipc.handle(IPC_CHANNELS.FOLDERS_LIST_FILES, (_e, folderPaths: string[]) =>
+    listFoldersSuggestions(Array.isArray(folderPaths) ? folderPaths : [])
+  );
   ipc.handle(IPC_CHANNELS.FOLDERS_PICK, async () => {
     if (process.env['MG_E2E_MOCK'] === '1' && process.env['MG_E2E_PICKED_FOLDER']) {
       return [process.env['MG_E2E_PICKED_FOLDER']];

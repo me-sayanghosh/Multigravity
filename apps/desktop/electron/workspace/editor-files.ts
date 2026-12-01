@@ -1,6 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { WorkspaceEditorFileItem, WorkspaceRoot } from '@multigravity/shared';
+import type {
+  WorkspaceEditorFileItem,
+  WorkspaceFileSuggestion,
+  WorkspaceRoot,
+} from '@multigravity/shared';
 import { isPathIgnored, loadFolderIgnoreRules } from './ignore-policy.js';
 
 const MAX_EDITABLE_FILE_BYTES = 512 * 1024;
@@ -70,6 +74,56 @@ export async function listTaskWorkspaceFiles(
             rootFolderPath: baseDir,
             relativePath: relPosix,
             readOnly,
+          });
+        }
+      }
+    };
+
+    await walk(baseDir);
+  }
+
+  return results;
+}
+
+export async function listFoldersSuggestions(
+  folderPaths: readonly string[],
+  maxFiles = 400
+): Promise<WorkspaceFileSuggestion[]> {
+  const results: WorkspaceFileSuggestion[] = [];
+  const seenRoots = new Set<string>();
+
+  for (const folderPath of folderPaths) {
+    if (!folderPath) continue;
+    const baseDir = path.resolve(folderPath);
+    if (seenRoots.has(baseDir)) continue;
+    seenRoots.add(baseDir);
+
+    const rules = loadFolderIgnoreRules(baseDir, []);
+    const walk = async (dir: string): Promise<void> => {
+      if (results.length >= maxFiles) return;
+      let entries;
+      try {
+        entries = await fs.readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      entries.sort((a, b) => a.name.localeCompare(b.name));
+      for (const entry of entries) {
+        if (results.length >= maxFiles) break;
+        if (entry.isSymbolicLink()) continue;
+        const fullPath = path.join(dir, entry.name);
+        const relPosix = path.relative(baseDir, fullPath).replace(/\\/g, '/');
+        if (entry.name === '.git' || isPathIgnored(relPosix, entry.isDirectory(), rules)) {
+          continue;
+        }
+        if (entry.isDirectory()) {
+          await walk(fullPath);
+        } else if (entry.isFile()) {
+          results.push({
+            id: `${baseDir}::${relPosix}`,
+            rootFolderPath: baseDir,
+            relativePath: relPosix,
+            fullPath,
           });
         }
       }

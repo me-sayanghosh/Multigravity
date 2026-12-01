@@ -299,4 +299,81 @@ describe('AppCore isolated sign-in and persistence', () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('supports live TASKS_UPDATE_CONFIG, attachment forwarding, and FOLDERS_LIST_FILES via IPC', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-core-cfg-'));
+    const dataDir = path.join(tmp, 'appdata');
+    const folderDir = path.join(tmp, 'workspace');
+    fs.mkdirSync(path.join(folderDir, 'src'), { recursive: true });
+    fs.mkdirSync(path.join(folderDir, '.next'), { recursive: true });
+    fs.writeFileSync(path.join(folderDir, 'src', 'index.ts'), 'export const ok = true;\n');
+    fs.writeFileSync(path.join(folderDir, '.next', 'ignored.js'), 'ignored\n');
+
+    const adapter = new MockEngineAdapter();
+    const core = new AppCore({ dataDir, adapter });
+    const handlers = new Map<string, (...args: unknown[]) => Promise<unknown> | unknown>();
+    const fakeIpc = {
+      handle(channel: string, listener: (...args: unknown[]) => Promise<unknown> | unknown) {
+        handlers.set(channel, listener);
+      },
+    } as unknown as IpcMain;
+    const cleanup = registerAppIpcHandlers(fakeIpc, core, () => null);
+
+    try {
+      const account = await core.addAccount('sayan@example.com');
+      const task = await core.createTask({
+        accountId: account.id,
+        title: 'Switch model & attach file',
+        model: 'gemini-4-hydrogen',
+        effort: 'medium',
+        projectFolder: folderDir,
+        folders: [{ folderPath: folderDir, mode: 'editable' }],
+      });
+
+      const listFilesHandler = handlers.get(IPC_CHANNELS.FOLDERS_LIST_FILES)!;
+      const listed = (await listFilesHandler(null, [folderDir])) as Array<{
+        relativePath: string;
+      }>;
+      expect(listed.map((f) => f.relativePath)).toEqual(['src/index.ts']);
+
+      const sendPromptHandler = handlers.get(IPC_CHANNELS.TASKS_SEND_PROMPT)!;
+      await sendPromptHandler(null, task.id, 'Check attached file', [
+        {
+          id: 'att-1',
+          name: 'index.ts',
+          filePath: path.join(folderDir, 'src', 'index.ts'),
+          mimeType: 'text/plain',
+          size: 24,
+          kind: 'text',
+        },
+      ]);
+
+      expect(adapter.lastAttachmentsByAccount.get(account.id)?.map((a) => a.name)).toEqual([
+        'index.ts',
+      ]);
+      const userMsg = core.listMessages(task.id).find((m) => m.role === 'user');
+      expect(userMsg?.metadata?.['attachments']).toHaveLength(1);
+
+      const updateConfigHandler = handlers.get(IPC_CHANNELS.TASKS_UPDATE_CONFIG)!;
+      const updatedTask = (await updateConfigHandler(
+        null,
+        task.id,
+        'gemini-3.8-flash',
+        'xhigh'
+      )) as { model: string; effort: string };
+
+      expect(updatedTask.model).toBe('gemini-3.8-flash');
+      expect(updatedTask.effort).toBe('xhigh');
+      expect(core.tasks.getById(task.id)?.model).toBe('gemini-3.8-flash');
+      expect(core.tasks.getById(task.id)?.effort).toBe('xhigh');
+      expect(adapter.lastModelByAccount.get(account.id)).toEqual({
+        model: 'gemini-3.8-flash',
+        effort: 'xhigh',
+      });
+    } finally {
+      cleanup();
+      await core.shutdown();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

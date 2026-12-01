@@ -1,10 +1,12 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
   type AppEvent,
   type CreateTaskInput,
+  type EffortLevel,
   type EnqueueTaskInput,
   type MultiGravityBridge,
+  type PromptAttachment,
 } from '@multigravity/shared';
 
 export function createMultiGravityBridge(): MultiGravityBridge {
@@ -29,10 +31,14 @@ export function createMultiGravityBridge(): MultiGravityBridge {
       ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_REAUTH, accountId),
     getAccountModels: (accountId: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_MODELS, accountId),
+    refreshAccountModels: (accountId: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_REFRESH_MODELS, accountId),
     listTasks: (accountId?: string) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_LIST, accountId),
     createTask: (input: CreateTaskInput) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_CREATE, input),
-    sendPrompt: (taskId: string, prompt: string) =>
-      ipcRenderer.invoke(IPC_CHANNELS.TASKS_SEND_PROMPT, taskId, prompt),
+    sendPrompt: (taskId: string, prompt: string, attachments?: PromptAttachment[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.TASKS_SEND_PROMPT, taskId, prompt, attachments),
+    updateTaskConfig: (taskId: string, model: string, effort: EffortLevel) =>
+      ipcRenderer.invoke(IPC_CHANNELS.TASKS_UPDATE_CONFIG, taskId, model, effort),
     stopTask: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_STOP, taskId),
     exportTaskHistory: (taskId, options) =>
       ipcRenderer.invoke(IPC_CHANNELS.TASKS_EXPORT, taskId, options),
@@ -43,7 +49,17 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     removeQueuedTask: (accountId: string, itemId: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.QUEUE_REMOVE, accountId, itemId),
     listMessages: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.MESSAGES_LIST, taskId),
+    pickFiles: () => ipcRenderer.invoke(IPC_CHANNELS.FILES_PICK),
+    getPathForFile: (file: unknown) => {
+      try {
+        return webUtils.getPathForFile(file as File);
+      } catch {
+        return '';
+      }
+    },
     pickFolders: () => ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_PICK),
+    listFolderFiles: (folderPaths: string[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_LIST_FILES, folderPaths),
     scanFolders: (folders) => ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_SCAN, folders),
     listTaskFolders: (taskId: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.FOLDERS_LIST_BY_TASK, taskId),
