@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AgyCliAdapter,
+  buildAcpPromptBlocks,
   buildIsolatedProfileEnv,
   classifyAgyError,
   getCandidateAgyPaths,
@@ -158,5 +159,59 @@ rl.on('line', (line) => {
 
     await handle.stop();
     fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it('builds structured ACP prompt blocks for image, text, and binary file attachments', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-acp-att-'));
+    const txtFile = path.join(tmp, 'notes.ts');
+    const imgFile = path.join(tmp, 'screen.png');
+    fs.writeFileSync(txtFile, 'export const answer = 42;\n', 'utf8');
+    fs.writeFileSync(imgFile, Buffer.from('iVBORw0KGgo=', 'base64'));
+
+    try {
+      const blocks = buildAcpPromptBlocks('Inspect these files', [
+        {
+          id: 'att-1',
+          name: 'notes.ts',
+          filePath: txtFile,
+          mimeType: 'text/plain',
+          size: 25,
+          kind: 'text',
+        },
+        {
+          id: 'att-2',
+          name: 'screen.png',
+          filePath: imgFile,
+          mimeType: 'image/png',
+          size: 8,
+          kind: 'image',
+        },
+        {
+          id: 'att-3',
+          name: 'archive.bin',
+          filePath: path.join(tmp, 'archive.bin'),
+          size: 2048,
+          kind: 'binary',
+        },
+      ]);
+
+      expect(blocks[0]).toMatchObject({ type: 'text' });
+      expect(String(blocks[0]?.['text'])).toContain('Inspect these files');
+      expect(String(blocks[0]?.['text'])).toContain('archive.bin');
+      expect(blocks[1]).toMatchObject({
+        type: 'resource',
+        resource: {
+          mimeType: 'text/plain',
+          text: 'export const answer = 42;\n',
+        },
+      });
+      expect(blocks[2]).toMatchObject({
+        type: 'image',
+        mimeType: 'image/png',
+        data: Buffer.from('iVBORw0KGgo=', 'base64').toString('base64'),
+      });
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

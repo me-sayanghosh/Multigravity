@@ -532,7 +532,7 @@ export class AppCore {
         });
       }
 
-      await this.supervisor.sendPrompt(account.id, prompt);
+      await this.supervisor.sendPrompt(account.id, prompt, attachments);
     } catch (err) {
       // Transition account & task out of 'running' if launching or sending to the engine fails
       const message = err instanceof Error ? err.message : String(err);

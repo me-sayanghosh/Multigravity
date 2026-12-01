@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { EffortLevel, EngineHealthStatus, ModelDescriptor } from '@multigravity/shared';
+import type {
+  EffortLevel,
+  EngineHealthStatus,
+  ModelDescriptor,
+  PromptAttachment,
+} from '@multigravity/shared';
 import type {
   EngineEvent,
   EngineSessionHandle,
@@ -12,6 +17,8 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
   public failNextPromptWith: 'quota_hit' | 'auth_required' | 'crash' | null = null;
   public failAccountNextPrompt = new Map<string, 'quota_hit' | 'auth_required' | 'crash'>();
   public requirePermissionOnPrompt = false;
+  public lastModelByAccount = new Map<string, { model: string; effort: EffortLevel }>();
+  public lastAttachmentsByAccount = new Map<string, PromptAttachment[]>();
 
   async checkHealth(): Promise<EngineHealthStatus> {
     return {
@@ -62,14 +69,19 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
       emit({ type: 'session_ready', conversationId: sessionId });
     });
 
+    this.lastModelByAccount.set(options.accountId, {
+      model: options.model,
+      effort: options.effort,
+    });
+
     return {
       sessionId,
       onEvent(listener) {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-      async setModelAndEffort(_model: string, _effort: EffortLevel) {
-        // no-op for mock
+      setModelAndEffort: async (model: string, effort: EffortLevel) => {
+        this.lastModelByAccount.set(options.accountId, { model, effort });
       },
       async respondToPermission(requestId: string, approved: boolean) {
         const resolver = pendingPermissions.get(requestId);
@@ -78,8 +90,9 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
           resolver(approved);
         }
       },
-      sendPrompt: async (prompt: string) => {
+      sendPrompt: async (prompt: string, attachments: readonly PromptAttachment[] = []) => {
         if (stopped) throw new Error('Session is stopped');
+        this.lastAttachmentsByAccount.set(options.accountId, [...attachments]);
         const perAccountMode = this.failAccountNextPrompt.get(options.accountId) ?? null;
         if (perAccountMode) {
           this.failAccountNextPrompt.delete(options.accountId);
@@ -124,8 +137,12 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
           }
         }
 
+        const attachNote =
+          attachments.length > 0
+            ? ` [attachments: ${attachments.map((a) => a.name).join(', ')}]`
+            : '';
         emit({ type: 'text_delta', delta: `[${options.accountId}] ` });
-        emit({ type: 'text_delta', delta: `Echo: ${prompt}` });
+        emit({ type: 'text_delta', delta: `Echo: ${prompt}${attachNote}` });
         const usage = {
           tokensIn: 100,
           tokensOut: 20,

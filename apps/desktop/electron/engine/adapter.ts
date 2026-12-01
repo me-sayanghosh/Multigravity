@@ -3,6 +3,7 @@ import type {
   EffortLevel,
   EngineHealthStatus,
   ModelDescriptor,
+  PromptAttachment,
 } from '@multigravity/shared';
 
 export interface EngineUsageSnapshot {
@@ -45,7 +46,7 @@ export interface EngineSessionOptions {
 export interface EngineSessionHandle {
   readonly sessionId: string;
   readonly pid?: number;
-  sendPrompt(prompt: string): Promise<void>;
+  sendPrompt(prompt: string, attachments?: readonly PromptAttachment[]): Promise<void>;
   respondToPermission(requestId: string, approved: boolean): Promise<void>;
   setModelAndEffort(model: string, effort: EffortLevel): Promise<void>;
   stop(): Promise<void>;

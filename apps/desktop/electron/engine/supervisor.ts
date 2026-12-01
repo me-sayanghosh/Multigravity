@@ -1,4 +1,4 @@
-import type { EffortLevel } from '@multigravity/shared';
+import type { EffortLevel, PromptAttachment } from '@multigravity/shared';
 import type { PidRegistry } from '../core/orphan-cleanup.js';
 import type {
   EngineEvent,
@@ -93,12 +93,16 @@ export class EngineProcessSupervisor {
     return handle;
   }
 
-  async sendPrompt(accountId: string, prompt: string): Promise<void> {
+  async sendPrompt(
+    accountId: string,
+    prompt: string,
+    attachments: readonly PromptAttachment[] = []
+  ): Promise<void> {
     const slot = this.slots.get(accountId);
     if (!slot) {
       throw new Error(`No active engine session for account ${accountId}`);
     }
-    await slot.handle.sendPrompt(prompt);
+    await slot.handle.sendPrompt(prompt, attachments);
   }
 
   async respondToPermission(

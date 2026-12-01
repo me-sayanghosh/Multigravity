@@ -4,11 +4,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
+import { pathToFileURL } from 'node:url';
 import {
   parseAgyModelsList,
   type EffortLevel,
   type EngineHealthStatus,
   type ModelDescriptor,
+  type PromptAttachment,
 } from '@multigravity/shared';
 import type {
   EngineEvent,
@@ -20,6 +22,96 @@ import { parseAcpNotification, parseAcpPermissionParams } from './stream-parser.
 
 export const PINNED_ENGINE_VERSION = '1.5.19';
 export const SUPPORTED_ENGINE_RANGE = '>=1.5.19 <2.0.0';
+
+const MAX_INLINE_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_INLINE_TEXT_BYTES = 256 * 1024;
+
+function inferAttachmentMimeType(name: string, kind: PromptAttachment['kind']): string {
+  const ext = path.extname(name).toLowerCase();
+  if (ext === '.png') return 'image/png';
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
+  if (ext === '.webp') return 'image/webp';
+  if (ext === '.gif') return 'image/gif';
+  if (ext === '.svg') return 'image/svg+xml';
+  if (ext === '.json') return 'application/json';
+  if (ext === '.md') return 'text/markdown';
+  if (ext === '.csv') return 'text/csv';
+  if (ext === '.pdf') return 'application/pdf';
+  return kind === 'image' ? 'image/png' : 'text/plain';
+}
+
+export function buildAcpPromptBlocks(
+  prompt: string,
+  attachments: readonly PromptAttachment[] = []
+): Array<Record<string, unknown>> {
+  const blocks: Array<Record<string, unknown>> = [];
+  const referenceNotes: string[] = [];
+
+  for (const att of attachments) {
+    const mimeType = att.mimeType || inferAttachmentMimeType(att.name, att.kind);
+
+    if (att.kind === 'image') {
+      let base64 = att.dataBase64;
+      if (!base64 && att.filePath) {
+        try {
+          const stat = fs.statSync(att.filePath);
+          if (stat.isFile() && stat.size <= MAX_INLINE_IMAGE_BYTES) {
+            base64 = fs.readFileSync(att.filePath).toString('base64');
+          }
+        } catch {
+          // Fall back to path reference note below if unreadable
+        }
+      }
+      if (base64) {
+        blocks.push({ type: 'image', data: base64, mimeType });
+        referenceNotes.push(`${att.name}${att.filePath ? ` (${att.filePath})` : ''}`);
+        continue;
+      }
+    }
+
+    if (att.kind === 'text') {
+      let textContent = att.textContent;
+      if (textContent === undefined && att.filePath) {
+        try {
+          const stat = fs.statSync(att.filePath);
+          if (stat.isFile() && stat.size <= MAX_INLINE_TEXT_BYTES) {
+            textContent = fs.readFileSync(att.filePath, 'utf8');
+          }
+        } catch {
+          // Fall back to path reference note below if unreadable
+        }
+      }
+      if (textContent !== undefined) {
+        const uri = att.filePath
+          ? pathToFileURL(att.filePath).href
+          : `attachment://${encodeURIComponent(att.name)}`;
+        blocks.push({
+          type: 'resource',
+          resource: {
+            uri,
+            mimeType,
+            text: textContent,
+          },
+        });
+        referenceNotes.push(`${att.name}${att.filePath ? ` (${att.filePath})` : ''}`);
+        continue;
+      }
+    }
+
+    referenceNotes.push(
+      att.filePath
+        ? `${att.name} (${att.filePath}, ${att.size} bytes)`
+        : `${att.name} (${att.size} bytes)`
+    );
+  }
+
+  const finalText =
+    referenceNotes.length > 0
+      ? `${prompt}\n\n[Attached files: ${referenceNotes.join('; ')}]`
+      : prompt;
+  blocks.unshift({ type: 'text', text: finalText });
+  return blocks;
+}
 
 export interface EnginePinConfig {
   engine: string;
@@ -535,10 +627,10 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
           }) + '\n'
         );
       },
-      sendPrompt: async (prompt: string) => {
+      sendPrompt: async (prompt: string, attachments: readonly PromptAttachment[] = []) => {
         const res = (await sendRpc('session/prompt', {
           sessionId,
-          prompt: [{ type: 'text', text: prompt }],
+          prompt: buildAcpPromptBlocks(prompt, attachments),
         })) as { stopReason?: string; usage?: Record<string, number> };
         emit({
           type: 'turn_done',
@@ -609,15 +701,23 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         configId: 'model',
         value: model,
       });
-      if (effort !== 'fixed') {
+    } catch {
+      try {
+        await sendRpc('session/set_model', { sessionId, modelId: model });
+      } catch {
+        // Ignore if model setter is unsupported on this session/build
+      }
+    }
+    if (effort !== 'fixed') {
+      try {
         await sendRpc('session/set_config_option', {
           sessionId,
           configId: 'thought_level',
           value: effort,
         });
+      } catch {
+        // Ignore gracefully when thought_level is fixed or unsupported
       }
-    } catch {
-      // Some models or older CLI builds may not support setting both options; ignore gracefully
     }
   }
 }
