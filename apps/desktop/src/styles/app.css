@@ -1707,20 +1707,34 @@ a:focus-visible,
   margin: 0 auto;
 }
 
+.mg-model-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mg-refresh-models-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
 .mg-select--ghost {
   border-color: transparent;
-  padding: 3px 6px;
+  border-radius: 7px;
+  padding: 3px 8px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
   width: auto;
-  max-width: 158px;
+  max-width: 196px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.mg-select--ghost:hover {
+.mg-select--ghost:hover:not(:disabled) {
   color: var(--text-primary);
   background: var(--bg-hover);
 }

@@ -86,4 +86,22 @@ describe('ModelAndEffortPicker (FR4)', () => {
     expect(carbonHtml).toContain('Fixed configuration');
     expect(carbonHtml).toContain('disabled=""');
   });
+
+  it('keeps model selector and Low/Medium/High/Extra active before live models load and renders refresh button', () => {
+    const emptyHtml = renderToStaticMarkup(
+      <ModelAndEffortPicker
+        models={[]}
+        selectedModelId="gemini-4-hydrogen"
+        selectedEffort="xhigh"
+        onRefreshModels={() => {}}
+        onChange={() => {}}
+      />
+    );
+    expect(emptyHtml).toContain('Gemini 4 Hydrogen');
+    expect(emptyHtml).toContain('aria-label="Refresh models"');
+    expect(emptyHtml).toContain('Extra');
+    expect(emptyHtml).not.toContain(
+      '<select aria-label="Model" class="mg-select mg-select--ghost" disabled=""'
+    );
+  });
 });
