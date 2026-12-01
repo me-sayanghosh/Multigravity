@@ -239,21 +239,61 @@ export function App() {
     });
   };
 
+  const isMissingIpcHandlerError = (err: unknown): boolean => {
+    const msg = err instanceof Error ? err.message : String(err);
+    return /no handler registered|is not a function/i.test(msg);
+  };
+
+  const applyEventBatch = useAppStore((s) => s.applyEventBatch);
+
   const connectTrustedFolders = async (
     accountId: string,
     items: PendingTrustCandidate[],
     mode: 'editable' | 'read_only'
   ) => {
+    setUiError(null);
     attachDraftFolders(accountId, items, mode);
     const bridge = window.multigravity;
+    let staleMainProcess = false;
     if (bridge) {
       for (const item of items) {
         try {
-          await bridge.connectAccountFolder(accountId, item.folderPath, mode);
+          if (typeof bridge.connectAccountFolder === 'function') {
+            await bridge.connectAccountFolder(accountId, item.folderPath, mode);
+          } else {
+            staleMainProcess = true;
+          }
         } catch (err) {
-          reportError(err);
+          if (isMissingIpcHandlerError(err)) {
+            staleMainProcess = true;
+            const now = Date.now();
+            const displayName =
+              item.folderPath.split(/[\\/]/).filter(Boolean).pop() ?? item.folderPath;
+            applyEventBatch([
+              {
+                type: 'account:project-added',
+                accountId,
+                project: {
+                  id: `local-${now}-${displayName}`,
+                  accountId,
+                  folderPath: item.folderPath,
+                  displayName,
+                  defaultMode: mode,
+                  createdAt: now,
+                  lastUsedAt: now,
+                },
+              },
+            ]);
+          } else {
+            reportError(err);
+          }
         }
       }
+    }
+    if (staleMainProcess) {
+      setUiError(
+        'Folder attached for this session. Restart the Multi-Gravity desktop app to update the background process.'
+      );
     }
     const last = items[items.length - 1];
     if (last) {
@@ -265,25 +305,32 @@ export function App() {
   const handleConnectFolderForAccount = async (targetAccountId: string) => {
     const bridge = window.multigravity;
     if (!bridge) return;
-    const picked = await bridge.pickFolders();
-    if (picked.length === 0) return;
-    const scans = await bridge.scanFolders(picked.map((folderPath) => ({ folderPath })));
-    const scanMap = new Map(scans.map((s) => [s.folderPath, s]));
-    const trustedSet = new Set(settings.trustedFolders ?? []);
+    setUiError(null);
+    try {
+      const picked = await bridge.pickFolders();
+      if (picked.length === 0) return;
+      const scans = await bridge
+        .scanFolders(picked.map((folderPath) => ({ folderPath })))
+        .catch(() => []);
+      const scanMap = new Map(scans.map((s) => [s.folderPath, s]));
+      const trustedSet = new Set(settings.trustedFolders ?? []);
 
-    const trustedCandidates: PendingTrustCandidate[] = [];
-    const untrustedCandidates: PendingTrustCandidate[] = [];
-    for (const folderPath of picked) {
-      const entry = { folderPath, scan: scanMap.get(folderPath) };
-      if (trustedSet.has(folderPath)) trustedCandidates.push(entry);
-      else untrustedCandidates.push(entry);
-    }
+      const trustedCandidates: PendingTrustCandidate[] = [];
+      const untrustedCandidates: PendingTrustCandidate[] = [];
+      for (const folderPath of picked) {
+        const entry = { folderPath, scan: scanMap.get(folderPath) };
+        if (trustedSet.has(folderPath)) trustedCandidates.push(entry);
+        else untrustedCandidates.push(entry);
+      }
 
-    if (trustedCandidates.length > 0) {
-      await connectTrustedFolders(targetAccountId, trustedCandidates, 'editable');
-    }
-    if (untrustedCandidates.length > 0) {
-      setPendingTrust({ accountId: targetAccountId, candidates: untrustedCandidates });
+      if (trustedCandidates.length > 0) {
+        await connectTrustedFolders(targetAccountId, trustedCandidates, 'editable');
+      }
+      if (untrustedCandidates.length > 0) {
+        setPendingTrust({ accountId: targetAccountId, candidates: untrustedCandidates });
+      }
+    } catch (err) {
+      reportError(err);
     }
   };
 
@@ -357,7 +404,15 @@ export function App() {
         [accountId]: (prev[accountId] ?? []).filter((f) => f.folderPath !== folderPath),
       }));
     } catch (err) {
-      reportError(err);
+      if (isMissingIpcHandlerError(err)) {
+        applyEventBatch([{ type: 'account:project-removed', accountId, folderPath }]);
+        setFoldersByAccount((prev) => ({
+          ...prev,
+          [accountId]: (prev[accountId] ?? []).filter((f) => f.folderPath !== folderPath),
+        }));
+      } else {
+        reportError(err);
+      }
     }
   };
 
