@@ -29,4 +29,16 @@ describe('Workspace ignore policy and boundary guardrails (FR7)', () => {
     expect(isPathWithinRoots('/workspace/repo-a/../secret.txt', roots)).toBe(false);
     expect(isPathWithinRoots('/etc/passwd', roots)).toBe(false);
   });
+
+  it('safely handles directory named .gitignore or missing folders without throwing', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-ignore-dir-'));
+    try {
+      fs.mkdirSync(path.join(root, '.gitignore'));
+      const rules = loadFolderIgnoreRules(root, ['node_modules']);
+      expect(isPathIgnored('.next/static/chunk.js', false, rules)).toBe(true);
+      expect(isPathIgnored('src/main.tsx', false, rules)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

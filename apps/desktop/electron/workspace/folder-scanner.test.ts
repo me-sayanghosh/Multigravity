@@ -25,4 +25,26 @@ describe('Folder size & file-count scanner', () => {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it('ignores Next/Turbo/Python build caches and does not warn for normal 55MB projects', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-scan-55mb-'));
+    try {
+      fs.mkdirSync(path.join(root, '.next', 'cache'), { recursive: true });
+      fs.mkdirSync(path.join(root, '.venv', 'lib'), { recursive: true });
+      fs.mkdirSync(path.join(root, 'assets'), { recursive: true });
+      fs.writeFileSync(path.join(root, '.next', 'cache', 'bundle.js'), 'x'.repeat(4096));
+      fs.writeFileSync(path.join(root, '.venv', 'lib', 'mod.py'), 'x'.repeat(4096));
+
+      // Create a sparse 55 MB asset file to simulate real projects without allocating 55 MB on disk
+      const fd = fs.openSync(path.join(root, 'assets', 'hero.bin'), 'w');
+      fs.ftruncateSync(fd, 55 * 1024 * 1024);
+      fs.closeSync(fd);
+
+      const res = await scanFolderStats(root);
+      expect(res.fileCount).toBe(1);
+      expect(res.exceedsWarningThreshold).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
