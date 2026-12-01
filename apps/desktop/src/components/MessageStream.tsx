@@ -7,9 +7,10 @@ import {
   FileDiff,
   FileText,
   Filter,
+  Image as ImageIcon,
   Terminal,
 } from 'lucide-react';
-import type { ChangeSet, Message, MessageRole } from '@multigravity/shared';
+import type { ChangeSet, Message, MessageRole, PromptAttachment } from '@multigravity/shared';
 
 interface TextSegment {
   kind: 'text' | 'code';
@@ -642,8 +643,29 @@ export function MessageStream({
                 }
 
                 if (msg.role === 'user' || msg.role === 'system' || msg.role === 'approval') {
+                  const attached = Array.isArray(msg.metadata?.['attachments'])
+                    ? (msg.metadata['attachments'] as PromptAttachment[])
+                    : [];
                   return (
                     <article key={msg.id} className={`mg-msg mg-msg--${msg.role}`}>
+                      {attached.length > 0 && (
+                        <div className="mg-msg-attachments" aria-label="Message attachments">
+                          {attached.map((att) => (
+                            <span
+                              key={att.id}
+                              className="mg-msg-attachment-pill"
+                              title={att.filePath ?? att.name}
+                            >
+                              {att.kind === 'image' ? (
+                                <ImageIcon size={11} aria-hidden="true" />
+                              ) : (
+                                <FileText size={11} aria-hidden="true" />
+                              )}
+                              <span>{att.name}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <div className="mg-msg-content">{msg.content}</div>
                     </article>
                   );

@@ -4,7 +4,9 @@ import {
   type Account,
   type EffortLevel,
   type PairedDevice,
+  type PromptAttachment,
   type RemoteBridgeStatus,
+  type WorkspaceFileSuggestion,
   type WorkspacePreset,
   type WorkspacePresetSlot,
 } from '@multigravity/shared';
@@ -70,6 +72,13 @@ export function App() {
     {}
   );
   const [foldersByTask, setFoldersByTask] = useState<Record<string, DraftFolderAttachment[]>>({});
+  const [attachmentsByScope, setAttachmentsByScope] = useState<Record<string, PromptAttachment[]>>(
+    {}
+  );
+  const [folderFilesByScope, setFolderFilesByScope] = useState<
+    Record<string, WorkspaceFileSuggestion[]>
+  >({});
+  const [refreshingModels, setRefreshingModels] = useState(false);
   const [pendingTrust, setPendingTrust] = useState<{
     accountId: string;
     candidates: PendingTrustCandidate[];
@@ -132,6 +141,19 @@ export function App() {
   const activeDraftFolders = activeTaskId
     ? (foldersByTask[activeTaskId] ?? draftFoldersWithProject)
     : draftFoldersWithProject;
+  const attachmentScopeKey = activeAccount
+    ? `${activeAccount.id}::${activeTaskId ?? 'draft'}`
+    : null;
+  const activeAttachments = attachmentScopeKey
+    ? (attachmentsByScope[attachmentScopeKey] ?? [])
+    : [];
+  const folderFilesScopeKey = activeDraftFolders
+    .map((f) => f.folderPath)
+    .sort()
+    .join('|');
+  const activeFolderFiles = folderFilesScopeKey
+    ? (folderFilesByScope[folderFilesScopeKey] ?? [])
+    : [];
 
   useEffect(() => {
     const bridge = window.multigravity;
@@ -416,10 +438,95 @@ export function App() {
     }
   };
 
-  const handleCreateAndSend = async (prompt: string, model: string, effort: EffortLevel) => {
+  const appendAttachmentsToScope = (scopeKey: string, incoming: PromptAttachment[]) => {
+    if (incoming.length === 0) return;
+    setAttachmentsByScope((prev) => {
+      const existing = prev[scopeKey] ?? [];
+      const seenPaths = new Set(existing.map((a) => a.filePath).filter(Boolean));
+      const seenIds = new Set(existing.map((a) => a.id));
+      const added = incoming.filter((item) => {
+        if (item.filePath && seenPaths.has(item.filePath)) return false;
+        if (seenIds.has(item.id)) return false;
+        return true;
+      });
+      return { ...prev, [scopeKey]: [...existing, ...added] };
+    });
+  };
+
+  const handlePickFiles = async () => {
+    const bridge = window.multigravity;
+    if (!bridge || !attachmentScopeKey) return;
+    setUiError(null);
+    try {
+      const picked = await bridge.pickFiles();
+      appendAttachmentsToScope(attachmentScopeKey, picked);
+    } catch (err) {
+      reportError(err);
+    }
+  };
+
+  const handleRequestFolderFiles = () => {
+    const bridge = window.multigravity;
+    if (!bridge || activeDraftFolders.length === 0 || !folderFilesScopeKey) return;
+    if (folderFilesByScope[folderFilesScopeKey]) return;
+    void bridge
+      .listFolderFiles(activeDraftFolders.map((f) => f.folderPath))
+      .then((files) => {
+        setFolderFilesByScope((prev) => ({ ...prev, [folderFilesScopeKey]: files }));
+      })
+      .catch(() => {});
+  };
+
+  const handleRefreshModels = async () => {
+    const bridge = window.multigravity;
+    if (!bridge || !activeAccount || refreshingModels) return;
+    setRefreshingModels(true);
+    setUiError(null);
+    try {
+      const models = await bridge.refreshAccountModels(activeAccount.id);
+      setModelsForAccount(activeAccount.id, models);
+    } catch (err) {
+      if (!isMissingIpcHandlerError(err)) {
+        reportError(err);
+      }
+    } finally {
+      setRefreshingModels(false);
+    }
+  };
+
+  const handleUpdateTaskModelAndEffort = async (
+    taskId: string,
+    model: string,
+    effort: EffortLevel
+  ) => {
     const bridge = window.multigravity;
     if (!bridge || !activeAccount) return;
     setUiError(null);
+    try {
+      const updated = await bridge.updateTaskConfig(taskId, model, effort);
+      applyEventBatch([{ type: 'task:updated', task: updated }]);
+    } catch (err) {
+      if (isMissingIpcHandlerError(err)) {
+        const existing = (tasksByAccount[activeAccount.id] ?? []).find((t) => t.id === taskId);
+        if (existing) {
+          applyEventBatch([{ type: 'task:updated', task: { ...existing, model, effort } }]);
+        }
+      } else {
+        reportError(err);
+      }
+    }
+  };
+
+  const handleCreateAndSend = async (
+    prompt: string,
+    model: string,
+    effort: EffortLevel,
+    attachments: PromptAttachment[] = []
+  ) => {
+    const bridge = window.multigravity;
+    if (!bridge || !activeAccount) return;
+    setUiError(null);
+    const draftScope = `${activeAccount.id}::draft`;
     try {
       const task = await bridge.createTask({
         accountId: activeAccount.id,
@@ -434,16 +541,25 @@ export function App() {
         })),
       });
       selectTask(activeAccount.id, task.id);
-      await bridge.sendPrompt(task.id, prompt);
+      setAttachmentsByScope((prev) => ({ ...prev, [draftScope]: [] }));
+      await bridge.sendPrompt(task.id, prompt, attachments);
     } catch (err) {
       reportError(err);
     }
   };
 
-  const handleSendPrompt = async (taskId: string, prompt: string) => {
+  const handleSendPrompt = async (
+    taskId: string,
+    prompt: string,
+    attachments: PromptAttachment[] = []
+  ) => {
     setUiError(null);
+    const taskScope = activeAccount ? `${activeAccount.id}::${taskId}` : null;
     try {
-      await window.multigravity?.sendPrompt(taskId, prompt);
+      if (taskScope && attachments.length > 0) {
+        setAttachmentsByScope((prev) => ({ ...prev, [taskScope]: [] }));
+      }
+      await window.multigravity?.sendPrompt(taskId, prompt, attachments);
     } catch (err) {
       reportError(err);
     }
@@ -889,12 +1005,31 @@ export function App() {
           activeTaskId={activeTaskId}
           messages={activeMessages}
           models={activeModels}
+          refreshingModels={refreshingModels}
           taskUsage={activeUsage}
           accountTotalTokens={activeAccountTokens}
           queuedItems={activeQueue}
           pendingApprovals={activeApprovals}
           changeSet={activeChangeSet}
           draftFolders={activeDraftFolders}
+          draftAttachments={activeAttachments}
+          folderFiles={activeFolderFiles}
+          onRefreshModels={() => void handleRefreshModels()}
+          onUpdateTaskModelAndEffort={handleUpdateTaskModelAndEffort}
+          onPickFiles={handlePickFiles}
+          onDropOrPasteFiles={(items) => {
+            if (attachmentScopeKey) appendAttachmentsToScope(attachmentScopeKey, items);
+          }}
+          onRemoveAttachment={(attachmentId) => {
+            if (!attachmentScopeKey) return;
+            setAttachmentsByScope((prev) => ({
+              ...prev,
+              [attachmentScopeKey]: (prev[attachmentScopeKey] ?? []).filter(
+                (a) => a.id !== attachmentId
+              ),
+            }));
+          }}
+          onRequestFolderFiles={handleRequestFolderFiles}
           onEnqueueTask={async (prompt, model, effort) => {
             if (!window.multigravity) return;
             setUiError(null);

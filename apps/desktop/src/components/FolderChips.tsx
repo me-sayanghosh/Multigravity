@@ -1,6 +1,15 @@
 import { useState } from 'react';
-import { AlertTriangle, FolderPlus, Lock, Pencil, X } from 'lucide-react';
-import type { FolderScanResult, WorkspaceRootMode } from '@multigravity/shared';
+import {
+  AlertTriangle,
+  FileText,
+  FolderPlus,
+  Image as ImageIcon,
+  Lock,
+  Paperclip,
+  Pencil,
+  X,
+} from 'lucide-react';
+import type { FolderScanResult, PromptAttachment, WorkspaceRootMode } from '@multigravity/shared';
 
 export interface DraftFolderAttachment {
   folderPath: string;
@@ -11,11 +20,14 @@ export interface DraftFolderAttachment {
 
 interface FolderChipsProps {
   folders: DraftFolderAttachment[];
+  attachments?: PromptAttachment[];
   locked?: boolean;
   onAddFolders: () => Promise<void> | void;
+  onAddFiles?: () => Promise<void> | void;
   onToggleMode: (folderPath: string) => void;
   onUpdateIgnorePatterns: (folderPath: string, patterns: string[]) => void;
   onRemoveFolder: (folderPath: string) => void;
+  onRemoveAttachment?: (attachmentId: string) => void;
 }
 
 function formatSize(bytes: number): string {
@@ -26,11 +38,14 @@ function formatSize(bytes: number): string {
 
 export function FolderChips({
   folders,
+  attachments = [],
   locked = false,
   onAddFolders,
+  onAddFiles,
   onToggleMode,
   onUpdateIgnorePatterns,
   onRemoveFolder,
+  onRemoveAttachment,
 }: FolderChipsProps) {
   const [editingIgnoreFor, setEditingIgnoreFor] = useState<string | null>(null);
   const [ignoreDraft, setIgnoreDraft] = useState('');
@@ -103,6 +118,36 @@ export function FolderChips({
           </div>
         )}
 
+        {attachments.length > 0 && (
+          <div className="mg-folder-chips">
+            {attachments.map((att) => (
+              <div
+                key={att.id}
+                className="mg-folder-chip mg-file-attachment-chip"
+                title={att.filePath ?? att.name}
+              >
+                {att.kind === 'image' ? (
+                  <ImageIcon size={11} aria-hidden="true" />
+                ) : (
+                  <FileText size={11} aria-hidden="true" />
+                )}
+                <span className="mg-folder-name">{att.name}</span>
+                <span className="mg-chip-meta">{formatSize(att.size)}</span>
+                {onRemoveAttachment && (
+                  <button
+                    type="button"
+                    className="mg-chip-remove"
+                    aria-label={`Remove attachment ${att.name}`}
+                    onClick={() => onRemoveAttachment(att.id)}
+                  >
+                    <X size={11} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
         <button
           type="button"
           className="mg-btn mg-btn--ghost mg-attach-btn"
@@ -112,6 +157,18 @@ export function FolderChips({
           <FolderPlus size={12} aria-hidden="true" />
           <span>Attach Folders</span>
         </button>
+
+        {onAddFiles && (
+          <button
+            type="button"
+            className="mg-btn mg-btn--ghost mg-attach-btn"
+            aria-label="Attach Files"
+            onClick={() => void onAddFiles()}
+          >
+            <Paperclip size={12} aria-hidden="true" />
+            <span>Attach Files</span>
+          </button>
+        )}
       </div>
 
       {editingIgnoreFor && (

@@ -43,6 +43,17 @@ describe('TaskView', () => {
         tasks={[task]}
         activeTaskId="task-1"
         messages={messages}
+        draftAttachments={[
+          {
+            id: 'file-1',
+            name: 'auth.ts',
+            filePath: '/tmp/p1/auth.ts',
+            mimeType: 'text/plain',
+            size: 512,
+            kind: 'text',
+          },
+        ]}
+        onPickFiles={() => {}}
         onSelectTask={() => {}}
         onNewTask={() => {}}
         onExportTask={() => {}}
@@ -60,6 +71,12 @@ describe('TaskView', () => {
     expect(html).toContain('Export MD');
     expect(html).toContain('Export JSON');
     expect(html).toContain('Model: gemini-4-hydrogen');
+    expect(html).toContain('Attach Files');
+    expect(html).toContain('auth.ts');
+    // Ensure Model & Intensity controls remain enabled inside active chats
+    expect(html).not.toContain(
+      '<select aria-label="Model" class="mg-select mg-select--ghost" disabled=""'
+    );
 
     const draftHtml = renderToStaticMarkup(
       <TaskView

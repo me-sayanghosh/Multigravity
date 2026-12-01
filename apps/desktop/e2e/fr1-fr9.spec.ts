@@ -28,6 +28,7 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
         MG_E2E_MOCK: '1',
         MG_E2E_PERMISSION: '1',
         MG_E2E_PICKED_FOLDER: repoDir,
+        MG_E2E_PICKED_FILES: path.join(repoDir, 'index.ts'),
       },
     });
 
@@ -74,6 +75,12 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
           .locator('.mg-rail-project-group', { hasText: 'repo' })
           .locator('.mg-rail-subtask-title')
       ).toContainText('Implement feature flag');
+
+      // Switch reasoning intensity (Extra) and attach files inside an active chat
+      await page.getByRole('button', { name: 'Extra', exact: true }).click();
+      await expect(page.locator('.mg-task-model-tag')).toContainText('Extra');
+      await page.getByRole('button', { name: 'Attach Files' }).click();
+      await expect(page.locator('.mg-file-attachment-chip')).toContainText('index.ts');
 
       // Simulate an agent edit inside the task worktree & verify FR7/FR8 Diff Review + Apply
       const worktreesDir = path.join(dataDir, 'worktrees');

@@ -34,9 +34,21 @@ describe('FolderChips (FR7)', () => {
           },
         ]}
         onAddFolders={() => {}}
+        onAddFiles={() => {}}
         onToggleMode={() => {}}
         onUpdateIgnorePatterns={() => {}}
         onRemoveFolder={() => {}}
+        onRemoveAttachment={() => {}}
+        attachments={[
+          {
+            id: 'att-img',
+            name: 'mockup.png',
+            filePath: '/repo/mockup.png',
+            mimeType: 'image/png',
+            size: 2048,
+            kind: 'image',
+          },
+        ]}
       />
     );
 
@@ -47,5 +59,8 @@ describe('FolderChips (FR7)', () => {
     expect(html).toContain('42 files');
     expect(html).toContain('Large folder warning');
     expect(html).toContain('Dismiss large folder warning');
+    expect(html).toContain('Attach Files');
+    expect(html).toContain('mockup.png');
+    expect(html).toContain('Remove attachment mockup.png');
   });
 });

@@ -1376,6 +1376,7 @@ a:focus-visible,
 }
 
 .mg-composer {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1385,6 +1386,78 @@ a:focus-visible,
   border-radius: 14px;
   box-shadow: var(--shadow-composer);
   transition: border-color 140ms ease;
+}
+
+.mg-composer--dragging {
+  border-color: var(--tone-active-fg);
+  background: var(--bg-surface);
+}
+
+.mg-mention-popover {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-composer);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.mg-mention-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.mg-mention-item:hover {
+  background: var(--bg-hover);
+}
+
+.mg-mention-primary {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.mg-mention-secondary {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.mg-msg-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.mg-msg-attachment-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-secondary);
 }
 
 .mg-composer:focus-within {

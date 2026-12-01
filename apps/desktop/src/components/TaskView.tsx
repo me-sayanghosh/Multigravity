@@ -1,15 +1,26 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ClipboardEvent,
+  type DragEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import { ArrowUp, Code2, Download, FileDiff, ListOrdered, Plus, Square } from 'lucide-react';
-import type {
-  Account,
-  ApprovalRequestPayload,
-  ChangeSet,
-  EffortLevel,
-  Message,
-  ModelDescriptor,
-  QueuedTaskItem,
-  Task,
-  TokenMeterSnapshot,
+import {
+  getEffortLabel,
+  type Account,
+  type ApprovalRequestPayload,
+  type ChangeSet,
+  type EffortLevel,
+  type Message,
+  type ModelDescriptor,
+  type PromptAttachment,
+  type QueuedTaskItem,
+  type Task,
+  type TokenMeterSnapshot,
+  type WorkspaceFileSuggestion,
 } from '@multigravity/shared';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 import { FolderChips, type DraftFolderAttachment } from './FolderChips';
@@ -25,12 +36,21 @@ interface TaskViewProps {
   activeTaskId: string | null;
   messages: Message[];
   models?: ModelDescriptor[];
+  refreshingModels?: boolean;
   taskUsage?: TokenMeterSnapshot | null;
   accountTotalTokens?: number;
   queuedItems?: QueuedTaskItem[];
   pendingApprovals?: ApprovalRequestPayload[];
   changeSet?: ChangeSet | null;
   draftFolders?: DraftFolderAttachment[];
+  draftAttachments?: PromptAttachment[];
+  folderFiles?: WorkspaceFileSuggestion[];
+  onRefreshModels?: () => Promise<void> | void;
+  onUpdateTaskModelAndEffort?: (
+    taskId: string,
+    model: string,
+    effort: EffortLevel
+  ) => Promise<void> | void;
   onEnqueueTask?: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
   onReorderQueue?: (orderedIds: string[]) => Promise<void> | void;
   onRemoveQueued?: (itemId: string) => Promise<void> | void;
@@ -40,6 +60,10 @@ interface TaskViewProps {
     editedCommand?: string
   ) => Promise<void> | void;
   onPickFolders?: () => Promise<void> | void;
+  onPickFiles?: () => Promise<void> | void;
+  onDropOrPasteFiles?: (attachments: PromptAttachment[]) => void;
+  onRemoveAttachment?: (attachmentId: string) => void;
+  onRequestFolderFiles?: () => void;
   onToggleFolderMode?: (folderPath: string) => void;
   onUpdateFolderIgnore?: (folderPath: string, patterns: string[]) => void;
   onRemoveFolder?: (folderPath: string) => void;
@@ -51,9 +75,81 @@ interface TaskViewProps {
     taskId: string,
     format: 'json' | 'markdown'
   ) => Promise<string | null | void> | string | null | void;
-  onCreateAndSend: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
-  onSendPrompt: (taskId: string, prompt: string) => Promise<void> | void;
+  onCreateAndSend: (
+    prompt: string,
+    model: string,
+    effort: EffortLevel,
+    attachments?: PromptAttachment[]
+  ) => Promise<void> | void;
+  onSendPrompt: (
+    taskId: string,
+    prompt: string,
+    attachments?: PromptAttachment[]
+  ) => Promise<void> | void;
   onStopTask: (taskId: string) => Promise<void> | void;
+}
+
+const SLASH_COMMANDS = [
+  { command: '/plan', description: 'Plan carefully before making edits' },
+  { command: '/compact', description: 'Summarize context to free up window space' },
+  { command: '/goal', description: 'Run thoroughly until the goal is achieved' },
+  { command: '/grill-me', description: 'Ask clarifying questions before acting' },
+  { command: '/review', description: 'Review current diffs or code changes' },
+] as const;
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function browserFilesToAttachments(files: File[]): Promise<PromptAttachment[]> {
+  const results: PromptAttachment[] = [];
+  for (const file of files) {
+    const resolvedPath = window.multigravity?.getPathForFile?.(file) || undefined;
+    const isImage =
+      file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(file.name);
+    const isBinary =
+      !isImage && /\.(pdf|zip|gz|tar|tgz|dmg|exe|bin|woff2?|mp3|mp4|mov)$/i.test(file.name);
+    const kind = isImage ? 'image' : isBinary ? 'binary' : 'text';
+    let dataBase64: string | undefined;
+    let textContent: string | undefined;
+
+    if (!resolvedPath) {
+      if (kind === 'image' && file.size <= 5 * 1024 * 1024) {
+        try {
+          dataBase64 = await readFileAsBase64(file);
+        } catch {
+          // ignore unreadable browser file
+        }
+      } else if (kind === 'text' && file.size <= 256 * 1024) {
+        try {
+          textContent = await file.text();
+        } catch {
+          // ignore unreadable browser file
+        }
+      }
+    }
+
+    results.push({
+      id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: file.name || 'attachment',
+      filePath: resolvedPath,
+      mimeType: file.type || (kind === 'image' ? 'image/png' : 'text/plain'),
+      size: file.size,
+      kind,
+      dataBase64,
+      textContent,
+    });
+  }
+  return results;
 }
 
 export function TaskView({
@@ -62,17 +158,26 @@ export function TaskView({
   activeTaskId,
   messages,
   models = [],
+  refreshingModels = false,
   taskUsage = null,
   accountTotalTokens = 0,
   queuedItems = [],
   pendingApprovals = [],
   changeSet = null,
   draftFolders = [],
+  draftAttachments = [],
+  folderFiles = [],
+  onRefreshModels,
+  onUpdateTaskModelAndEffort,
   onEnqueueTask,
   onReorderQueue,
   onRemoveQueued,
   onRespondToApproval,
   onPickFolders,
+  onPickFiles,
+  onDropOrPasteFiles,
+  onRemoveAttachment,
+  onRequestFolderFiles,
   onToggleFolderMode,
   onUpdateFolderIgnore,
   onRemoveFolder,
@@ -91,25 +196,91 @@ export function TaskView({
   const [submitting, setSubmitting] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [draggingFiles, setDraggingFiles] = useState(false);
+  const [dismissedAutocomplete, setDismissedAutocomplete] = useState(false);
 
   const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null;
   const isRunning = activeTask?.state === 'running' || activeTask?.state === 'waiting_approval';
   const showQueue = queuedItems.length > 0 || queueOpen;
 
+  useEffect(() => {
+    const firstAvailable = models.find((m) => m.available);
+    if (!firstAvailable) return;
+    setSelectedModel((prev) => {
+      const stillValid = models.some((m) => m.baseId === prev && m.available);
+      return stillValid ? prev : firstAvailable.baseId;
+    });
+  }, [account.id, models]);
+
+  const mentionMatch = useMemo(() => {
+    if (dismissedAutocomplete) return null;
+    return draft.match(/(?:^|\s)@([^\s@]*)$/);
+  }, [draft, dismissedAutocomplete]);
+
+  const slashMatch = useMemo(() => {
+    if (dismissedAutocomplete) return null;
+    return draft.match(/^\/([a-z-]*)$/);
+  }, [draft, dismissedAutocomplete]);
+
+  const filteredFiles = useMemo(() => {
+    if (!mentionMatch) return [];
+    const q = (mentionMatch[1] ?? '').toLowerCase();
+    return folderFiles.filter((f) => !q || f.relativePath.toLowerCase().includes(q)).slice(0, 8);
+  }, [mentionMatch, folderFiles]);
+
+  const filteredSlash = useMemo(() => {
+    if (!slashMatch) return [];
+    const q = (slashMatch[1] ?? '').toLowerCase();
+    return SLASH_COMMANDS.filter((c) => c.command.slice(1).startsWith(q));
+  }, [slashMatch]);
+
+  useEffect(() => {
+    if (mentionMatch) {
+      onRequestFolderFiles?.();
+    }
+  }, [mentionMatch, onRequestFolderFiles]);
+
   const submitPrompt = async () => {
     const trimmed = draft.trim();
-    if (!trimmed || submitting) return;
+    const effectivePrompt =
+      trimmed || (draftAttachments.length > 0 ? 'Please inspect the attached files.' : '');
+    if (!effectivePrompt || submitting) return;
     setSubmitting(true);
     try {
       if (activeTask) {
-        await onSendPrompt(activeTask.id, trimmed);
+        await onSendPrompt(activeTask.id, effectivePrompt, draftAttachments);
       } else {
-        await onCreateAndSend(trimmed, selectedModel, selectedEffort);
+        await onCreateAndSend(effectivePrompt, selectedModel, selectedEffort, draftAttachments);
       }
       setDraft('');
+      setDismissedAutocomplete(false);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const applyMentionSuggestion = (suggestion: WorkspaceFileSuggestion) => {
+    setDraft((prev) => prev.replace(/@([^\s@]*)$/, `@${suggestion.relativePath} `));
+    setDismissedAutocomplete(false);
+    if (onDropOrPasteFiles) {
+      const fileName = suggestion.relativePath.split('/').pop() ?? suggestion.relativePath;
+      const isImage = /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(fileName);
+      onDropOrPasteFiles([
+        {
+          id: `mention-${suggestion.id}`,
+          name: fileName,
+          filePath: suggestion.fullPath,
+          mimeType: isImage ? 'image/png' : 'text/plain',
+          size: 0,
+          kind: isImage ? 'image' : 'text',
+        },
+      ]);
+    }
+  };
+
+  const applySlashCommand = (cmd: string) => {
+    setDraft(`${cmd} `);
+    setDismissedAutocomplete(false);
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -118,10 +289,54 @@ export function TaskView({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Escape') {
+      setDismissedAutocomplete(true);
+      return;
+    }
+    if ((e.key === 'Tab' || e.key === 'Enter') && filteredFiles.length > 0 && mentionMatch) {
+      e.preventDefault();
+      applyMentionSuggestion(filteredFiles[0]!);
+      return;
+    }
+    if ((e.key === 'Tab' || e.key === 'Enter') && filteredSlash.length > 0 && slashMatch) {
+      e.preventDefault();
+      applySlashCommand(filteredSlash[0]!.command);
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       void submitPrompt();
     }
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!draggingFiles) setDraggingFiles(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLFormElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setDraggingFiles(false);
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setDraggingFiles(false);
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    if (files.length === 0 || !onDropOrPasteFiles) return;
+    void browserFilesToAttachments(files).then((attached) => {
+      if (attached.length > 0) onDropOrPasteFiles(attached);
+    });
+  };
+
+  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = Array.from(e.clipboardData?.files ?? []);
+    if (files.length === 0 || !onDropOrPasteFiles) return;
+    e.preventDefault();
+    void browserFilesToAttachments(files).then((attached) => {
+      if (attached.length > 0) onDropOrPasteFiles(attached);
+    });
   };
 
   return (
@@ -154,7 +369,9 @@ export function TaskView({
             </>
           )}
           <span className="mg-task-model-tag">
-            {activeTask ? `Model: ${activeTask.model}` : 'New task'}
+            {activeTask
+              ? `Model: ${activeTask.model} · ${getEffortLabel(activeTask.effort)}`
+              : 'New task'}
           </span>
         </div>
         <div className="mg-task-header-right">
@@ -280,14 +497,58 @@ export function TaskView({
           />
         )}
 
-        <form className="mg-composer" onSubmit={handleSubmit}>
+        <form
+          className={`mg-composer ${draggingFiles ? 'mg-composer--dragging' : ''}`}
+          onSubmit={handleSubmit}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          {(filteredFiles.length > 0 || filteredSlash.length > 0) && (
+            <div className="mg-mention-popover" role="listbox" aria-label="Composer suggestions">
+              {filteredFiles.map((file) => (
+                <button
+                  key={file.id}
+                  type="button"
+                  role="option"
+                  aria-selected="false"
+                  className="mg-mention-item"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    applyMentionSuggestion(file);
+                  }}
+                >
+                  <span className="mg-mention-primary">@{file.relativePath}</span>
+                </button>
+              ))}
+              {filteredSlash.map((item) => (
+                <button
+                  key={item.command}
+                  type="button"
+                  role="option"
+                  aria-selected="false"
+                  className="mg-mention-item"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    applySlashCommand(item.command);
+                  }}
+                >
+                  <span className="mg-mention-primary">{item.command}</span>
+                  <span className="mg-mention-secondary">{item.description}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <FolderChips
             folders={draftFolders}
+            attachments={draftAttachments}
             locked={Boolean(activeTask)}
             onAddFolders={() => onPickFolders?.()}
+            onAddFiles={onPickFiles ? () => onPickFiles() : undefined}
             onToggleMode={(fp) => onToggleFolderMode?.(fp)}
             onUpdateIgnorePatterns={(fp, patterns) => onUpdateFolderIgnore?.(fp, patterns)}
             onRemoveFolder={(fp) => onRemoveFolder?.(fp)}
+            onRemoveAttachment={(id) => onRemoveAttachment?.(id)}
           />
           <textarea
             aria-label="Prompt input"
@@ -299,7 +560,11 @@ export function TaskView({
                 : `Ask anything on ${account.label}, @ to mention, / for actions`
             }
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setDismissedAutocomplete(false);
+            }}
+            onPaste={handlePaste}
             onKeyDown={handleKeyDown}
           />
           <div className="mg-composer-bottom">
@@ -308,10 +573,14 @@ export function TaskView({
                 models={models}
                 selectedModelId={activeTask?.model ?? selectedModel}
                 selectedEffort={activeTask?.effort ?? selectedEffort}
-                disabled={Boolean(activeTask)}
+                refreshing={refreshingModels}
+                onRefreshModels={onRefreshModels}
                 onChange={(modelId, effort) => {
                   setSelectedModel(modelId);
                   setSelectedEffort(effort);
+                  if (activeTask && onUpdateTaskModelAndEffort) {
+                    void onUpdateTaskModelAndEffort(activeTask.id, modelId, effort);
+                  }
                 }}
               />
             </div>
@@ -336,7 +605,7 @@ export function TaskView({
                 type="submit"
                 aria-label={submitting ? 'Sending...' : 'Send'}
                 className="mg-send-circle"
-                disabled={!draft.trim() || submitting}
+                disabled={(!draft.trim() && draftAttachments.length === 0) || submitting}
               >
                 <ArrowUp size={15} aria-hidden="true" />
               </button>

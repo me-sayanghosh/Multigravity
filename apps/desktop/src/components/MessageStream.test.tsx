@@ -126,4 +126,34 @@ describe('MessageStream (FR6)', () => {
     expect(html).toContain('<ul class="mg-md-list mg-md-sublist">');
     expect(html).toContain('Nested child detail');
   });
+
+  it('renders user attachment pills when message metadata includes attachments', () => {
+    const html = renderToStaticMarkup(
+      <MessageStream
+        accountLabel="Work Pro"
+        messages={[
+          {
+            id: 'm-user-att',
+            taskId: 't1',
+            role: 'user',
+            content: 'Inspect these screenshots',
+            metadata: {
+              attachments: [
+                {
+                  id: 'att-1',
+                  name: 'screen.png',
+                  size: 1024,
+                  kind: 'image',
+                },
+              ],
+            },
+            timestamp: 11,
+          },
+        ]}
+      />
+    );
+    expect(html).toContain('Message attachments');
+    expect(html).toContain('screen.png');
+    expect(html).toContain('Inspect these screenshots');
+  });
 });
