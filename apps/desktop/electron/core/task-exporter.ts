@@ -34,7 +34,8 @@ export function buildTaskExportBundle(
       metadata = {
         ...metadata,
         attachments: (metadata['attachments'] as Array<Record<string, unknown>>).map((att) => {
-          const { dataBase64: _omit, ...rest } = att;
+          const rest = { ...att };
+          delete rest['dataBase64'];
           return {
             ...rest,
             ...(typeof rest['filePath'] === 'string'
