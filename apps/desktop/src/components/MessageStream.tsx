@@ -650,20 +650,34 @@ export function MessageStream({
                     <article key={msg.id} className={`mg-msg mg-msg--${msg.role}`}>
                       {attached.length > 0 && (
                         <div className="mg-msg-attachments" aria-label="Message attachments">
-                          {attached.map((att) => (
-                            <span
-                              key={att.id}
-                              className="mg-msg-attachment-pill"
-                              title={att.filePath ?? att.name}
-                            >
-                              {att.kind === 'image' ? (
-                                <ImageIcon size={11} aria-hidden="true" />
-                              ) : (
-                                <FileText size={11} aria-hidden="true" />
-                              )}
-                              <span>{att.name}</span>
-                            </span>
-                          ))}
+                          {attached.map((att) =>
+                            att.kind === 'image' && att.dataBase64 ? (
+                              <div
+                                key={att.id}
+                                className="mg-msg-image-thumb-wrap"
+                                title={att.filePath ?? att.name}
+                              >
+                                <img
+                                  className="mg-msg-image-thumb"
+                                  src={`data:${att.mimeType || 'image/png'};base64,${att.dataBase64}`}
+                                  alt={att.name}
+                                />
+                              </div>
+                            ) : (
+                              <span
+                                key={att.id}
+                                className="mg-msg-attachment-pill"
+                                title={att.filePath ?? att.name}
+                              >
+                                {att.kind === 'image' ? (
+                                  <ImageIcon size={11} aria-hidden="true" />
+                                ) : (
+                                  <FileText size={11} aria-hidden="true" />
+                                )}
+                                <span>{att.name}</span>
+                              </span>
+                            )
+                          )}
                         </div>
                       )}
                       <div className="mg-msg-content">{msg.content}</div>

@@ -519,6 +519,9 @@ export class AppCore {
               mimeType: att.mimeType,
               size: att.size,
               kind: att.kind,
+              ...(att.kind === 'image' && att.dataBase64 && att.dataBase64.length <= 750_000
+                ? { dataBase64: att.dataBase64 }
+                : {}),
             })),
           }
         : undefined;
