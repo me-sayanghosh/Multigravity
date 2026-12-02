@@ -81,6 +81,7 @@ export const IPC_CHANNELS = {
   REMOTE_DISCONNECT: 'mg:remote:disconnect',
   REMOTE_DIRECT_START: 'mg:remote:direct-start',
   REMOTE_DIRECT_STOP: 'mg:remote:direct-stop',
+  SHELL_OPEN_EXTERNAL: 'mg:shell:open-external',
   APP_EVENT: 'mg:event',
 } as const;
 
@@ -407,5 +408,6 @@ export interface MultiGravityBridge {
   disconnectRemoteRelay(): Promise<RemoteBridgeStatus>;
   startDirectRemote(bindHost: string, port?: number): Promise<RemoteBridgeStatus>;
   stopDirectRemote(): Promise<RemoteBridgeStatus>;
+  openExternalUrl?: (url: string) => Promise<{ ok: boolean }>;
   onEvent(listener: (event: AppEvent) => void): () => void;
 }

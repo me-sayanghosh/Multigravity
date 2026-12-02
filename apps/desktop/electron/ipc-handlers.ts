@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dialog, type BrowserWindow, type IpcMain } from 'electron';
+import { dialog, shell, type BrowserWindow, type IpcMain } from 'electron';
 import QRCode from 'qrcode';
 import {
   IPC_CHANNELS,
@@ -26,6 +26,23 @@ import { WorktreeApplyConflictError } from './workspace/worktree-apply.js';
 const VALID_REVIEW_DECISIONS = new Set(['approved', 'rejected', 'changes_requested']);
 const VALID_WORKSPACE_MODES = new Set<WorkspaceRootMode>(['editable', 'read_only']);
 const VALID_EFFORT_LEVELS = new Set<EffortLevel>(['low', 'medium', 'high', 'xhigh', 'fixed']);
+const ALLOWED_EXTERNAL_HOSTS = new Set([
+  'one.google.com',
+  'antigravity.google',
+  'ai.google.dev',
+  'gemini.google.com',
+]);
+
+export function isAllowedExternalUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return (
+      parsed.protocol === 'https:' && ALLOWED_EXTERNAL_HOSTS.has(parsed.hostname.toLowerCase())
+    );
+  } catch {
+    return false;
+  }
+}
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg']);
 const BINARY_EXTENSIONS = new Set([
@@ -557,6 +574,14 @@ export function registerAppIpcHandlers(
       ? await dialog.showOpenDialog(win, { properties: ['openDirectory', 'multiSelections'] })
       : await dialog.showOpenDialog({ properties: ['openDirectory', 'multiSelections'] });
     return res.canceled ? [] : res.filePaths;
+  });
+  ipc.handle(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, async (_e, rawUrl: string) => {
+    const url = assertNonEmptyString(rawUrl, 'url');
+    if (!isAllowedExternalUrl(url)) {
+      throw new Error(`Blocked untrusted external URL: ${url}`);
+    }
+    await shell.openExternal(url);
+    return { ok: true };
   });
 
   return unsubscribeBus;

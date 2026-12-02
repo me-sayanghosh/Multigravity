@@ -111,6 +111,7 @@ export function createMultiGravityBridge(): MultiGravityBridge {
     startDirectRemote: (bindHost, port) =>
       ipcRenderer.invoke(IPC_CHANNELS.REMOTE_DIRECT_START, bindHost, port),
     stopDirectRemote: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_DIRECT_STOP),
+    openExternalUrl: (url: string) => ipcRenderer.invoke(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, url),
     onEvent: (listener: (event: AppEvent) => void) => {
       const handler = (_event: IpcRendererEvent, payload: AppEvent) => {
         listener(payload);
