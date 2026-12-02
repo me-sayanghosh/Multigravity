@@ -73,4 +73,12 @@ describe('TokenMeter UI Widget (Step 081 / FR11)', () => {
     expect(html).toContain('450 tokens');
     expect(html).toContain('Cache Read');
   });
+
+  it('supports controlled expanded mode with hidden trigger for View Usage menu integration', () => {
+    const html = renderToStaticMarkup(
+      <TokenMeter effort="high" expanded hideTrigger usage={null} />
+    );
+    expect(html).toContain('Token breakdown');
+    expect(html).not.toContain('mg-token-meter-trigger');
+  });
 });

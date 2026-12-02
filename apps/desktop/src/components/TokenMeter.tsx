@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Cpu } from 'lucide-react';
 import { EFFORT_META, type EffortLevel, type TokenMeterSnapshot } from '@multigravity/shared';
 
@@ -13,6 +13,9 @@ interface TokenMeterProps {
   usage: TokenMeterSnapshot | null;
   accountTotalFallback?: number;
   defaultExpanded?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  hideTrigger?: boolean;
 }
 
 export function TokenMeter({
@@ -20,28 +23,62 @@ export function TokenMeter({
   usage,
   accountTotalFallback = 0,
   defaultExpanded = false,
+  expanded: controlledExpanded,
+  onExpandedChange,
+  hideTrigger = false,
 }: TokenMeterProps) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const expanded = controlledExpanded ?? internalExpanded;
+
+  const setExpanded = (next: boolean) => {
+    setInternalExpanded(next);
+    onExpandedChange?.(next);
+  };
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setExpanded(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setExpanded(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [expanded]);
 
   const taskTokens = usage?.taskTotalTokens ?? 0;
   const accountTokens = usage?.accountTotalTokens ?? accountTotalFallback;
   const effortLabel = EFFORT_META[effort]?.label ?? effort;
 
   return (
-    <div className="mg-token-meter" role="region" aria-label="Token usage meter">
-      <button
-        type="button"
-        className="mg-btn mg-token-meter-trigger"
-        aria-expanded={expanded}
-        onClick={() => setExpanded((prev) => !prev)}
-      >
-        <Cpu size={13} aria-hidden="true" />
-        <span>
-          <strong>{effortLabel}</strong> · Task {formatTokenCount(taskTokens)} · Acct{' '}
-          {formatTokenCount(accountTokens)}
-        </span>
-        <ChevronDown size={13} aria-hidden="true" />
-      </button>
+    <div ref={rootRef} className="mg-token-meter" role="region" aria-label="Token usage meter">
+      {!hideTrigger && (
+        <button
+          type="button"
+          className="mg-btn mg-token-meter-trigger"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <Cpu size={13} aria-hidden="true" />
+          <span>
+            <strong>{effortLabel}</strong> · Task {formatTokenCount(taskTokens)} · Acct{' '}
+            {formatTokenCount(accountTokens)}
+          </span>
+          <ChevronDown size={13} aria-hidden="true" />
+        </button>
+      )}
 
       {expanded && (
         <div className="mg-token-popover" role="group" aria-label="Token breakdown">
