@@ -5,11 +5,13 @@ import { dialog, type BrowserWindow, type IpcMain } from 'electron';
 import QRCode from 'qrcode';
 import {
   IPC_CHANNELS,
+  isLocalPermissionMode,
   type AppSettings,
   type AttachmentKind,
   type CreateTaskInput,
   type EffortLevel,
   type EnqueueTaskInput,
+  type LocalPermissionMode,
   type PromptAttachment,
   type TaskExportOptions,
   type WorkspaceRootMode,
@@ -139,9 +141,12 @@ export function registerAppIpcHandlers(
 
   ipc.handle(IPC_CHANNELS.APP_BOOT_STATE, () => core.getBootState());
   ipc.handle(IPC_CHANNELS.SETTINGS_GET, () => core.getSettings());
-  ipc.handle(IPC_CHANNELS.SETTINGS_UPDATE, (_e, patch: Partial<AppSettings>) =>
-    core.updateSettings(patch)
-  );
+  ipc.handle(IPC_CHANNELS.SETTINGS_UPDATE, (_e, patch: Partial<AppSettings>) => {
+    if (patch.permissionMode !== undefined && !isLocalPermissionMode(patch.permissionMode)) {
+      throw new Error(`Invalid permission mode: ${String(patch.permissionMode)}`);
+    }
+    return core.updateSettings(patch);
+  });
   ipc.handle(IPC_CHANNELS.ENGINE_HEALTH, () => core.checkEngineHealth());
   ipc.handle(IPC_CHANNELS.DIAGNOSTICS_EXPORT, async () => {
     const bundle = await core.generateDiagnosticBundle();
@@ -285,6 +290,9 @@ export function registerAppIpcHandlers(
       if (input.projectFolder !== undefined && input.projectFolder !== null) {
         assertNonEmptyString(input.projectFolder, 'projectFolder');
       }
+      if (input.permissionMode !== undefined && !isLocalPermissionMode(input.permissionMode)) {
+        throw new Error(`Invalid permission mode: ${String(input.permissionMode)}`);
+      }
       return core.createTask({
         ...input,
         accountId: assertNonEmptyString(input.accountId, 'accountId'),
@@ -315,6 +323,19 @@ export function registerAppIpcHandlers(
           assertNonEmptyString(taskId, 'taskId'),
           assertNonEmptyString(model, 'model'),
           effort
+        );
+      })
+  );
+  ipc.handle(
+    IPC_CHANNELS.TASKS_UPDATE_PERMISSION,
+    (_e, taskId: string, permissionMode: LocalPermissionMode) =>
+      withIpcErrorLogging(core, IPC_CHANNELS.TASKS_UPDATE_PERMISSION, async () => {
+        if (!isLocalPermissionMode(permissionMode)) {
+          throw new Error(`Invalid permission mode: ${String(permissionMode)}`);
+        }
+        return core.updateTaskPermissionMode(
+          assertNonEmptyString(taskId, 'taskId'),
+          permissionMode
         );
       })
   );

@@ -5,6 +5,7 @@ import {
   type CreateTaskInput,
   type EffortLevel,
   type EnqueueTaskInput,
+  type LocalPermissionMode,
   type MultiGravityBridge,
   type PromptAttachment,
 } from '@multigravity/shared';
@@ -39,6 +40,8 @@ export function createMultiGravityBridge(): MultiGravityBridge {
       ipcRenderer.invoke(IPC_CHANNELS.TASKS_SEND_PROMPT, taskId, prompt, attachments),
     updateTaskConfig: (taskId: string, model: string, effort: EffortLevel) =>
       ipcRenderer.invoke(IPC_CHANNELS.TASKS_UPDATE_CONFIG, taskId, model, effort),
+    updateTaskPermissionMode: (taskId: string, permissionMode: LocalPermissionMode) =>
+      ipcRenderer.invoke(IPC_CHANNELS.TASKS_UPDATE_PERMISSION, taskId, permissionMode),
     stopTask: (taskId: string) => ipcRenderer.invoke(IPC_CHANNELS.TASKS_STOP, taskId),
     exportTaskHistory: (taskId, options) =>
       ipcRenderer.invoke(IPC_CHANNELS.TASKS_EXPORT, taskId, options),
