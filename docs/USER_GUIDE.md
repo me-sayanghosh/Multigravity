@@ -9,14 +9,16 @@
 ## 2. Managing Parallel Tasks & Folders
 
 - **Account Rail & Overview**: Switch accounts from the left rail or with `⌘/Ctrl + 1..6`, `↑/↓/Home/End`. Press `⌘/Ctrl + Shift + O` to view the live 6-account grid (`OverviewScreen`).
-- **Attaching Folders**: Click **Attach Folders** to choose one or more project roots.
+- **Attaching Folders, Files & Screenshots**: Click the **`+`** button in the composer (or drag and drop files, screenshots, or folders directly onto the composer; or paste screenshots/text with `⌘/Ctrl + V`):
   - **Editable**: Creates an isolated Git worktree branch (`mg/<account>/<taskId>`) so parallel accounts never corrupt each other or your working branch.
   - **Read-Only**: Blocks modifications inside the workspace editor and worktree applicator.
   - **Trust & Scan Warning**: First-time folders trigger the Workspace Trust dialog with file/size metrics and an option to remember trust or attach read-only.
   - **Ignore Rules**: Click `Ignore (...)` on any folder chip to add comma-separated patterns alongside `.gitignore`, `node_modules`, and `.git`.
-- **Model & Effort Picker**: Select available models dynamically discovered per profile (`agy` model catalog) and pick effort (`Low`, `Medium`, `High`, `Extra`).
-- **Approvals**: Risky shell execution, file deletion, or out-of-root operations pause in the **Approval Needed** banner (`y` to approve, `n` to deny, or edit the command before approving).
-- **Queues & Presets**: Enqueue follow-up prompts per account in the **Task Queue** (`Up`/`Down`/`Remove`), or save active multi-account folder/model setups in **Saved Workspace Presets** (`Open my 4 workspaces` in one click).
+  - **Screenshot Thumbnails & Text Snippets**: Pasted or dropped screenshots appear as `52×52` preview thumbnails above the composer divider (click to open lightbox preview). Pasted text over `12 KB` automatically attaches as a `pasted-text.txt` snippet chip.
+- **Model & Thinking Effort Picker**: Click the model pill (`Gemini 4 Hydrogen Medium ⌄`) to open the cascading **Model → Thinking effort** menu (`Low`, `Medium`, `High`, `Extra High`), inspect plan-gated models (`Paid Pro`), or click **View Usage** to inspect task/account token breakdowns.
+- **Local Permissions (`Request Review | Default | Auto | Turbo`)**: Click the permissions pill on the right of the composer to switch between **Request Review** (every command asks approval), **Default** (ask before sensitive operations), **Auto** (auto-approve safe in-root commands, pause on high risk), and **Turbo** (run all local commands without restrictions).
+- **Approvals**: When paused by your permission policy, risky shell execution, file deletion, or out-of-root operations appear in the **Approval Needed** banner (`y` to approve, `n` to deny, or edit the command before approving).
+- **Queues & Presets**: Enqueue follow-up prompts per account from `+ → Task Queue` (`Up`/`Down`/`Remove`), or save active multi-account folder/model setups in **Saved Workspace Presets** (`Open my 4 workspaces` in one click).
 
 ## 3. Diff Review, Code Editor & Export
 
