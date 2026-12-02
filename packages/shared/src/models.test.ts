@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getEffortLabel,
+  getEffortMenuLabel,
   parseAgyModelsList,
   resolveDefaultNewTaskEffort,
   resolveModelVariantId,
@@ -20,9 +21,11 @@ const SAMPLE_AGY_MODELS = [
 ].join('\n');
 
 describe('model and effort catalog', () => {
-  it('maps xhigh to Extra UI label and preserves CLI flag mapping', () => {
+  it('maps xhigh to Extra UI label and Extra High menu label', () => {
     expect(getEffortLabel('xhigh')).toBe('Extra');
+    expect(getEffortMenuLabel('xhigh')).toBe('Extra High');
     expect(getEffortLabel('medium')).toBe('Medium');
+    expect(getEffortMenuLabel('medium')).toBe('Medium');
   });
 
   it('parses Hydrogen with 4 tiers defaulting new tasks to medium', () => {

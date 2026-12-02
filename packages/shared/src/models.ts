@@ -5,16 +5,19 @@ export type AdjustableEffortLevel = Exclude<EffortLevel, 'fixed'>;
 export interface EffortOptionMeta {
   level: EffortLevel;
   label: string;
+  menuLabel: string;
   cliFlagValue: string | null;
 }
 
 export const EFFORT_META: Record<EffortLevel, EffortOptionMeta> = {
-  low: { level: 'low', label: 'Low', cliFlagValue: 'low' },
-  medium: { level: 'medium', label: 'Medium', cliFlagValue: 'medium' },
-  high: { level: 'high', label: 'High', cliFlagValue: 'high' },
-  xhigh: { level: 'xhigh', label: 'Extra', cliFlagValue: 'xhigh' },
-  fixed: { level: 'fixed', label: 'Fixed', cliFlagValue: null },
+  low: { level: 'low', label: 'Low', menuLabel: 'Low', cliFlagValue: 'low' },
+  medium: { level: 'medium', label: 'Medium', menuLabel: 'Medium', cliFlagValue: 'medium' },
+  high: { level: 'high', label: 'High', menuLabel: 'High', cliFlagValue: 'high' },
+  xhigh: { level: 'xhigh', label: 'Extra', menuLabel: 'Extra High', cliFlagValue: 'xhigh' },
+  fixed: { level: 'fixed', label: 'Fixed', menuLabel: 'Fixed', cliFlagValue: null },
 };
+
+export type ModelPlanTier = 'standard' | 'paid_pro' | 'paid_ultra';
 
 export interface ModelDescriptor {
   baseId: string;
@@ -24,6 +27,8 @@ export interface ModelDescriptor {
   defaultNewTaskEffort: EffortLevel;
   disabledEffortReason?: string;
   available: boolean;
+  isNew?: boolean;
+  planTier?: ModelPlanTier;
   variantIds: Partial<Record<EffortLevel, string>>;
 }
 
@@ -32,6 +37,10 @@ const SUFFIX_RE = /-(low|medium|high|xhigh)$/i;
 
 export function getEffortLabel(effort: EffortLevel): string {
   return EFFORT_META[effort].label;
+}
+
+export function getEffortMenuLabel(effort: EffortLevel): string {
+  return EFFORT_META[effort].menuLabel;
 }
 
 export function isFixedOrchestratorModel(modelId: string): boolean {
