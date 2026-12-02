@@ -156,4 +156,35 @@ describe('MessageStream (FR6)', () => {
     expect(html).toContain('screen.png');
     expect(html).toContain('Inspect these screenshots');
   });
+
+  it('renders inline image thumbnails when attachment includes base64 preview data', () => {
+    const html = renderToStaticMarkup(
+      <MessageStream
+        accountLabel="Work Pro"
+        messages={[
+          {
+            id: 'm-user-img',
+            taskId: 't1',
+            role: 'user',
+            content: 'Check this bug',
+            metadata: {
+              attachments: [
+                {
+                  id: 'att-img',
+                  name: 'bug.png',
+                  mimeType: 'image/png',
+                  size: 120,
+                  kind: 'image',
+                  dataBase64: 'iVBORw0KGgo=',
+                },
+              ],
+            },
+            timestamp: 12,
+          },
+        ]}
+      />
+    );
+    expect(html).toContain('mg-msg-image-thumb');
+    expect(html).toContain('data:image/png;base64,iVBORw0KGgo=');
+  });
 });
