@@ -93,7 +93,8 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await expect(page.getByText('Approval needed')).toBeVisible();
 
       // TC-29: Task Queue drawer enqueue + reorder + remove + auto-dispatch
-      await page.getByRole('button', { name: 'Queue', exact: true }).click();
+      await page.getByRole('button', { name: 'Add attachments or context' }).click();
+      await page.getByRole('menuitem', { name: /Task Queue/i }).click();
       const queueInput = page.getByLabel('Queue prompt for Work Pro');
       await queueInput.fill('Fix lint warnings');
       await queueInput.press('Enter');

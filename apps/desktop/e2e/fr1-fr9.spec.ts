@@ -76,10 +76,12 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
           .locator('.mg-rail-subtask-title')
       ).toContainText('Implement feature flag');
 
-      // Switch reasoning intensity (Extra) and attach files inside an active chat
-      await page.getByRole('button', { name: 'Extra', exact: true }).click();
+      // Switch reasoning intensity (Extra High) via cascading Model menu and attach files via + menu
+      await page.getByRole('button', { name: 'Model and thinking effort' }).click();
+      await page.getByRole('menuitemradio', { name: 'Extra High' }).click();
       await expect(page.locator('.mg-task-model-tag')).toContainText('Extra');
-      await page.getByRole('button', { name: 'Attach Files' }).click();
+      await page.getByRole('button', { name: 'Add attachments or context' }).click();
+      await page.getByRole('menuitem', { name: /Attach Files/i }).click();
       await expect(page.locator('.mg-file-attachment-chip')).toContainText('index.ts');
 
       // Simulate an agent edit inside the task worktree & verify FR7/FR8 Diff Review + Apply
