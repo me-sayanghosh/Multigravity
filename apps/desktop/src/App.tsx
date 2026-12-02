@@ -3,6 +3,7 @@ import {
   APP_NAME,
   type Account,
   type EffortLevel,
+  type LocalPermissionMode,
   type PairedDevice,
   type PromptAttachment,
   type RemoteBridgeStatus,
@@ -30,6 +31,7 @@ import {
   type PendingTrustCandidate,
 } from './components/WorkspaceTrustDialog';
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
+import { mergeUniqueAttachments } from './lib/composerAttachments';
 import { useAppStore } from './store/appStore';
 import { useBridgeEvents } from './store/useBridgeEvents';
 
@@ -68,6 +70,7 @@ export function App() {
   const setTaskUsage = useAppStore((s) => s.setTaskUsage);
   const setAccountTotalTokens = useAppStore((s) => s.setAccountTotalTokens);
   const setQueueForAccount = useAppStore((s) => s.setQueueForAccount);
+  const setSettings = useAppStore((s) => s.setSettings);
   const [foldersByAccount, setFoldersByAccount] = useState<Record<string, DraftFolderAttachment[]>>(
     {}
   );
@@ -324,22 +327,20 @@ export function App() {
     }
   };
 
-  const handleConnectFolderForAccount = async (targetAccountId: string) => {
+  const queueFolderTrustCheck = async (targetAccountId: string, folderPaths: string[]) => {
     const bridge = window.multigravity;
-    if (!bridge) return;
+    if (!bridge || folderPaths.length === 0) return;
     setUiError(null);
     try {
-      const picked = await bridge.pickFolders();
-      if (picked.length === 0) return;
       const scans = await bridge
-        .scanFolders(picked.map((folderPath) => ({ folderPath })))
+        .scanFolders(folderPaths.map((folderPath) => ({ folderPath })))
         .catch(() => []);
       const scanMap = new Map(scans.map((s) => [s.folderPath, s]));
       const trustedSet = new Set(settings.trustedFolders ?? []);
 
       const trustedCandidates: PendingTrustCandidate[] = [];
       const untrustedCandidates: PendingTrustCandidate[] = [];
-      for (const folderPath of picked) {
+      for (const folderPath of folderPaths) {
         const entry = { folderPath, scan: scanMap.get(folderPath) };
         if (trustedSet.has(folderPath)) trustedCandidates.push(entry);
         else untrustedCandidates.push(entry);
@@ -351,6 +352,18 @@ export function App() {
       if (untrustedCandidates.length > 0) {
         setPendingTrust({ accountId: targetAccountId, candidates: untrustedCandidates });
       }
+    } catch (err) {
+      reportError(err);
+    }
+  };
+
+  const handleConnectFolderForAccount = async (targetAccountId: string) => {
+    const bridge = window.multigravity;
+    if (!bridge) return;
+    setUiError(null);
+    try {
+      const picked = await bridge.pickFolders();
+      await queueFolderTrustCheck(targetAccountId, picked);
     } catch (err) {
       reportError(err);
     }
@@ -440,17 +453,10 @@ export function App() {
 
   const appendAttachmentsToScope = (scopeKey: string, incoming: PromptAttachment[]) => {
     if (incoming.length === 0) return;
-    setAttachmentsByScope((prev) => {
-      const existing = prev[scopeKey] ?? [];
-      const seenPaths = new Set(existing.map((a) => a.filePath).filter(Boolean));
-      const seenIds = new Set(existing.map((a) => a.id));
-      const added = incoming.filter((item) => {
-        if (item.filePath && seenPaths.has(item.filePath)) return false;
-        if (seenIds.has(item.id)) return false;
-        return true;
-      });
-      return { ...prev, [scopeKey]: [...existing, ...added] };
-    });
+    setAttachmentsByScope((prev) => ({
+      ...prev,
+      [scopeKey]: mergeUniqueAttachments(prev[scopeKey] ?? [], incoming),
+    }));
   };
 
   const handlePickFiles = async () => {
@@ -517,6 +523,34 @@ export function App() {
     }
   };
 
+  const handleUpdatePermissionMode = async (mode: LocalPermissionMode, taskId?: string | null) => {
+    const bridge = window.multigravity;
+    if (!bridge) return;
+    setUiError(null);
+    try {
+      const nextSettings = await bridge.updateSettings({ permissionMode: mode });
+      setSettings(nextSettings);
+      if (taskId) {
+        const updated = await bridge.updateTaskPermissionMode(taskId, mode);
+        applyEventBatch([{ type: 'task:updated', task: updated }]);
+      }
+    } catch (err) {
+      if (isMissingIpcHandlerError(err)) {
+        setSettings({ ...settings, permissionMode: mode });
+        if (taskId && activeAccount) {
+          const existing = (tasksByAccount[activeAccount.id] ?? []).find((t) => t.id === taskId);
+          if (existing) {
+            applyEventBatch([
+              { type: 'task:updated', task: { ...existing, permissionMode: mode } },
+            ]);
+          }
+        }
+      } else {
+        reportError(err);
+      }
+    }
+  };
+
   const handleCreateAndSend = async (
     prompt: string,
     model: string,
@@ -533,6 +567,7 @@ export function App() {
         title: prompt.slice(0, 48),
         model,
         effort,
+        permissionMode: settings.permissionMode ?? 'default',
         projectFolder: activeProjectPath ?? activeDraftFolders[0]?.folderPath ?? null,
         folders: activeDraftFolders.map((f) => ({
           folderPath: f.folderPath,
@@ -1014,8 +1049,16 @@ export function App() {
           draftFolders={activeDraftFolders}
           draftAttachments={activeAttachments}
           folderFiles={activeFolderFiles}
+          defaultPermissionMode={settings.permissionMode ?? 'default'}
           onRefreshModels={() => void handleRefreshModels()}
           onUpdateTaskModelAndEffort={handleUpdateTaskModelAndEffort}
+          onUpdatePermissionMode={handleUpdatePermissionMode}
+          onOpenExternalUrl={async (url) => {
+            await window.multigravity?.openExternalUrl?.(url);
+          }}
+          onDropFolders={async (folderPaths) => {
+            await queueFolderTrustCheck(activeAccount.id, folderPaths);
+          }}
           onPickFiles={handlePickFiles}
           onDropOrPasteFiles={(items) => {
             if (attachmentScopeKey) appendAttachmentsToScope(attachmentScopeKey, items);
