@@ -54,6 +54,7 @@ export interface MultiGravityState {
   setTaskUsage: (taskId: string, usage: TokenMeterSnapshot) => void;
   setAccountTotalTokens: (accountId: string, total: number) => void;
   setQueueForAccount: (accountId: string, items: QueuedTaskItem[]) => void;
+  setSettings: (settings: AppSettings) => void;
   setUpdateState: (updateState: UpdateStatePayload) => void;
   reset: () => void;
 }
@@ -505,6 +506,8 @@ export const useAppStore = create<MultiGravityState>((set) => ({
     set((state) => ({
       queueByAccount: { ...state.queueByAccount, [accountId]: items },
     })),
+
+  setSettings: (settings) => set({ settings }),
 
   setUpdateState: (updateState) => set({ updateState }),
 

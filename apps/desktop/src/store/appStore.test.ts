@@ -296,4 +296,47 @@ describe('account:removed cleans up activeTaskByAccount sentinel', () => {
     expect(useAppStore.getState().projectsByAccount['acc-1']).toHaveLength(1);
     expect(useAppStore.getState().activeProjectByAccount['acc-1']).toBe('/Desktop/portfolio-2.0');
   });
+
+  it('tracks task and settings permissionMode updates', () => {
+    useAppStore.getState().applyEventBatch([
+      {
+        type: 'account:updated',
+        account: {
+          id: 'acc-1',
+          label: 'Work',
+          profileFolder: '/tmp/p1',
+          status: 'idle',
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      },
+      {
+        type: 'task:updated',
+        task: {
+          id: 't1',
+          accountId: 'acc-1',
+          title: 'Perm test',
+          state: 'running',
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          permissionMode: 'turbo',
+          conversationId: null,
+          createdAt: 2,
+          finishedAt: null,
+        },
+      },
+      {
+        type: 'settings:updated',
+        settings: {
+          keepAwake: false,
+          customAgyPath: null,
+          trustedFolders: [],
+          permissionMode: 'auto',
+        },
+      },
+    ]);
+
+    expect(useAppStore.getState().tasksByAccount['acc-1']?.[0]?.permissionMode).toBe('turbo');
+    expect(useAppStore.getState().settings.permissionMode).toBe('auto');
+  });
 });
