@@ -201,6 +201,14 @@ export const MIGRATION_006_ACCOUNT_PROJECTS: Migration = {
   `,
 };
 
+export const MIGRATION_007_TASK_PERMISSION_MODE: Migration = {
+  version: 7,
+  name: '007_task_permission_mode',
+  sql: `
+    ALTER TABLE tasks ADD COLUMN permission_mode TEXT NOT NULL DEFAULT 'default';
+  `,
+};
+
 export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_001_INITIAL,
   MIGRATION_002_APP_SETTINGS,
@@ -208,4 +216,5 @@ export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_004_PAIRED_DEVICES_META,
   MIGRATION_005_WORKSPACE_PRESETS,
   MIGRATION_006_ACCOUNT_PROJECTS,
+  MIGRATION_007_TASK_PERMISSION_MODE,
 ];

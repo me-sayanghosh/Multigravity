@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   DEFAULT_APP_SETTINGS,
+  isLocalPermissionMode,
   MAX_ACCOUNTS,
   type Account,
   type AccountProject,
@@ -11,6 +12,7 @@ import {
   type ChangeReviewState,
   type ChangeSet,
   type EffortLevel,
+  type LocalPermissionMode,
   type Message,
   type MessageRole,
   type PairedDevice,
@@ -42,6 +44,7 @@ interface TaskRow {
   state: TaskState;
   model: string;
   effort: EffortLevel;
+  permission_mode?: string | null;
   conversation_id: string | null;
   project_folder: string | null;
   created_at: number;
@@ -76,6 +79,10 @@ function mapTask(row: TaskRow): Task {
     state: row.state,
     model: row.model,
     effort: row.effort,
+    permissionMode:
+      row.permission_mode && isLocalPermissionMode(row.permission_mode)
+        ? row.permission_mode
+        : 'default',
     conversationId: row.conversation_id,
     projectFolder: row.project_folder ?? null,
     createdAt: row.created_at,
@@ -209,14 +216,19 @@ export class TaskRepository {
     title: string;
     model: string;
     effort: EffortLevel;
+    permissionMode?: LocalPermissionMode;
     projectFolder?: string | null;
     state?: TaskState;
   }): Task {
     const id = input.id ?? randomUUID();
     const now = Date.now();
+    const permissionMode =
+      input.permissionMode && isLocalPermissionMode(input.permissionMode)
+        ? input.permissionMode
+        : 'default';
     this.db
       .prepare(
-        'INSERT INTO tasks (id, account_id, title, state, model, effort, conversation_id, project_folder, created_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL)'
+        'INSERT INTO tasks (id, account_id, title, state, model, effort, permission_mode, conversation_id, project_folder, created_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL)'
       )
       .run(
         id,
@@ -225,6 +237,7 @@ export class TaskRepository {
         input.state ?? 'running',
         input.model,
         input.effort,
+        permissionMode,
         input.projectFolder ?? null,
         now
       );
@@ -258,6 +271,16 @@ export class TaskRepository {
     const info = this.db
       .prepare('UPDATE tasks SET model = ?, effort = ? WHERE id = ?')
       .run(trimmedModel, effort, id);
+    if (info.changes === 0) {
+      throw new Error(`Task not found: ${id}`);
+    }
+    return this.getById(id)!;
+  }
+
+  updatePermissionMode(id: string, permissionMode: LocalPermissionMode): Task {
+    const info = this.db
+      .prepare('UPDATE tasks SET permission_mode = ? WHERE id = ?')
+      .run(permissionMode, id);
     if (info.changes === 0) {
       throw new Error(`Task not found: ${id}`);
     }
@@ -541,6 +564,10 @@ export class SettingsRepository {
         remoteRelayUrl: typeof parsed.remoteRelayUrl === 'string' ? parsed.remoteRelayUrl : null,
         remoteDirectHost:
           typeof parsed.remoteDirectHost === 'string' ? parsed.remoteDirectHost : null,
+        permissionMode:
+          typeof parsed.permissionMode === 'string' && isLocalPermissionMode(parsed.permissionMode)
+            ? parsed.permissionMode
+            : 'default',
       };
     } catch {
       return { ...DEFAULT_APP_SETTINGS };

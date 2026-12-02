@@ -7,6 +7,7 @@ import {
   MIGRATION_004_PAIRED_DEVICES_META,
   MIGRATION_005_WORKSPACE_PRESETS,
   MIGRATION_006_ACCOUNT_PROJECTS,
+  MIGRATION_007_TASK_PERMISSION_MODE,
 } from './migrations.js';
 import { openSqliteDatabase } from './sqlite.js';
 
@@ -15,7 +16,7 @@ describe('001_initial_entities migration', () => {
     const conn = openSqliteDatabase(':memory:');
     try {
       const applied = conn.runMigrations(ALL_MIGRATIONS);
-      expect(applied).toEqual([1, 2, 3, 4, 5, 6]);
+      expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7]);
 
       const tables = conn.db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -109,15 +110,20 @@ describe('001_initial_entities migration', () => {
         .prepare('INSERT INTO workspace_roots (id, task_id, folder_path, mode) VALUES (?, ?, ?, ?)')
         .run('wr1', 't1', '/Users/sayan/portfolio-2.0', 'editable');
 
-      const upgraded = conn.runMigrations([MIGRATION_006_ACCOUNT_PROJECTS]);
-      expect(upgraded).toEqual([6]);
+      const upgraded = conn.runMigrations([
+        MIGRATION_006_ACCOUNT_PROJECTS,
+        MIGRATION_007_TASK_PERMISSION_MODE,
+      ]);
+      expect(upgraded).toEqual([6, 7]);
 
       const taskRow = conn.db
-        .prepare('SELECT project_folder FROM tasks WHERE id = ?')
+        .prepare('SELECT project_folder, permission_mode FROM tasks WHERE id = ?')
         .get('t1') as {
         project_folder: string | null;
+        permission_mode: string;
       };
       expect(taskRow.project_folder).toBe('/Users/sayan/portfolio-2.0');
+      expect(taskRow.permission_mode).toBe('default');
 
       const projRows = conn.db
         .prepare('SELECT account_id, folder_path, default_mode FROM account_projects')
