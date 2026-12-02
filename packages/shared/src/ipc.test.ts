@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IPC_CHANNELS, type AppEvent } from './ipc.js';
+import { DEFAULT_APP_SETTINGS, IPC_CHANNELS, type AppEvent } from './ipc.js';
 
 describe('IPC contracts and Event Bus payloads', () => {
   it('defines unique channel identifiers under mg: namespace', () => {
@@ -37,5 +37,7 @@ describe('IPC contracts and Event Bus payloads', () => {
     };
     expect(projectEvent.type).toBe('account:project-added');
     expect(IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT).toBe('mg:folders:connect-account');
+    expect(IPC_CHANNELS.TASKS_UPDATE_PERMISSION).toBe('mg:tasks:update-permission');
+    expect(DEFAULT_APP_SETTINGS.permissionMode).toBe('default');
   });
 });

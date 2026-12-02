@@ -4,6 +4,7 @@ import type {
   AccountStatus,
   ChangeSet,
   EffortLevel,
+  LocalPermissionMode,
   Message,
   PairedDevice,
   PromptAttachment,
@@ -33,6 +34,7 @@ export const IPC_CHANNELS = {
   TASKS_CREATE: 'mg:tasks:create',
   TASKS_SEND_PROMPT: 'mg:tasks:send-prompt',
   TASKS_UPDATE_CONFIG: 'mg:tasks:update-config',
+  TASKS_UPDATE_PERMISSION: 'mg:tasks:update-permission',
   TASKS_STOP: 'mg:tasks:stop',
   TASKS_EXPORT: 'mg:tasks:export',
   QUEUE_LIST: 'mg:queue:list',
@@ -184,6 +186,7 @@ export interface AppSettings {
   trustedFolders: string[];
   remoteRelayUrl?: string | null;
   remoteDirectHost?: string | null;
+  permissionMode?: LocalPermissionMode;
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
@@ -192,6 +195,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   trustedFolders: [],
   remoteRelayUrl: null,
   remoteDirectHost: null,
+  permissionMode: 'default',
 };
 
 export interface EngineHealthStatus {
@@ -209,6 +213,7 @@ export interface CreateTaskInput {
   title: string;
   model: string;
   effort: EffortLevel;
+  permissionMode?: LocalPermissionMode;
   projectFolder?: string | null;
   folders: Array<{
     folderPath: string;
@@ -223,6 +228,7 @@ export interface EnqueueTaskInput {
   prompt: string;
   model: string;
   effort: EffortLevel;
+  permissionMode?: LocalPermissionMode;
   projectFolder?: string | null;
   folders: QueuedTaskFolder[];
 }
@@ -333,6 +339,7 @@ export interface MultiGravityBridge {
     attachments?: PromptAttachment[]
   ): Promise<{ ok: true }>;
   updateTaskConfig(taskId: string, model: string, effort: EffortLevel): Promise<Task>;
+  updateTaskPermissionMode(taskId: string, permissionMode: LocalPermissionMode): Promise<Task>;
   stopTask(taskId: string): Promise<{ ok: true }>;
   exportTaskHistory(taskId: string, options: TaskExportOptions): Promise<TaskExportResult>;
   listQueuedTasks(accountId: string): Promise<QueuedTaskItem[]>;
