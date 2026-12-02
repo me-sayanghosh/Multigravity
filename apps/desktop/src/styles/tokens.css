@@ -40,6 +40,13 @@
   --tone-danger-fg: #991b1b;
 
   --shadow-composer: 0 4px 20px rgba(15, 23, 42, 0.08);
+  --bg-popover: #ffffff;
+  --border-popover: rgba(15, 23, 42, 0.14);
+  --composer-divider: rgba(15, 23, 42, 0.08);
+  --send-active-bg: #2563eb;
+  --send-idle-bg: #111318;
+  --send-idle-fg: #ffffff;
+  --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.14);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -81,5 +88,12 @@
     --tone-danger-fg: #fca5a5;
 
     --shadow-composer: 0 12px 32px rgba(0, 0, 0, 0.42);
+    --bg-popover: #1b1d22;
+    --border-popover: rgba(255, 255, 255, 0.14);
+    --composer-divider: rgba(255, 255, 255, 0.09);
+    --send-active-bg: #2563eb;
+    --send-idle-bg: #f3f4f6;
+    --send-idle-fg: #111318;
+    --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.65);
   }
 }
