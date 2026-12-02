@@ -24,6 +24,12 @@ import {
   type TokenMeterSnapshot,
   type WorkspaceFileSuggestion,
 } from '@multigravity/shared';
+import {
+  createTextSnippetAttachment,
+  extractClipboardFiles,
+  extractDroppedFolderPaths,
+  filesToPromptAttachments,
+} from '../lib/composerAttachments';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 import { AttachmentPreviewStrip } from './AttachmentPreviewStrip';
 import { ComposerPlusMenu } from './ComposerPlusMenu';
@@ -72,6 +78,7 @@ interface TaskViewProps {
     editedCommand?: string
   ) => Promise<void> | void;
   onPickFolders?: () => Promise<void> | void;
+  onDropFolders?: (folderPaths: string[]) => Promise<void> | void;
   onPickFiles?: () => Promise<void> | void;
   onDropOrPasteFiles?: (attachments: PromptAttachment[]) => void;
   onRemoveAttachment?: (attachmentId: string) => void;
@@ -109,60 +116,7 @@ const SLASH_COMMANDS = [
   { command: '/review', description: 'Review current diffs or code changes' },
 ] as const;
 
-function readFileAsBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const commaIdx = result.indexOf(',');
-      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
-    };
-    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file'));
-    reader.readAsDataURL(file);
-  });
-}
-
-async function browserFilesToAttachments(files: File[]): Promise<PromptAttachment[]> {
-  const results: PromptAttachment[] = [];
-  for (const file of files) {
-    const resolvedPath = window.multigravity?.getPathForFile?.(file) || undefined;
-    const isImage =
-      file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(file.name);
-    const isBinary =
-      !isImage && /\.(pdf|zip|gz|tar|tgz|dmg|exe|bin|woff2?|mp3|mp4|mov)$/i.test(file.name);
-    const kind = isImage ? 'image' : isBinary ? 'binary' : 'text';
-    let dataBase64: string | undefined;
-    let textContent: string | undefined;
-
-    if (!resolvedPath) {
-      if (kind === 'image' && file.size <= 5 * 1024 * 1024) {
-        try {
-          dataBase64 = await readFileAsBase64(file);
-        } catch {
-          // ignore unreadable browser file
-        }
-      } else if (kind === 'text' && file.size <= 256 * 1024) {
-        try {
-          textContent = await file.text();
-        } catch {
-          // ignore unreadable browser file
-        }
-      }
-    }
-
-    results.push({
-      id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: file.name || 'attachment',
-      filePath: resolvedPath,
-      mimeType: file.type || (kind === 'image' ? 'image/png' : 'text/plain'),
-      size: file.size,
-      kind,
-      dataBase64,
-      textContent,
-    });
-  }
-  return results;
-}
+const LARGE_TEXT_PASTE_THRESHOLD = 12_000;
 
 export function TaskView({
   account,
@@ -189,6 +143,7 @@ export function TaskView({
   onRemoveQueued,
   onRespondToApproval,
   onPickFolders,
+  onDropFolders,
   onPickFiles,
   onDropOrPasteFiles,
   onRemoveAttachment,
@@ -346,20 +301,34 @@ export function TaskView({
   const handleDrop = (e: DragEvent<HTMLFormElement>) => {
     e.preventDefault();
     setDraggingFiles(false);
-    const files = Array.from(e.dataTransfer?.files ?? []);
-    if (files.length === 0 || !onDropOrPasteFiles) return;
-    void browserFilesToAttachments(files).then((attached) => {
-      if (attached.length > 0) onDropOrPasteFiles(attached);
-    });
+    const getPath = window.multigravity?.getPathForFile;
+    const { folderPaths, files } = extractDroppedFolderPaths(e.dataTransfer, getPath);
+    if (folderPaths.length > 0 && onDropFolders && !activeTask) {
+      void onDropFolders(folderPaths);
+    }
+    if (files.length > 0 && onDropOrPasteFiles) {
+      void filesToPromptAttachments(files, getPath).then((attached) => {
+        if (attached.length > 0) onDropOrPasteFiles(attached);
+      });
+    }
   };
 
   const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
-    const files = Array.from(e.clipboardData?.files ?? []);
-    if (files.length === 0 || !onDropOrPasteFiles) return;
-    e.preventDefault();
-    void browserFilesToAttachments(files).then((attached) => {
-      if (attached.length > 0) onDropOrPasteFiles(attached);
-    });
+    const getPath = window.multigravity?.getPathForFile;
+    const files = extractClipboardFiles(e.clipboardData);
+    if (files.length > 0 && onDropOrPasteFiles) {
+      e.preventDefault();
+      void filesToPromptAttachments(files, getPath).then((attached) => {
+        if (attached.length > 0) onDropOrPasteFiles(attached);
+      });
+      return;
+    }
+
+    const plainText = e.clipboardData?.getData('text/plain') ?? '';
+    if (plainText.length > LARGE_TEXT_PASTE_THRESHOLD && onDropOrPasteFiles) {
+      e.preventDefault();
+      onDropOrPasteFiles([createTextSnippetAttachment(plainText, 'pasted-text.txt')]);
+    }
   };
 
   return (
