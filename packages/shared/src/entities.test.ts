@@ -3,6 +3,9 @@ import {
   ACCOUNT_STATUSES,
   ACCOUNT_STATUS_META,
   isAccountStatus,
+  isLocalPermissionMode,
+  LOCAL_PERMISSION_META,
+  LOCAL_PERMISSION_MODES,
   type Account,
   type AccountProject,
   type ChangeSet,
@@ -23,6 +26,17 @@ describe('core domain entities and account statuses', () => {
       expect(isAccountStatus(status)).toBe(true);
     }
     expect(isAccountStatus('unknown')).toBe(false);
+  });
+
+  it('provides metadata and validation for all LocalPermissionMode values', () => {
+    for (const mode of LOCAL_PERMISSION_MODES) {
+      const meta = LOCAL_PERMISSION_META[mode];
+      expect(meta.mode).toBe(mode);
+      expect(meta.label.length).toBeGreaterThan(0);
+      expect(meta.description.length).toBeGreaterThan(0);
+      expect(isLocalPermissionMode(mode)).toBe(true);
+    }
+    expect(isLocalPermissionMode('invalid')).toBe(false);
   });
 
   it('constructs all 7 PRD entities with account/task keying and no secret fields', () => {

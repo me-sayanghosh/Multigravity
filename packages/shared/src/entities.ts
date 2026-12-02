@@ -70,6 +70,45 @@ export const ACCOUNT_STATUS_META: Record<AccountStatus, StatusMetadata> = {
 
 export type EffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'fixed';
 
+export const LOCAL_PERMISSION_MODES = ['request_review', 'default', 'auto', 'turbo'] as const;
+
+export type LocalPermissionMode = (typeof LOCAL_PERMISSION_MODES)[number];
+
+export interface LocalPermissionMeta {
+  mode: LocalPermissionMode;
+  label: string;
+  description: string;
+  isDefaultBadge?: boolean;
+}
+
+export const LOCAL_PERMISSION_META: Record<LocalPermissionMode, LocalPermissionMeta> = {
+  request_review: {
+    mode: 'request_review',
+    label: 'Request Review',
+    description: 'Every command requires approval.',
+  },
+  default: {
+    mode: 'default',
+    label: 'Default',
+    description: 'Ask before sensitive operations.',
+  },
+  auto: {
+    mode: 'auto',
+    label: 'Auto',
+    description: 'Automatically decide if commands run.',
+  },
+  turbo: {
+    mode: 'turbo',
+    label: 'Turbo',
+    description: 'Run all commands without restrictions.',
+    isDefaultBadge: true,
+  },
+};
+
+export function isLocalPermissionMode(value: string): value is LocalPermissionMode {
+  return (LOCAL_PERMISSION_MODES as readonly string[]).includes(value);
+}
+
 export interface Account {
   id: string;
   label: string;
@@ -89,6 +128,7 @@ export interface Task {
   state: TaskState;
   model: string;
   effort: EffortLevel;
+  permissionMode?: LocalPermissionMode;
   conversationId: string | null;
   projectFolder?: string | null;
   createdAt: number;
