@@ -1,6 +1,18 @@
 # Changelog
 
-All notable changes across the 120-step implementation of **Multi-Gravity** are documented below.
+All notable changes across the **Multi-Gravity** implementation are documented below.
+
+## [1.1.0] - 2026-12-02
+
+### Added
+
+- **Antigravity-Parity Input Composer & Attachment Pipeline (40-Step Redesign)**
+  - Added `AttachmentPreviewStrip` with square `52×52` screenshot/image thumbnails, click-to-preview lightbox, non-image file & folder chips, and inner divider.
+  - Added `composerAttachments` supporting screenshot drag-and-drop, folder drag-and-drop (`WorkspaceTrustDialog`), clipboard screenshot/file paste, and any-text paste (with automatic `pasted-text.txt` snippet chips above `12 KB`), plus inline image thumbnail rendering in `MessageStream` user turns.
+  - Added `ComposerPlusMenu` (`+` trigger for Attach Files, Attach Folders, `@` File Mentions, `/` Slash Actions, and Task Queue).
+  - Redesigned `ModelAndEffortPicker` into an Antigravity-style cascading `Model → Thinking effort` (`Low`, `Medium`, `High`, `Extra High`) popover with `New` and `Paid Pro` plan badges, allowlisted `Upgrade to AI Ultra` link (`SHELL_OPEN_EXTERNAL`), and integrated `View Usage` breakdown (`TokenMeter`).
+  - Added `LocalPermissionsPicker` (`Request Review`, `Default`, `Auto`, `Turbo`) backed by SQLite migration `007_task_permission_mode`, `ApprovalManager.shouldAutoApproveForMode`, `AgyCliAdapter` (`--dangerously-skip-permissions` in `turbo`), `AppCore`, and IPC (`TASKS_UPDATE_PERMISSION`).
+  - Added `VoiceDictationButton` microphone control and Antigravity circular active/idle Send button styling, plus Playwright E2E coverage in `apps/desktop/e2e/composer-design.spec.ts`.
 
 ## [1.0.0] - 2026-11-29
 
