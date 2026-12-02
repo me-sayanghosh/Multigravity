@@ -2,6 +2,7 @@
   "name": "@multigravity/desktop",
   "version": "0.1.0",
   "description": "Multi-Gravity desktop command center for parallel Antigravity sessions",
+  "homepage": "https://github.com/me-sayanghosh/Multigravity",
   "author": "Multi-Gravity",
   "private": true,
   "type": "module",

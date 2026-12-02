@@ -47,6 +47,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   perMachine: false
 linux:
+  executableName: multi-gravity
   icon: assets/icon.png
   category: Development
   maintainer: Multi-Gravity Maintainers <maintainers@multigravity.app>
@@ -64,6 +65,8 @@ linux:
     entry:
       StartupWMClass: multi-gravity
 deb:
+  packageName: multi-gravity
+  artifactName: 'multi-gravity_${version}_${arch}.${ext}'
   depends:
     - libsecret-1-0
     - gnome-keyring | kwallet6 | libkf5wallet5

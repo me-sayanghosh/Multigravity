@@ -38,14 +38,16 @@ jobs:
       - run: npm run build
       - name: Package macOS dmg (signed & notarized on release tags)
         env:
-          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]] && [[ -n "${CSC_LINK}" ]]; then
+          if [[ "${{ github.ref }}" == refs/tags/v* ]] && [[ -n "${MAC_CSC_LINK}" ]]; then
+            export CSC_LINK="${MAC_CSC_LINK}"
+            export CSC_KEY_PASSWORD="${MAC_CSC_KEY_PASSWORD}"
             npm run pack:mac --workspace=@multigravity/desktop -- --publish always
           else
             npm run pack:dir --workspace=@multigravity/desktop
@@ -78,6 +80,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if ("${{ github.ref }}".StartsWith("refs/tags/v") -and "$env:WIN_CSC_LINK") {
+            $env:CSC_LINK = $env:WIN_CSC_LINK
+            $env:CSC_KEY_PASSWORD = $env:WIN_CSC_KEY_PASSWORD
             npm run pack:win --workspace=@multigravity/desktop -- --publish always
           } else {
             npm run pack:dir --workspace=@multigravity/desktop
