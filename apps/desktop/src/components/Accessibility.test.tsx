@@ -17,15 +17,20 @@ import { AccountRail } from './AccountRail';
 import { AccountsSettings } from './AccountsSettings';
 import { AppShell } from './AppShell';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
+import { AttachmentPreviewStrip } from './AttachmentPreviewStrip';
+import { ComposerPlusMenu } from './ComposerPlusMenu';
 import { DiffReview } from './DiffReview';
 import { EngineCompatibilityModal } from './EngineCompatibilityModal';
 import { FolderChips } from './FolderChips';
+import { LocalPermissionsPicker } from './LocalPermissionsPicker';
+import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { OverviewScreen } from './OverviewScreen';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
 import { QrPairingModal } from './QrPairingModal';
 import { ShortcutHelpModal } from './ShortcutHelpModal';
 import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
+import { VoiceDictationButton } from './VoiceDictationButton';
 import { WorkspaceCodeEditor } from './WorkspaceCodeEditor';
 import { WorkspacePresetsPanel } from './WorkspacePresetsPanel';
 import { WorkspaceTrustDialog } from './WorkspaceTrustDialog';
@@ -389,5 +394,51 @@ describe('Accessibility & Non-Color-Only Status Enforcement (Step 057)', () => {
     expect(treeRailHtml).toContain('aria-label="Collapse sayanghosh1887@gmail.com"');
     expect(treeRailHtml).toContain('aria-label="New conversation in web"');
     expect(treeRailHtml).toContain('aria-label="Disconnect web from sayanghosh1887@gmail.com"');
+
+    const stripHtml = renderToStaticMarkup(
+      <AttachmentPreviewStrip
+        folders={[]}
+        attachments={[
+          {
+            id: 'img-1',
+            name: 'shot.png',
+            mimeType: 'image/png',
+            size: 100,
+            kind: 'image',
+            dataBase64: 'AAAA',
+          },
+        ]}
+        onToggleMode={() => {}}
+        onUpdateIgnorePatterns={() => {}}
+        onRemoveFolder={() => {}}
+        onRemoveAttachment={() => {}}
+      />
+    );
+    expect(stripHtml).toContain('aria-label="Image and screenshot previews"');
+    expect(stripHtml).toContain('aria-label="Preview shot.png"');
+
+    const plusHtml = renderToStaticMarkup(<ComposerPlusMenu onPickFiles={() => {}} />);
+    expect(plusHtml).toContain('aria-haspopup="menu"');
+
+    const modelHtml = renderToStaticMarkup(
+      <ModelAndEffortPicker
+        models={[]}
+        selectedModelId="gemini-4-hydrogen"
+        selectedEffort="high"
+        defaultOpen
+        onChange={() => {}}
+      />
+    );
+    expect(modelHtml).toContain('role="menu"');
+    expect(modelHtml).toContain('role="menuitemradio"');
+
+    const permHtml = renderToStaticMarkup(
+      <LocalPermissionsPicker mode="turbo" defaultOpen onChange={() => {}} />
+    );
+    expect(permHtml).toContain('aria-label="Local Permissions"');
+    expect(permHtml).toContain('aria-checked="true"');
+
+    const voiceHtml = renderToStaticMarkup(<VoiceDictationButton onTranscript={() => {}} />);
+    expect(voiceHtml).toContain('aria-label="Voice input"');
   });
 });
