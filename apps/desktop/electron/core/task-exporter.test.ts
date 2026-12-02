@@ -47,6 +47,7 @@ describe('Task History Exporter JSON & Markdown with Secret Redaction (Step 112)
       expect(md.content).toContain('## Conversation History');
       expect(md.content).toContain('## Usage Summary');
       expect(md.content).toContain('## Diff Summary');
+      expect(md.content).toContain('**Permissions:** default');
       expect(md.content).not.toContain('ya29.secret-oauth-token');
       expect(md.content).not.toContain('sk-proj-supersecretkey1234567890');
       expect(md.content).not.toContain('AIzaSySecretGoogleApiKey123456789');

@@ -28,10 +28,28 @@ export function buildTaskExportBundle(
     throw new Error(`Task not found: ${taskId}`);
   }
   const account = core.accounts.getById(task.accountId);
-  const messages = core.messages.listByTask(taskId).map((m) => ({
-    ...m,
-    content: redactSecrets(m.content),
-  }));
+  const messages = core.messages.listByTask(taskId).map((m) => {
+    let metadata = m.metadata;
+    if (metadata && Array.isArray(metadata['attachments'])) {
+      metadata = {
+        ...metadata,
+        attachments: (metadata['attachments'] as Array<Record<string, unknown>>).map((att) => {
+          const { dataBase64: _omit, ...rest } = att;
+          return {
+            ...rest,
+            ...(typeof rest['filePath'] === 'string'
+              ? { filePath: redactSecrets(rest['filePath']) }
+              : {}),
+          };
+        }),
+      };
+    }
+    return {
+      ...m,
+      content: redactSecrets(m.content),
+      metadata,
+    };
+  });
   const roots = core.workspaceRoots.listByTask(taskId).map((r) => ({
     folderPath: redactSecrets(r.folderPath),
     mode: r.mode,
@@ -86,6 +104,7 @@ export function buildTaskExportBundle(
     `- **State:** ${task.state}`,
     `- **Model:** ${task.model}`,
     `- **Effort:** ${task.effort}`,
+    `- **Permissions:** ${task.permissionMode ?? 'default'}`,
     `- **Created:** ${new Date(task.createdAt).toISOString()}`,
     '',
   ];
