@@ -730,27 +730,39 @@ a:focus-visible,
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
   border: 0;
-  background: var(--text-primary);
-  color: var(--bg-app);
+  background: var(--send-idle-bg);
+  color: var(--send-idle-fg);
   cursor: pointer;
   transition:
-    background-color 120ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
     opacity 120ms ease,
     transform 120ms ease;
 }
 
+.mg-send-circle--ready {
+  background: var(--send-active-bg);
+  color: #ffffff;
+}
+
+.mg-send-circle--stop {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
+}
+
 .mg-send-circle:hover:not(:disabled) {
-  opacity: 0.9;
+  opacity: 0.92;
+  transform: translateY(-0.5px);
 }
 
 .mg-send-circle:disabled {
-  background: var(--bg-active);
-  color: var(--text-muted);
-  opacity: 1;
+  background: var(--send-idle-bg);
+  color: var(--send-idle-fg);
+  opacity: 0.72;
   cursor: not-allowed;
 }
 
