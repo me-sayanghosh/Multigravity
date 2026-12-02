@@ -11,6 +11,7 @@ const TEST_MODELS: ModelDescriptor[] = [
     supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
     defaultNewTaskEffort: 'medium',
     available: true,
+    isNew: true,
     variantIds: {},
   },
   {
@@ -39,47 +40,59 @@ const TEST_MODELS: ModelDescriptor[] = [
     supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
     defaultNewTaskEffort: 'medium',
     available: false,
+    planTier: 'paid_pro',
     variantIds: {},
   },
 ];
 
 describe('ModelAndEffortPicker (FR4)', () => {
-  it('shows Low, Medium, High, and Extra for Gemini 4 Hydrogen and disables unavailable models', () => {
+  it('renders compact trigger pill and cascading Model + Thinking effort menus when open', () => {
     const html = renderToStaticMarkup(
       <ModelAndEffortPicker
         models={TEST_MODELS}
         selectedModelId="gemini-4-hydrogen"
-        selectedEffort="medium"
+        selectedEffort="high"
+        defaultOpen
+        onRefreshModels={() => {}}
+        onViewUsage={() => {}}
         onChange={() => {}}
       />
     );
+    expect(html).toContain('Gemini 4 Hydrogen');
+    expect(html).toContain('High');
+    expect(html).toContain('Thinking effort');
     expect(html).toContain('Low');
     expect(html).toContain('Medium');
-    expect(html).toContain('High');
-    expect(html).toContain('Extra');
+    expect(html).toContain('Extra High');
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('Gemini 4 Neon (Unavailable on plan)');
+    expect(html).toContain('Paid Pro');
+    expect(html).toContain('Gemini 4 Neon');
+    expect(html).toContain('View Usage');
+    expect(html).toContain('Upgrade to AI Ultra');
+    expect(html).toContain('aria-label="Refresh models"');
   });
 
-  it('shows 3 effort tiers for Gemini 3.8 Flash and disables effort with reason for Carbon', () => {
+  it('shows 3 effort tiers for Gemini 3.8 Flash and fixed configuration reason for Carbon', () => {
     const flashHtml = renderToStaticMarkup(
       <ModelAndEffortPicker
         models={TEST_MODELS}
         selectedModelId="gemini-3.8-flash"
         selectedEffort="medium"
+        defaultOpen
         onChange={() => {}}
       />
     );
     expect(flashHtml).toContain('Low');
     expect(flashHtml).toContain('Medium');
     expect(flashHtml).toContain('High');
-    expect(flashHtml).not.toContain('>Extra<');
+    expect(flashHtml).not.toContain('Extra High');
 
     const carbonHtml = renderToStaticMarkup(
       <ModelAndEffortPicker
         models={TEST_MODELS}
         selectedModelId="gemini-4-carbon"
         selectedEffort="fixed"
+        defaultOpen
         onChange={() => {}}
       />
     );
@@ -87,21 +100,19 @@ describe('ModelAndEffortPicker (FR4)', () => {
     expect(carbonHtml).toContain('disabled=""');
   });
 
-  it('keeps model selector and Low/Medium/High/Extra active before live models load and renders refresh button', () => {
+  it('keeps model selector active with fallback catalog before live models load', () => {
     const emptyHtml = renderToStaticMarkup(
       <ModelAndEffortPicker
         models={[]}
         selectedModelId="gemini-4-hydrogen"
         selectedEffort="xhigh"
+        defaultOpen
         onRefreshModels={() => {}}
         onChange={() => {}}
       />
     );
     expect(emptyHtml).toContain('Gemini 4 Hydrogen');
+    expect(emptyHtml).toContain('Extra High');
     expect(emptyHtml).toContain('aria-label="Refresh models"');
-    expect(emptyHtml).toContain('Extra');
-    expect(emptyHtml).not.toContain(
-      '<select aria-label="Model" class="mg-select mg-select--ghost" disabled=""'
-    );
   });
 });
