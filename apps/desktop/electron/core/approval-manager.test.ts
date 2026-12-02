@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ApprovalManager, assessApprovalRisk } from './approval-manager.js';
+import {
+  ApprovalManager,
+  assessApprovalRisk,
+  shouldAutoApproveForMode,
+} from './approval-manager.js';
 
 describe('ApprovalManager (FR8)', () => {
   it('flags delete, outside-root paths, and destructive shell commands as high risk', () => {
@@ -58,5 +62,36 @@ describe('ApprovalManager (FR8)', () => {
 
     mgr.clearAccount('acc-2');
     expect(mgr.listPending()).toHaveLength(0);
+  });
+
+  it('enforces LocalPermissionMode rules across request_review, default, auto, and turbo', () => {
+    const safeCmd = {
+      kind: 'execute' as const,
+      riskLevel: 'medium' as const,
+      commandOrPath: 'npm test',
+    };
+    const highCmd = {
+      kind: 'execute' as const,
+      riskLevel: 'medium' as const,
+      commandOrPath: 'rm -rf ./dist',
+    };
+    const readNote = {
+      kind: 'other' as const,
+      riskLevel: 'medium' as const,
+      commandOrPath: 'read status',
+    };
+
+    expect(shouldAutoApproveForMode(safeCmd, 'request_review')).toBe(false);
+    expect(shouldAutoApproveForMode(readNote, 'request_review')).toBe(false);
+
+    expect(shouldAutoApproveForMode(safeCmd, 'default')).toBe(false);
+    expect(shouldAutoApproveForMode(highCmd, 'default')).toBe(false);
+    expect(shouldAutoApproveForMode(readNote, 'default')).toBe(true);
+
+    expect(shouldAutoApproveForMode(safeCmd, 'auto')).toBe(true);
+    expect(shouldAutoApproveForMode(highCmd, 'auto')).toBe(false);
+
+    expect(shouldAutoApproveForMode(safeCmd, 'turbo')).toBe(true);
+    expect(shouldAutoApproveForMode(highCmd, 'turbo')).toBe(true);
   });
 });

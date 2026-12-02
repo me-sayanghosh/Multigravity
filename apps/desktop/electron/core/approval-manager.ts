@@ -1,4 +1,4 @@
-import type { ApprovalRequestPayload } from '@multigravity/shared';
+import type { ApprovalRequestPayload, LocalPermissionMode } from '@multigravity/shared';
 import { isPathWithinRoots } from '../workspace/ignore-policy.js';
 
 export function assessApprovalRisk(
@@ -28,6 +28,26 @@ export function assessApprovalRisk(
   }
 
   return { kind, riskLevel: 'medium' };
+}
+
+export function shouldAutoApproveForMode(
+  request: Pick<ApprovalRequestPayload, 'kind' | 'riskLevel' | 'commandOrPath'>,
+  mode: LocalPermissionMode = 'default',
+  allowedRoots: readonly string[] = []
+): boolean {
+  if (mode === 'turbo') {
+    return true;
+  }
+  if (mode === 'request_review') {
+    return false;
+  }
+  const assessed = assessApprovalRisk(request.kind, request.commandOrPath, allowedRoots);
+  const effectiveRisk = request.riskLevel === 'high' ? 'high' : assessed.riskLevel;
+  if (mode === 'auto') {
+    return effectiveRisk !== 'high';
+  }
+  // 'default': ask before sensitive operations (execute, write, delete, outside_root, or high risk)
+  return effectiveRisk !== 'high' && assessed.kind === 'other';
 }
 
 export class ApprovalManager {
