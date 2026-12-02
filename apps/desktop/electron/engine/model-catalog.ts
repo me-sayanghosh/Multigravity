@@ -9,6 +9,19 @@ export const KNOWN_CATALOG_MODELS: readonly ModelDescriptor[] = [
     supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
     defaultNewTaskEffort: 'medium',
     available: false,
+    isNew: true,
+    planTier: 'standard',
+    variantIds: {},
+  },
+  {
+    baseId: 'gemini-4-carbon',
+    displayName: 'Gemini 4 Carbon',
+    adjustable: false,
+    supportedEfforts: ['fixed'],
+    defaultNewTaskEffort: 'fixed',
+    disabledEffortReason: 'Fixed configuration — Orchestrator planner/executor model.',
+    available: false,
+    planTier: 'paid_pro',
     variantIds: {},
   },
   {
@@ -18,16 +31,29 @@ export const KNOWN_CATALOG_MODELS: readonly ModelDescriptor[] = [
     supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
     defaultNewTaskEffort: 'medium',
     available: false,
+    planTier: 'paid_pro',
     variantIds: {},
   },
   {
-    baseId: 'gemini-4-carbon',
-    displayName: 'Gemini 4 Carbon (Orchestrator)',
+    baseId: 'claude-opus-5-5',
+    displayName: 'Claude Opus 5.5',
     adjustable: false,
     supportedEfforts: ['fixed'],
     defaultNewTaskEffort: 'fixed',
-    disabledEffortReason: 'Fixed configuration — Orchestrator planner/executor model.',
+    disabledEffortReason: 'Fixed configuration — effort managed automatically.',
     available: false,
+    planTier: 'paid_pro',
+    variantIds: {},
+  },
+  {
+    baseId: 'claude-sonnet-5-5',
+    displayName: 'Claude Sonnet 5.5',
+    adjustable: false,
+    supportedEfforts: ['fixed'],
+    defaultNewTaskEffort: 'fixed',
+    disabledEffortReason: 'Fixed configuration — effort managed automatically.',
+    available: false,
+    planTier: 'paid_pro',
     variantIds: {},
   },
   {
@@ -38,6 +64,7 @@ export const KNOWN_CATALOG_MODELS: readonly ModelDescriptor[] = [
     defaultNewTaskEffort: 'fixed',
     disabledEffortReason: 'Fixed configuration — Orchestrator planner/executor model.',
     available: false,
+    planTier: 'paid_pro',
     variantIds: {},
   },
   {
@@ -47,6 +74,7 @@ export const KNOWN_CATALOG_MODELS: readonly ModelDescriptor[] = [
     supportedEfforts: ['low', 'medium', 'high'],
     defaultNewTaskEffort: 'medium',
     available: false,
+    planTier: 'standard',
     variantIds: {},
   },
 ];
@@ -55,9 +83,16 @@ export function mergeAccountModelsWithCatalog(
   accountModels: readonly ModelDescriptor[],
   baselineCatalog: readonly ModelDescriptor[] = KNOWN_CATALOG_MODELS
 ): ModelDescriptor[] {
+  const baselineById = new Map(baselineCatalog.map((m) => [m.baseId, m]));
   const byId = new Map<string, ModelDescriptor>();
   for (const model of accountModels) {
-    byId.set(model.baseId, { ...model, available: true });
+    const baseMeta = baselineById.get(model.baseId);
+    byId.set(model.baseId, {
+      ...model,
+      isNew: model.isNew ?? baseMeta?.isNew,
+      planTier: model.planTier ?? baseMeta?.planTier,
+      available: true,
+    });
   }
   for (const known of baselineCatalog) {
     if (!byId.has(known.baseId)) {

@@ -26,9 +26,12 @@ describe('ModelCatalogService', () => {
     const carbon = merged.find((m) => m.baseId === 'gemini-4-carbon');
 
     expect(hydrogen?.available).toBe(true);
+    expect(hydrogen?.isNew).toBe(true);
     expect(neon?.available).toBe(false);
+    expect(neon?.planTier).toBe('paid_pro');
     expect(carbon?.available).toBe(false);
     expect(carbon?.adjustable).toBe(false);
+    expect(carbon?.planTier).toBe('paid_pro');
   });
 
   it('caches fetched per-account models and evicts on demand', async () => {
