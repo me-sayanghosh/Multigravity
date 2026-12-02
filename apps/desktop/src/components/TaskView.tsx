@@ -1,19 +1,21 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ClipboardEvent,
   type DragEvent,
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { ArrowUp, Code2, Download, FileDiff, ListOrdered, Plus, Square } from 'lucide-react';
+import { ArrowRight, Code2, Download, FileDiff, Plus, Square } from 'lucide-react';
 import {
   getEffortLabel,
   type Account,
   type ApprovalRequestPayload,
   type ChangeSet,
   type EffortLevel,
+  type LocalPermissionMode,
   type Message,
   type ModelDescriptor,
   type PromptAttachment,
@@ -23,12 +25,16 @@ import {
   type WorkspaceFileSuggestion,
 } from '@multigravity/shared';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
-import { FolderChips, type DraftFolderAttachment } from './FolderChips';
+import { AttachmentPreviewStrip } from './AttachmentPreviewStrip';
+import { ComposerPlusMenu } from './ComposerPlusMenu';
+import type { DraftFolderAttachment } from './FolderChips';
+import { LocalPermissionsPicker } from './LocalPermissionsPicker';
 import { MessageStream } from './MessageStream';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
 import { TokenMeter } from './TokenMeter';
+import { VoiceDictationButton } from './VoiceDictationButton';
 
 interface TaskViewProps {
   account: Account;
@@ -45,12 +51,18 @@ interface TaskViewProps {
   draftFolders?: DraftFolderAttachment[];
   draftAttachments?: PromptAttachment[];
   folderFiles?: WorkspaceFileSuggestion[];
+  defaultPermissionMode?: LocalPermissionMode;
   onRefreshModels?: () => Promise<void> | void;
   onUpdateTaskModelAndEffort?: (
     taskId: string,
     model: string,
     effort: EffortLevel
   ) => Promise<void> | void;
+  onUpdatePermissionMode?: (
+    mode: LocalPermissionMode,
+    taskId?: string | null
+  ) => Promise<void> | void;
+  onOpenExternalUrl?: (url: string) => Promise<void> | void;
   onEnqueueTask?: (prompt: string, model: string, effort: EffortLevel) => Promise<void> | void;
   onReorderQueue?: (orderedIds: string[]) => Promise<void> | void;
   onRemoveQueued?: (itemId: string) => Promise<void> | void;
@@ -167,8 +179,11 @@ export function TaskView({
   draftFolders = [],
   draftAttachments = [],
   folderFiles = [],
+  defaultPermissionMode = 'default',
   onRefreshModels,
   onUpdateTaskModelAndEffort,
+  onUpdatePermissionMode,
+  onOpenExternalUrl,
   onEnqueueTask,
   onReorderQueue,
   onRemoveQueued,
@@ -193,11 +208,19 @@ export function TaskView({
   const [draft, setDraft] = useState('');
   const [selectedModel, setSelectedModel] = useState('gemini-4-hydrogen');
   const [selectedEffort, setSelectedEffort] = useState<EffortLevel>('medium');
+  const [draftPermissionMode, setDraftPermissionMode] =
+    useState<LocalPermissionMode>(defaultPermissionMode);
   const [submitting, setSubmitting] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [usageExpanded, setUsageExpanded] = useState(false);
   const [draggingFiles, setDraggingFiles] = useState(false);
   const [dismissedAutocomplete, setDismissedAutocomplete] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    setDraftPermissionMode(defaultPermissionMode);
+  }, [defaultPermissionMode]);
 
   const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null;
   const isRunning = activeTask?.state === 'running' || activeTask?.state === 'waiting_approval';
@@ -539,25 +562,29 @@ export function TaskView({
               ))}
             </div>
           )}
-          <FolderChips
+          {draggingFiles && (
+            <div className="mg-composer-drop-banner" role="status">
+              Drop screenshots, files, or folders to attach
+            </div>
+          )}
+          <AttachmentPreviewStrip
             folders={draftFolders}
             attachments={draftAttachments}
             locked={Boolean(activeTask)}
-            onAddFolders={() => onPickFolders?.()}
-            onAddFiles={onPickFiles ? () => onPickFiles() : undefined}
             onToggleMode={(fp) => onToggleFolderMode?.(fp)}
             onUpdateIgnorePatterns={(fp, patterns) => onUpdateFolderIgnore?.(fp, patterns)}
             onRemoveFolder={(fp) => onRemoveFolder?.(fp)}
             onRemoveAttachment={(id) => onRemoveAttachment?.(id)}
           />
           <textarea
+            ref={textareaRef}
             aria-label="Prompt input"
             className="mg-textarea"
             rows={2}
             placeholder={
               !activeTask && draftFolders[0]
                 ? `Ask about ${draftFolders[0].folderPath.split(/[\\/]/).filter(Boolean).pop() ?? draftFolders[0].folderPath} on ${account.label}, @ to mention, / for actions`
-                : `Ask anything on ${account.label}, @ to mention, / for actions`
+                : 'Ask anything, @ to mention, / for actions'
             }
             value={draft}
             onChange={(e) => {
@@ -569,12 +596,31 @@ export function TaskView({
           />
           <div className="mg-composer-bottom">
             <div className="mg-composer-controls">
+              <ComposerPlusMenu
+                foldersLocked={Boolean(activeTask)}
+                queuedCount={queuedItems.length}
+                onPickFiles={onPickFiles}
+                onPickFolders={onPickFolders}
+                onInsertMention={() => {
+                  setDraft((prev) => (prev && !/\s$/.test(prev) ? `${prev} @` : `${prev}@`));
+                  setDismissedAutocomplete(false);
+                  textareaRef.current?.focus();
+                }}
+                onInsertSlash={() => {
+                  setDraft('/');
+                  setDismissedAutocomplete(false);
+                  textareaRef.current?.focus();
+                }}
+                onToggleQueue={onEnqueueTask ? () => setQueueOpen((prev) => !prev) : undefined}
+              />
               <ModelAndEffortPicker
                 models={models}
                 selectedModelId={activeTask?.model ?? selectedModel}
                 selectedEffort={activeTask?.effort ?? selectedEffort}
                 refreshing={refreshingModels}
                 onRefreshModels={onRefreshModels}
+                onViewUsage={() => setUsageExpanded((prev) => !prev)}
+                onOpenExternalUrl={onOpenExternalUrl}
                 onChange={(modelId, effort) => {
                   setSelectedModel(modelId);
                   setSelectedEffort(effort);
@@ -589,25 +635,34 @@ export function TaskView({
                 effort={activeTask?.effort ?? selectedEffort}
                 usage={taskUsage}
                 accountTotalFallback={accountTotalTokens}
+                expanded={usageExpanded}
+                onExpandedChange={setUsageExpanded}
+                hideTrigger
               />
-              {onEnqueueTask && (
-                <button
-                  type="button"
-                  className="mg-btn mg-btn--ghost mg-composer-queue-btn"
-                  aria-expanded={showQueue}
-                  onClick={() => setQueueOpen((prev) => !prev)}
-                >
-                  <ListOrdered size={13} aria-hidden="true" />
-                  <span>Queue{queuedItems.length > 0 ? ` (${queuedItems.length})` : ''}</span>
-                </button>
-              )}
+              <LocalPermissionsPicker
+                mode={activeTask?.permissionMode ?? draftPermissionMode}
+                onChange={(nextMode) => {
+                  setDraftPermissionMode(nextMode);
+                  void onUpdatePermissionMode?.(nextMode, activeTask?.id ?? null);
+                }}
+              />
+              <VoiceDictationButton
+                onTranscript={(spoken) => {
+                  setDraft((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken));
+                  textareaRef.current?.focus();
+                }}
+              />
               <button
                 type="submit"
                 aria-label={submitting ? 'Sending...' : 'Send'}
-                className="mg-send-circle"
+                className={`mg-send-circle ${
+                  draft.trim().length > 0 || draftAttachments.length > 0
+                    ? 'mg-send-circle--ready'
+                    : ''
+                }`}
                 disabled={(!draft.trim() && draftAttachments.length === 0) || submitting}
               >
-                <ArrowUp size={15} aria-hidden="true" />
+                <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>
           </div>
