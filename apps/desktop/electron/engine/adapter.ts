@@ -2,6 +2,7 @@ import type {
   ApprovalRequestPayload,
   EffortLevel,
   EngineHealthStatus,
+  LocalPermissionMode,
   ModelDescriptor,
   PromptAttachment,
 } from '@multigravity/shared';
@@ -40,6 +41,7 @@ export interface EngineSessionOptions {
   additionalDirectories?: string[];
   model: string;
   effort: EffortLevel;
+  permissionMode?: LocalPermissionMode;
   conversationId?: string | null;
 }
 

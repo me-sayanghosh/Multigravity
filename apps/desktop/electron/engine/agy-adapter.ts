@@ -458,6 +458,9 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
   async startSession(options: EngineSessionOptions): Promise<EngineSessionHandle> {
     const bin = this.resolveBinaryOrThrow();
     const args = ['acp', '--disable-telemetry'];
+    if (options.permissionMode === 'turbo') {
+      args.push('--dangerously-skip-permissions');
+    }
     for (const extraDir of options.additionalDirectories ?? []) {
       args.push('--add-dir', extraDir);
     }

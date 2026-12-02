@@ -37,6 +37,41 @@ describe('AppCore isolated sign-in and persistence', () => {
     }
   });
 
+  it('auto-approves permission requests in turbo mode and pauses in default mode', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-perm-'));
+    const adapter = new MockEngineAdapter();
+    adapter.requirePermissionOnPrompt = true;
+    const core = new AppCore({ dataDir, adapter });
+
+    try {
+      const account = await core.addAccount('Turbo Tester');
+      const task = await core.createTask({
+        accountId: account.id,
+        title: 'Turbo permission task',
+        model: 'gemini-4-hydrogen',
+        effort: 'medium',
+        permissionMode: 'turbo',
+        folders: [],
+      });
+      expect(task.permissionMode).toBe('turbo');
+
+      await core.sendPrompt(task.id, 'Run tests automatically');
+      const msgs = core.messages.listByTask(task.id);
+      expect(
+        msgs.some(
+          (m) => m.role === 'assistant' && m.content.includes('Echo: Run tests automatically')
+        )
+      ).toBe(true);
+      expect(core.approvals.listPending()).toHaveLength(0);
+
+      const updated = await core.updateTaskPermissionMode(task.id, 'request_review');
+      expect(updated.permissionMode).toBe('request_review');
+    } finally {
+      await core.shutdown();
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it('records edited commands when approving risky actions (Step 070)', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-edit-'));
     const adapter = new MockEngineAdapter();

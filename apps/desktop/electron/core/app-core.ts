@@ -10,6 +10,7 @@ import type {
   DiagnosticBundlePayload,
   EffortLevel,
   EngineHealthStatus,
+  LocalPermissionMode,
   Message,
   ModelDescriptor,
   PromptAttachment,
@@ -46,7 +47,7 @@ import {
 import { applyApprovedTaskRoots } from '../workspace/worktree-apply.js';
 import { GitWorktreeManager } from '../workspace/worktree-manager.js';
 import { AccountStateMachine } from './account-state-machine.js';
-import { ApprovalManager } from './approval-manager.js';
+import { ApprovalManager, shouldAutoApproveForMode } from './approval-manager.js';
 import { ChatCompactionService } from './compaction.js';
 import { AppEventBus } from './event-bus.js';
 import { buildDiagnosticBundle } from './diagnostics.js';
@@ -217,6 +218,13 @@ export class AppCore {
       if (event.type === 'permission_request') {
         const dirs = this.taskWorkingDirs.get(taskId);
         const allowedRoots = dirs ? [dirs.cwd, ...dirs.extraDirs] : [];
+        const task = this.tasks.getById(taskId);
+        const mode =
+          task?.permissionMode ?? this.settings.getSettings().permissionMode ?? 'default';
+        if (shouldAutoApproveForMode(event.request, mode, allowedRoots)) {
+          void this.supervisor.respondToPermission(accountId, event.request.id, true);
+          return;
+        }
         const approval = this.approvals.register(event.request, accountId, taskId, allowedRoots);
         this.stateMachine.handleEngineEvent(accountId, taskId, {
           type: 'permission_request',
@@ -410,12 +418,15 @@ export class AppCore {
     if (!account) throw new Error(`Account not found: ${input.accountId}`);
 
     const resolvedProjectFolder = input.projectFolder ?? input.folders[0]?.folderPath ?? null;
+    const permissionMode =
+      input.permissionMode ?? this.settings.getSettings().permissionMode ?? 'default';
 
     const task = this.tasks.create({
       accountId: input.accountId,
       title: input.title,
       model: input.model,
       effort: input.effort,
+      permissionMode,
       projectFolder: resolvedProjectFolder,
       state: 'running',
     });
@@ -477,6 +488,17 @@ export class AppCore {
     return updated;
   }
 
+  async updateTaskPermissionMode(
+    taskId: string,
+    permissionMode: LocalPermissionMode
+  ): Promise<Task> {
+    const existing = this.tasks.getById(taskId);
+    if (!existing) throw new Error(`Task not found: ${taskId}`);
+    const updated = this.tasks.updatePermissionMode(taskId, permissionMode);
+    this.bus.publish({ type: 'task:updated', task: updated });
+    return updated;
+  }
+
   async sendPrompt(
     taskId: string,
     prompt: string,
@@ -528,6 +550,7 @@ export class AppCore {
           additionalDirectories: dirs.extraDirs,
           model: task.model,
           effort: task.effort,
+          permissionMode: task.permissionMode ?? 'default',
           conversationId: task.conversationId,
         });
       }
