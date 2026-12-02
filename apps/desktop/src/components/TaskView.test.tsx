@@ -71,11 +71,13 @@ describe('TaskView', () => {
     expect(html).toContain('Export MD');
     expect(html).toContain('Export JSON');
     expect(html).toContain('Model: gemini-4-hydrogen');
-    expect(html).toContain('Attach Files');
     expect(html).toContain('auth.ts');
-    // Ensure Model & Intensity controls remain enabled inside active chats
+    expect(html).toContain('aria-label="Add attachments or context"');
+    expect(html).toContain('aria-label="Model and thinking effort"');
+    expect(html).toContain('aria-label="Local permissions: Default"');
+    expect(html).toContain('aria-label="Voice input"');
     expect(html).not.toContain(
-      '<select aria-label="Model" class="mg-select mg-select--ghost" disabled=""'
+      'aria-label="Model and thinking effort" aria-haspopup="menu" aria-expanded="false" disabled=""'
     );
 
     const draftHtml = renderToStaticMarkup(
