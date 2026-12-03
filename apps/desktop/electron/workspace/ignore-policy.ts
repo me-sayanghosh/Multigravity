@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_IGNORE_PATTERNS } from '../db/repositories.js';
+import { DEFAULT_IGNORE_PATTERNS } from '@multigravity/shared';
 
-export interface IgnoreRule {
+interface IgnoreRule {
   raw: string;
   dirOnly: boolean;
   regex: RegExp;
@@ -18,7 +18,7 @@ function globToRegex(pattern: string): RegExp {
   return new RegExp(`^${escaped}$`);
 }
 
-export function compileIgnorePatterns(patterns: readonly string[]): IgnoreRule[] {
+function compileIgnorePatterns(patterns: readonly string[]): IgnoreRule[] {
   const rules: IgnoreRule[] = [];
   for (const rawEntry of patterns) {
     const trimmed = rawEntry.trim();
@@ -27,14 +27,12 @@ export function compileIgnorePatterns(patterns: readonly string[]): IgnoreRule[]
     const normalized = trimmed.replace(/^\/+/, '').replace(/\/+$/, '');
     if (!normalized) continue;
 
-    const regex = normalized.includes('/') ? globToRegex(normalized) : globToRegex(normalized);
-
-    rules.push({ raw: trimmed, dirOnly, regex });
+    rules.push({ raw: trimmed, dirOnly, regex: globToRegex(normalized) });
   }
   return rules;
 }
 
-export const DEFAULT_SCAN_CACHE_IGNORES: readonly string[] = [
+const DEFAULT_SCAN_CACHE_IGNORES: readonly string[] = [
   '.next',
   '.nuxt',
   '.turbo',

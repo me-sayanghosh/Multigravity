@@ -38,6 +38,45 @@ function resolveContainedFile(
   return { root, baseDir, targetPath: resolved };
 }
 
+async function walkIgnoredDirectory(params: {
+  baseDir: string;
+  ignorePatterns: readonly string[];
+  maxTotal: number;
+  currentCount: () => number;
+  skipSymlinks: boolean;
+  onFile: (fullPath: string, relPosix: string) => void;
+}): Promise<void> {
+  const rules = loadFolderIgnoreRules(params.baseDir, params.ignorePatterns);
+
+  const walk = async (dir: string): Promise<void> => {
+    if (params.currentCount() >= params.maxTotal) return;
+    let entries;
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (params.currentCount() >= params.maxTotal) break;
+      if (params.skipSymlinks && entry.isSymbolicLink()) continue;
+      const fullPath = path.join(dir, entry.name);
+      const relPosix = path.relative(params.baseDir, fullPath).replace(/\\/g, '/');
+      if (entry.name === '.git' || isPathIgnored(relPosix, entry.isDirectory(), rules)) {
+        continue;
+      }
+      if (entry.isDirectory()) {
+        await walk(fullPath);
+      } else if (entry.isFile()) {
+        params.onFile(fullPath, relPosix);
+      }
+    }
+  };
+
+  await walk(params.baseDir);
+}
+
 export async function listTaskWorkspaceFiles(
   roots: readonly WorkspaceRoot[],
   maxFiles = 500
@@ -46,40 +85,22 @@ export async function listTaskWorkspaceFiles(
 
   for (const root of roots) {
     const baseDir = path.resolve(getEffectiveRootDir(root));
-    const rules = loadFolderIgnoreRules(baseDir, root.ignorePatterns);
     const readOnly = root.mode !== 'editable';
-
-    const walk = async (dir: string): Promise<void> => {
-      if (results.length >= maxFiles) return;
-      let entries;
-      try {
-        entries = await fs.readdir(dir, { withFileTypes: true });
-      } catch {
-        return;
-      }
-
-      entries.sort((a, b) => a.name.localeCompare(b.name));
-      for (const entry of entries) {
-        if (results.length >= maxFiles) break;
-        const fullPath = path.join(dir, entry.name);
-        const relPosix = path.relative(baseDir, fullPath).replace(/\\/g, '/');
-        if (entry.name === '.git' || isPathIgnored(relPosix, entry.isDirectory(), rules)) {
-          continue;
-        }
-        if (entry.isDirectory()) {
-          await walk(fullPath);
-        } else if (entry.isFile()) {
-          results.push({
-            id: `${baseDir}::${relPosix}`,
-            rootFolderPath: baseDir,
-            relativePath: relPosix,
-            readOnly,
-          });
-        }
-      }
-    };
-
-    await walk(baseDir);
+    await walkIgnoredDirectory({
+      baseDir,
+      ignorePatterns: root.ignorePatterns,
+      maxTotal: maxFiles,
+      currentCount: () => results.length,
+      skipSymlinks: false,
+      onFile: (_fullPath, relPosix) => {
+        results.push({
+          id: `${baseDir}::${relPosix}`,
+          rootFolderPath: baseDir,
+          relativePath: relPosix,
+          readOnly,
+        });
+      },
+    });
   }
 
   return results;
@@ -98,38 +119,21 @@ export async function listFoldersSuggestions(
     if (seenRoots.has(baseDir)) continue;
     seenRoots.add(baseDir);
 
-    const rules = loadFolderIgnoreRules(baseDir, []);
-    const walk = async (dir: string): Promise<void> => {
-      if (results.length >= maxFiles) return;
-      let entries;
-      try {
-        entries = await fs.readdir(dir, { withFileTypes: true });
-      } catch {
-        return;
-      }
-      entries.sort((a, b) => a.name.localeCompare(b.name));
-      for (const entry of entries) {
-        if (results.length >= maxFiles) break;
-        if (entry.isSymbolicLink()) continue;
-        const fullPath = path.join(dir, entry.name);
-        const relPosix = path.relative(baseDir, fullPath).replace(/\\/g, '/');
-        if (entry.name === '.git' || isPathIgnored(relPosix, entry.isDirectory(), rules)) {
-          continue;
-        }
-        if (entry.isDirectory()) {
-          await walk(fullPath);
-        } else if (entry.isFile()) {
-          results.push({
-            id: `${baseDir}::${relPosix}`,
-            rootFolderPath: baseDir,
-            relativePath: relPosix,
-            fullPath,
-          });
-        }
-      }
-    };
-
-    await walk(baseDir);
+    await walkIgnoredDirectory({
+      baseDir,
+      ignorePatterns: [],
+      maxTotal: maxFiles,
+      currentCount: () => results.length,
+      skipSymlinks: true,
+      onFile: (fullPath, relPosix) => {
+        results.push({
+          id: `${baseDir}::${relPosix}`,
+          rootFolderPath: baseDir,
+          relativePath: relPosix,
+          fullPath,
+        });
+      },
+    });
   }
 
   return results;
