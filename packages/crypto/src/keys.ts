@@ -25,94 +25,73 @@ function getSubtle(): SubtleCrypto {
   return globalThis.crypto.subtle;
 }
 
-export async function generateEcdhKeyPair(): Promise<ExportedKeyPair> {
-  const subtle = getSubtle();
-  const pair = (await subtle.generateKey(
-    { name: 'X25519' } as unknown as AlgorithmIdentifier,
-    true,
-    ['deriveBits']
-  )) as CryptoKeyPair;
+function webCryptoAlg(name: 'X25519' | 'Ed25519'): AlgorithmIdentifier {
+  return { name } as AlgorithmIdentifier;
+}
 
-  const rawPub = new Uint8Array(await subtle.exportKey('raw', pair.publicKey));
-  const pkcs8Priv = new Uint8Array(await subtle.exportKey('pkcs8', pair.privateKey));
+async function generateExportedKeyPair(
+  alg: 'X25519' | 'Ed25519',
+  usages: KeyUsage[]
+): Promise<ExportedKeyPair> {
+  const subtle = getSubtle();
+  const pair = (await subtle.generateKey(webCryptoAlg(alg), true, usages)) as CryptoKeyPair;
+  const [rawPub, pkcs8Priv] = await Promise.all([
+    subtle.exportKey('raw', pair.publicKey),
+    subtle.exportKey('pkcs8', pair.privateKey),
+  ]);
   return {
-    publicKeyB64: toBase64Url(rawPub),
-    privateKeyPkcs8B64: toBase64Url(pkcs8Priv),
+    publicKeyB64: toBase64Url(new Uint8Array(rawPub)),
+    privateKeyPkcs8B64: toBase64Url(new Uint8Array(pkcs8Priv)),
   };
 }
 
-export async function importX25519PublicKey(publicKeyB64: string): Promise<CryptoKey> {
-  const bytes = fromBase64Url(publicKeyB64);
+function importKeyBytes(
+  format: 'raw' | 'pkcs8',
+  keyB64: string,
+  alg: 'X25519' | 'Ed25519',
+  extractable: boolean,
+  usages: KeyUsage[]
+): Promise<CryptoKey> {
   return getSubtle().importKey(
-    'raw',
-    toArrayBuffer(bytes),
-    { name: 'X25519' } as unknown as AlgorithmIdentifier,
-    true,
-    []
+    format,
+    toArrayBuffer(fromBase64Url(keyB64)),
+    webCryptoAlg(alg),
+    extractable,
+    usages
   );
 }
 
-export async function importX25519PrivateKey(privateKeyPkcs8B64: string): Promise<CryptoKey> {
-  const bytes = fromBase64Url(privateKeyPkcs8B64);
-  return getSubtle().importKey(
-    'pkcs8',
-    toArrayBuffer(bytes),
-    { name: 'X25519' } as unknown as AlgorithmIdentifier,
-    false,
-    ['deriveBits']
-  );
+export function generateEcdhKeyPair(): Promise<ExportedKeyPair> {
+  return generateExportedKeyPair('X25519', ['deriveBits']);
 }
 
-export async function generateSigningKeyPair(): Promise<ExportedKeyPair> {
-  const subtle = getSubtle();
-  const pair = (await subtle.generateKey(
-    { name: 'Ed25519' } as unknown as AlgorithmIdentifier,
-    true,
-    ['sign', 'verify']
-  )) as CryptoKeyPair;
-
-  const rawPub = new Uint8Array(await subtle.exportKey('raw', pair.publicKey));
-  const pkcs8Priv = new Uint8Array(await subtle.exportKey('pkcs8', pair.privateKey));
-  return {
-    publicKeyB64: toBase64Url(rawPub),
-    privateKeyPkcs8B64: toBase64Url(pkcs8Priv),
-  };
+export function importX25519PublicKey(publicKeyB64: string): Promise<CryptoKey> {
+  return importKeyBytes('raw', publicKeyB64, 'X25519', true, []);
 }
 
-export async function importEd25519PublicKey(publicKeyB64: string): Promise<CryptoKey> {
-  const bytes = fromBase64Url(publicKeyB64);
-  return getSubtle().importKey(
-    'raw',
-    toArrayBuffer(bytes),
-    { name: 'Ed25519' } as unknown as AlgorithmIdentifier,
-    true,
-    ['verify']
-  );
+export function importX25519PrivateKey(privateKeyPkcs8B64: string): Promise<CryptoKey> {
+  return importKeyBytes('pkcs8', privateKeyPkcs8B64, 'X25519', false, ['deriveBits']);
 }
 
-export async function importEd25519PrivateKey(privateKeyPkcs8B64: string): Promise<CryptoKey> {
-  const bytes = fromBase64Url(privateKeyPkcs8B64);
-  return getSubtle().importKey(
-    'pkcs8',
-    toArrayBuffer(bytes),
-    { name: 'Ed25519' } as unknown as AlgorithmIdentifier,
-    false,
-    ['sign']
-  );
+export function generateSigningKeyPair(): Promise<ExportedKeyPair> {
+  return generateExportedKeyPair('Ed25519', ['sign', 'verify']);
+}
+
+export function importEd25519PublicKey(publicKeyB64: string): Promise<CryptoKey> {
+  return importKeyBytes('raw', publicKeyB64, 'Ed25519', true, ['verify']);
+}
+
+export function importEd25519PrivateKey(privateKeyPkcs8B64: string): Promise<CryptoKey> {
+  return importKeyBytes('pkcs8', privateKeyPkcs8B64, 'Ed25519', false, ['sign']);
 }
 
 export async function signMessage(
   privateKeyPkcs8B64: string,
   message: Uint8Array
 ): Promise<string> {
-  const subtle = getSubtle();
   const key = await importEd25519PrivateKey(privateKeyPkcs8B64);
   const sig = new Uint8Array(
-    await subtle.sign(
-      { name: 'Ed25519' } as unknown as AlgorithmIdentifier,
-      key,
-      toArrayBuffer(message)
-    )
+    await getSubtle().sign(webCryptoAlg('Ed25519'), key, toArrayBuffer(message))
   );
   return toBase64Url(sig);
 }
@@ -123,11 +102,10 @@ export async function verifySignature(
   message: Uint8Array
 ): Promise<boolean> {
   try {
-    const subtle = getSubtle();
     const key = await importEd25519PublicKey(publicKeyB64);
     const sig = fromBase64Url(signatureB64);
-    return await subtle.verify(
-      { name: 'Ed25519' } as unknown as AlgorithmIdentifier,
+    return await getSubtle().verify(
+      webCryptoAlg('Ed25519'),
       key,
       toArrayBuffer(sig),
       toArrayBuffer(message)
@@ -175,7 +153,7 @@ export async function deriveDirectionalKeys(params: {
   const peerPub = await importX25519PublicKey(params.peerPublicKeyB64);
 
   const sharedBits = await subtle.deriveBits(
-    { name: 'X25519', public: peerPub } as unknown as EcdhKeyDeriveParams,
+    { name: 'X25519', public: peerPub } as EcdhKeyDeriveParams,
     myPriv,
     256
   );
@@ -189,31 +167,23 @@ export async function deriveDirectionalKeys(params: {
 
   const ikm = await subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
 
+  const deriveAesKey = (infoLabel: string) =>
+    subtle.deriveKey(
+      {
+        name: 'HKDF',
+        hash: 'SHA-256',
+        salt: toArrayBuffer(saltDigest),
+        info: toArrayBuffer(utf8Encode(infoLabel)),
+      },
+      ikm,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+
   const [d2mKey, m2dKey] = await Promise.all([
-    subtle.deriveKey(
-      {
-        name: 'HKDF',
-        hash: 'SHA-256',
-        salt: toArrayBuffer(saltDigest),
-        info: toArrayBuffer(utf8Encode('mg-e2ee-v1:desktop->mobile')),
-      },
-      ikm,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt']
-    ),
-    subtle.deriveKey(
-      {
-        name: 'HKDF',
-        hash: 'SHA-256',
-        salt: toArrayBuffer(saltDigest),
-        info: toArrayBuffer(utf8Encode('mg-e2ee-v1:mobile->desktop')),
-      },
-      ikm,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt']
-    ),
+    deriveAesKey('mg-e2ee-v1:desktop->mobile'),
+    deriveAesKey('mg-e2ee-v1:mobile->desktop'),
   ]);
 
   return { d2mKey, m2dKey };
