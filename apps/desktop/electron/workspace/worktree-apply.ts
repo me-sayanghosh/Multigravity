@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { simpleGit } from 'simple-git';
-import type { WorkspaceRoot } from '@multigravity/shared';
+import { getErrorMessage, type WorkspaceRoot } from '@multigravity/shared';
 
 export interface WorktreeApplyResult {
   appliedFiles: string[];
@@ -61,10 +61,7 @@ export async function applyWorktreeChangesToTarget(
     try {
       await targetGit.raw(['apply', '--check', tmpPatch]);
     } catch (err) {
-      throw new WorktreeApplyConflictError(
-        resolvedTarget,
-        err instanceof Error ? err.message : String(err)
-      );
+      throw new WorktreeApplyConflictError(resolvedTarget, getErrorMessage(err));
     }
 
     await targetGit.raw(['apply', tmpPatch]);

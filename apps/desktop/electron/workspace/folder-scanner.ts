@@ -3,11 +3,11 @@ import path from 'node:path';
 import type { FolderScanResult } from '@multigravity/shared';
 import { isPathIgnored, loadFolderIgnoreRules } from './ignore-policy.js';
 
-export const DEFAULT_MAX_FILES_WARN = 25000;
-export const DEFAULT_MAX_BYTES_WARN = 500 * 1024 * 1024;
-export const DEFAULT_SCAN_CAP_FILES = 50000;
+const DEFAULT_MAX_FILES_WARN = 25000;
+const DEFAULT_MAX_BYTES_WARN = 500 * 1024 * 1024;
+const DEFAULT_SCAN_CAP_FILES = 50000;
 
-export interface FolderScannerOptions {
+interface FolderScannerOptions {
   maxFilesWarn?: number;
   maxBytesWarn?: number;
   scanCapFiles?: number;

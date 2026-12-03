@@ -1,6 +1,28 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { simpleGit } from 'simple-git';
+import { getErrorMessage } from '@multigravity/shared';
+
+interface GitRepoInspection {
+  isGitRepo: boolean;
+  topLevel: string | null;
+  hasCommits: boolean;
+  headCommit: string | null;
+  isDirty: boolean;
+  isDetachedHead: boolean;
+}
+
+function emptyRepoInfo(partial: Partial<GitRepoInspection> = {}): GitRepoInspection {
+  return {
+    isGitRepo: false,
+    topLevel: null,
+    hasCommits: false,
+    headCommit: null,
+    isDirty: false,
+    isDetachedHead: false,
+    ...partial,
+  };
+}
 
 export interface WorktreeAllocation {
   isGitRepo: boolean;
@@ -20,37 +42,16 @@ export class GitWorktreeManager {
     fs.mkdirSync(this.worktreesRoot, { recursive: true, mode: 0o700 });
   }
 
-  async inspectGitRepo(folderPath: string): Promise<{
-    isGitRepo: boolean;
-    topLevel: string | null;
-    hasCommits: boolean;
-    headCommit: string | null;
-    isDirty: boolean;
-    isDetachedHead: boolean;
-  }> {
+  async inspectGitRepo(folderPath: string): Promise<GitRepoInspection> {
     const resolved = path.resolve(folderPath);
     if (!fs.existsSync(resolved)) {
-      return {
-        isGitRepo: false,
-        topLevel: null,
-        hasCommits: false,
-        headCommit: null,
-        isDirty: false,
-        isDetachedHead: false,
-      };
+      return emptyRepoInfo();
     }
     const git = simpleGit(resolved);
     try {
       const isRepo = await git.checkIsRepo();
       if (!isRepo) {
-        return {
-          isGitRepo: false,
-          topLevel: null,
-          hasCommits: false,
-          headCommit: null,
-          isDirty: false,
-          isDetachedHead: false,
-        };
+        return emptyRepoInfo();
       }
       const topLevel = (await git.revparse(['--show-toplevel'])).trim();
       const status = await git.status();
@@ -67,24 +68,10 @@ export class GitWorktreeManager {
           isDetachedHead: ref === 'HEAD',
         };
       } catch {
-        return {
-          isGitRepo: true,
-          topLevel,
-          hasCommits: false,
-          headCommit: null,
-          isDirty,
-          isDetachedHead: false,
-        };
+        return emptyRepoInfo({ isGitRepo: true, topLevel, isDirty });
       }
     } catch {
-      return {
-        isGitRepo: false,
-        topLevel: null,
-        hasCommits: false,
-        headCommit: null,
-        isDirty: false,
-        isDetachedHead: false,
-      };
+      return emptyRepoInfo();
     }
   }
 
@@ -132,7 +119,7 @@ export class GitWorktreeManager {
       } catch {
         // ignore cleanup error when parent path was blocked
       }
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = getErrorMessage(err);
       return {
         isGitRepo: true,
         repoTopLevel: info.topLevel,
