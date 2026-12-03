@@ -1,5 +1,7 @@
 import type { EffortLevel } from './entities.js';
 
+export const DEFAULT_MODEL_ID = 'gemini-4-hydrogen';
+
 export type AdjustableEffortLevel = Exclude<EffortLevel, 'fixed'>;
 
 export interface EffortOptionMeta {

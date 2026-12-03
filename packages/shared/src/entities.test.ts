@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ACCOUNT_STATUSES,
   ACCOUNT_STATUS_META,
+  getErrorMessage,
+  getFolderDisplayName,
   isAccountStatus,
   isLocalPermissionMode,
   LOCAL_PERMISSION_META,
@@ -127,5 +129,15 @@ describe('core domain entities and account statuses', () => {
     const scopedTask: Task = { ...task, projectFolder: project.folderPath };
     expect(project.accountId).toBe(account.id);
     expect(scopedTask.projectFolder).toBe('/repo');
+  });
+
+  it('extracts error messages and folder display names consistently', () => {
+    expect(getErrorMessage(new Error('boom'))).toBe('boom');
+    expect(getErrorMessage('raw string')).toBe('raw string');
+    expect(getErrorMessage(42)).toBe('42');
+
+    expect(getFolderDisplayName('/Users/dev/Multigravity/')).toBe('Multigravity');
+    expect(getFolderDisplayName('C:\\repo\\backend')).toBe('backend');
+    expect(getFolderDisplayName('/')).toBe('/');
   });
 });

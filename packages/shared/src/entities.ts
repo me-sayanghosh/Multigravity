@@ -271,3 +271,14 @@ export interface WorkspaceFileSuggestion {
 export function isAccountStatus(value: string): value is AccountStatus {
   return (ACCOUNT_STATUSES as readonly string[]).includes(value);
 }
+
+/** Extracts a human-readable message from an unknown thrown value. */
+export function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** Returns the trailing segment of a POSIX or Windows folder path. */
+export function getFolderDisplayName(folderPath: string): string {
+  const parts = folderPath.split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] ?? folderPath;
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_MODEL_ID,
   getEffortLabel,
   getEffortMenuLabel,
   parseAgyModelsList,
@@ -53,6 +54,7 @@ describe('model and effort catalog', () => {
   });
 
   it('prefers medium for new tasks when available', () => {
+    expect(DEFAULT_MODEL_ID).toBe('gemini-4-hydrogen');
     expect(resolveDefaultNewTaskEffort(['low', 'medium', 'high'])).toBe('medium');
     expect(resolveDefaultNewTaskEffort(['high'])).toBe('high');
     expect(resolveDefaultNewTaskEffort(['fixed'])).toBe('fixed');
