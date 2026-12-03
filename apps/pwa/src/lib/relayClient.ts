@@ -8,7 +8,7 @@ import {
 } from '@multigravity/crypto';
 import type { StoredPairingRecord } from './pairingStore';
 
-export type SocketConnectionState = 'disconnected' | 'connecting' | 'connected';
+type SocketConnectionState = 'disconnected' | 'connecting' | 'connected';
 
 export interface RelayClientStatus {
   socketState: SocketConnectionState;
@@ -18,7 +18,7 @@ export interface RelayClientStatus {
   error: string | null;
 }
 
-export interface DecryptedRemoteEvent {
+interface DecryptedRemoteEvent {
   kind: 'event' | 'pair_confirmed';
   event?: string;
   data?: unknown;
@@ -42,7 +42,7 @@ export interface WebSocketLike {
   ): void;
 }
 
-export type WebSocketFactory = (url: string) => WebSocketLike;
+type WebSocketFactory = (url: string) => WebSocketLike;
 
 const WS_OPEN = 1;
 

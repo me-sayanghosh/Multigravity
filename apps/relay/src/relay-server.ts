@@ -241,15 +241,13 @@ export class RelayServer {
       this.handleMessage(session, raw);
     });
 
-    ws.on('close', () => {
+    const cleanupConnection = () => {
       this.detachSession(session);
       this.sessions.delete(ws);
-    });
+    };
 
-    ws.on('error', () => {
-      this.detachSession(session);
-      this.sessions.delete(ws);
-    });
+    ws.on('close', cleanupConnection);
+    ws.on('error', cleanupConnection);
   }
 
   private sendJson(ws: WebSocket, payload: unknown): void {
@@ -587,40 +585,38 @@ export class RelayServer {
     return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
   }
 
-  private async handleHttpRequest(
-    req: http.IncomingMessage,
-    res: http.ServerResponse
-  ): Promise<void> {
-    const corsHeaders = {
+  private sendHttpJson(res: http.ServerResponse, statusCode: number, payload?: unknown): void {
+    res.writeHead(statusCode, {
       'access-control-allow-origin': '*',
       'access-control-allow-methods': 'GET, POST, OPTIONS',
       'access-control-allow-headers': 'content-type',
       'content-type': 'application/json',
-    };
+    });
+    res.end(payload === undefined ? undefined : JSON.stringify(payload));
+  }
 
+  private async handleHttpRequest(
+    req: http.IncomingMessage,
+    res: http.ServerResponse
+  ): Promise<void> {
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, corsHeaders);
-      res.end();
+      this.sendHttpJson(res, 204);
       return;
     }
 
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname === '/healthz' && req.method === 'GET') {
-      res.writeHead(200, corsHeaders);
-      res.end(
-        JSON.stringify({
-          status: 'ok',
-          service: 'multigravity-relay',
-          rooms: this.rooms.size,
-          connections: this.sessions.size,
-        })
-      );
+      this.sendHttpJson(res, 200, {
+        status: 'ok',
+        service: 'multigravity-relay',
+        rooms: this.rooms.size,
+        connections: this.sessions.size,
+      });
       return;
     }
 
     if (url.pathname === '/push/vapid-public-key' && req.method === 'GET') {
-      res.writeHead(200, corsHeaders);
-      res.end(JSON.stringify({ publicKey: this.pushService.getVapidPublicKey() }));
+      this.sendHttpJson(res, 200, { publicKey: this.pushService.getVapidPublicKey() });
       return;
     }
 
@@ -631,16 +627,13 @@ export class RelayServer {
         const deviceId = String(body.deviceId ?? '');
         const subscription = body.subscription as PushSubscription | undefined;
         if (!roomId || !deviceId || !subscription?.endpoint) {
-          res.writeHead(400, corsHeaders);
-          res.end(JSON.stringify({ error: 'roomId, deviceId, and valid subscription required' }));
+          this.sendHttpJson(res, 400, { error: 'roomId, deviceId, and valid subscription required' });
           return;
         }
         this.pushService.subscribe(roomId, deviceId, subscription);
-        res.writeHead(201, corsHeaders);
-        res.end(JSON.stringify({ subscribed: true }));
+        this.sendHttpJson(res, 201, { subscribed: true });
       } catch {
-        res.writeHead(400, corsHeaders);
-        res.end(JSON.stringify({ error: 'Invalid subscription payload' }));
+        this.sendHttpJson(res, 400, { error: 'Invalid subscription payload' });
       }
       return;
     }
@@ -656,8 +649,7 @@ export class RelayServer {
             eventType !== 'approval_needed' &&
             eventType !== 'quota_hit')
         ) {
-          res.writeHead(400, corsHeaders);
-          res.end(JSON.stringify({ error: 'Invalid push dispatch parameters' }));
+          this.sendHttpJson(res, 400, { error: 'Invalid push dispatch parameters' });
           return;
         }
         const result = await this.pushService.dispatch({
@@ -671,17 +663,14 @@ export class RelayServer {
             taskId: String(body.taskId ?? ''),
           },
         });
-        res.writeHead(200, corsHeaders);
-        res.end(JSON.stringify(result));
+        this.sendHttpJson(res, 200, result);
       } catch {
-        res.writeHead(400, corsHeaders);
-        res.end(JSON.stringify({ error: 'Invalid dispatch body' }));
+        this.sendHttpJson(res, 400, { error: 'Invalid dispatch body' });
       }
       return;
     }
 
-    res.writeHead(404, corsHeaders);
-    res.end(JSON.stringify({ error: 'Not found' }));
+    this.sendHttpJson(res, 404, { error: 'Not found' });
   }
 
   private pruneStaleSessions(): void {

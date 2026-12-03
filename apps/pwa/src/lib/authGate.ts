@@ -15,7 +15,7 @@ import {
 
 export type AuthGateStatus = 'unpaired' | 'expired' | 'needs_setup' | 'locked' | 'unlocked';
 
-export interface StoredAuthConfig {
+interface StoredAuthConfig {
   pinSaltB64: string;
   pinHashB64: string;
   passkeyCredentialIdB64: string | null;
@@ -29,7 +29,7 @@ export interface WebAuthnDriver {
 }
 
 const AUTH_STORAGE_KEY = 'mg_pwa_auth_v1';
-export const DEFAULT_IDLE_LOCK_MS = 5 * 60_000;
+const DEFAULT_IDLE_LOCK_MS = 5 * 60_000;
 
 async function hashPin(pin: string, saltB64: string): Promise<string> {
   const input = concatBytes(fromBase64Url(saltB64), utf8Encode(pin));
@@ -39,7 +39,7 @@ async function hashPin(pin: string, saltB64: string): Promise<string> {
   return toBase64Url(digest);
 }
 
-export function createBrowserWebAuthnDriver(): WebAuthnDriver {
+function createBrowserWebAuthnDriver(): WebAuthnDriver {
   return {
     isSupported() {
       return (
@@ -92,7 +92,7 @@ export function createBrowserWebAuthnDriver(): WebAuthnDriver {
   };
 }
 
-export function isSessionExpired(
+function isSessionExpired(
   record: Pick<StoredPairingRecord, 'sessionExpiresAt'> | null,
   now = Date.now()
 ): boolean {

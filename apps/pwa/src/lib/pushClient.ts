@@ -13,7 +13,7 @@ function base64UrlToUint8Array(base64Url: string): Uint8Array {
   return bytes;
 }
 
-export interface WebPushSubscribeResult {
+interface WebPushSubscribeResult {
   subscribed: boolean;
   subscription?: PushSubscriptionJSON;
 }
