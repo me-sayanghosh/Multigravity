@@ -22,7 +22,7 @@ afterEach(() => {
   }
 });
 
-describe('Central log & SQLite redaction middleware (Step 058)', () => {
+describe('Central log & SQLite redaction middleware', () => {
   it('masks OAuth tokens, API keys, and auth URLs in rotating log files', () => {
     const dataDir = makeTempDir('mg-logger-');
     const logger = new RedactedLogger(dataDir, { maxBytes: 350, maxFiles: 2 });

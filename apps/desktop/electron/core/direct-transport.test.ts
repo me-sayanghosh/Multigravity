@@ -28,7 +28,7 @@ async function waitFor<T>(fn: () => T | undefined, timeoutMs = 2500): Promise<T>
   throw new Error('Timed out waiting for direct transport condition');
 }
 
-describe('Tailscale / Direct Private Network Transport (Step 113)', () => {
+describe('Tailscale / Direct Private Network Transport', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {

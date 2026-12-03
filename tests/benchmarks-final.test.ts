@@ -31,7 +31,7 @@ async function waitFor(predicate: () => boolean, timeoutMs = 4500): Promise<void
   throw new Error('Timed out waiting for benchmark condition');
 }
 
-describe('Final PRD Performance & Accuracy Benchmark Suite (Step 116)', () => {
+describe('Final PRD Performance & Accuracy Benchmark Suite', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {

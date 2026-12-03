@@ -17,7 +17,7 @@ import { createMemoryStorage, ingestPairingUrl, loadPairingSession } from '../li
 import { PwaRelayClient, type WebSocketLike } from '../lib/relayClient';
 import { FALLBACK_REMOTE_MODELS, MobilePromptComposer } from './MobilePromptComposer';
 
-describe('PWA MobilePromptComposer (Step 101)', () => {
+describe('PWA MobilePromptComposer', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {

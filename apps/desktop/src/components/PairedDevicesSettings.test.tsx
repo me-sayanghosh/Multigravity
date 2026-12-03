@@ -10,7 +10,7 @@ import { openSqliteDatabase } from '../../electron/db/sqlite';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
 import { QrPairingModal, sanitizeQrUrlForDisplay } from './QrPairingModal';
 
-describe('PairedDevicesSettings & QrPairingModal (Step 095)', () => {
+describe('PairedDevicesSettings & QrPairingModal', () => {
   const dirs: string[] = [];
 
   afterEach(() => {

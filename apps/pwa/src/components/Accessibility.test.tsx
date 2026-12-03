@@ -10,7 +10,7 @@ import { MobileDiffReviewScreen } from './MobileDiffReviewScreen';
 import { MobileLiveOutputScreen } from './MobileLiveOutputScreen';
 import { FALLBACK_REMOTE_MODELS, MobilePromptComposer } from './MobilePromptComposer';
 
-describe('PWA Mobile Accessibility Audit (Step 115)', () => {
+describe('PWA Mobile Accessibility Audit', () => {
   it('verifies landmarks, live regions, alertdialogs, labels, and focus-visible rules across all PWA views', () => {
     const css = readFileSync(path.resolve(process.cwd(), 'apps/pwa/src/styles/pwa.css'), 'utf8');
     expect(css).toContain(':focus-visible');

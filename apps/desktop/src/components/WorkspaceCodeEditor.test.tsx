@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceCodeEditor } from './WorkspaceCodeEditor';
 
-describe('WorkspaceCodeEditor (Step 109)', () => {
+describe('WorkspaceCodeEditor', () => {
   it('renders file tree, multi-tab strip, dirty indicator, syntax badge, and read-only lock', () => {
     const html = renderToStaticMarkup(
       <WorkspaceCodeEditor

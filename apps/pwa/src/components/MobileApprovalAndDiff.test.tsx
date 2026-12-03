@@ -19,7 +19,7 @@ import { PwaRelayClient, type WebSocketLike } from '../lib/relayClient';
 import { MobileApprovalBanner } from './MobileApprovalBanner';
 import { MobileDiffReviewScreen } from './MobileDiffReviewScreen';
 
-describe('PWA Remote Approval & Diff Review Screens (Step 102)', () => {
+describe('PWA Remote Approval & Diff Review Screens', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {

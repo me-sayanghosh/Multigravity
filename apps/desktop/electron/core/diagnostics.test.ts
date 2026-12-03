@@ -20,7 +20,7 @@ afterEach(() => {
   }
 });
 
-describe('Redacted Diagnostic Bundle Exporter (Step 075)', () => {
+describe('Redacted Diagnostic Bundle Exporter', () => {
   it('exports versions, engine health, DB table counts, and redacted logs with zero secrets or user code', async () => {
     const dataDir = makeTempDir('mg-diag-');
     const core = new AppCore({
@@ -66,7 +66,7 @@ describe('Redacted Diagnostic Bundle Exporter (Step 075)', () => {
   });
 });
 
-describe('Linux Packaging & D-Bus / Secret Service Diagnostics (Step 114)', () => {
+describe('Linux Packaging & D-Bus / Secret Service Diagnostics', () => {
   it('checks Linux D-Bus session bus and Secret Service availability cleanly', () => {
     const nonLinux = inspectLinuxSecretAndDbusEnvironment({ platform: 'darwin' });
     expect(nonLinux.applicable).toBe(false);

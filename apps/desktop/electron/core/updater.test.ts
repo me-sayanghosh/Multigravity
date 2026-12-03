@@ -11,7 +11,7 @@ class MockAutoUpdaterDriver extends EventEmitter implements AutoUpdaterDriver {
   quitAndInstall = vi.fn();
 }
 
-describe('AppUpdaterManager (Step 063)', () => {
+describe('AppUpdaterManager', () => {
   it('tracks available, downloading progress, downloaded, and restart install transitions', async () => {
     const bus = new AppEventBus();
     const driver = new MockAutoUpdaterDriver();

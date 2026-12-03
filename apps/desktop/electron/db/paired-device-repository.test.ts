@@ -6,7 +6,7 @@ import { ALL_MIGRATIONS } from './migrations.js';
 import { PairedDeviceRepository } from './repositories.js';
 import { openSqliteDatabase } from './sqlite.js';
 
-describe('PairedDeviceRepository (Step 092)', () => {
+describe('PairedDeviceRepository', () => {
   const dirs: string[] = [];
 
   afterEach(() => {

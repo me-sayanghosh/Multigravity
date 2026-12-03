@@ -25,7 +25,7 @@ async function waitFor(predicate: () => boolean, timeoutMs = 4000): Promise<void
   throw new Error('Timed out waiting for E2E remote assertion');
 }
 
-describe('Desktop <-> Relay <-> PWA End-to-End Suite (Step 105)', () => {
+describe('Desktop <-> Relay <-> PWA End-to-End Suite', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {

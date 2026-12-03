@@ -28,7 +28,7 @@ async function waitForMessage(
   throw new Error(`Timed out waiting for message. Received: ${JSON.stringify(messages)}`);
 }
 
-describe('RelayServer blind forwarding & rate limits (Step 090)', () => {
+describe('RelayServer blind forwarding & rate limits', () => {
   const servers: RelayServer[] = [];
 
   afterEach(async () => {

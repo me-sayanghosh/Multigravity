@@ -20,7 +20,7 @@ afterEach(() => {
   }
 });
 
-describe('ChatCompactionService (Step 082)', () => {
+describe('ChatCompactionService', () => {
   it('compacts older turns cleanly when threshold is exceeded while keeping recent turns intact', async () => {
     const dataDir = makeTempDir('mg-compact-');
     const core = new AppCore({ dataDir, adapter: new MockEngineAdapter() });

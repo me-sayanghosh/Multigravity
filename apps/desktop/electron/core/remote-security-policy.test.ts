@@ -73,7 +73,7 @@ async function waitFor<T>(
   throw new Error('Timed out waiting for condition');
 }
 
-describe('RemoteBridge Security Policy (Step 094)', () => {
+describe('RemoteBridge Security Policy', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {

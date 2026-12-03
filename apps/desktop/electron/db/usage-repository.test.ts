@@ -3,7 +3,7 @@ import { ALL_MIGRATIONS } from './migrations.js';
 import { AccountRepository, TaskRepository, UsageRepository } from './repositories.js';
 import { openSqliteDatabase } from './sqlite.js';
 
-describe('UsageRepository (Step 079 / FR11)', () => {
+describe('UsageRepository (FR11)', () => {
   it('persists and aggregates per-account, per-task, and per-folder token metrics accurately', () => {
     const conn = openSqliteDatabase(':memory:');
     try {

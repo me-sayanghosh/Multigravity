@@ -9,7 +9,7 @@ import {
 import { PwaAuthManager, type WebAuthnDriver } from './authGate';
 import { createMemoryStorage, ingestPairingUrl } from './pairingStore';
 
-describe('PWA Passkey/PIN Auth Gate & Auto-Expiring Sessions (Step 098)', () => {
+describe('PWA Passkey/PIN Auth Gate & Auto-Expiring Sessions', () => {
   it('blocks data access while locked, verifies salted PIN + Passkey, and blocks expired sessions', async () => {
     const storage = createMemoryStorage();
     const passkeyDriver: WebAuthnDriver = {

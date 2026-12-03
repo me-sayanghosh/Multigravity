@@ -20,7 +20,7 @@ import {
   verifySignature,
 } from './index.js';
 
-describe('@multigravity/crypto E2EE library (Step 089)', () => {
+describe('@multigravity/crypto E2EE library', () => {
   it('derives identical directional AES-256-GCM keys and detects ciphertext/header tampering', async () => {
     const desktopEcdh = await generateEcdhKeyPair();
     const mobileEcdh = await generateEcdhKeyPair();

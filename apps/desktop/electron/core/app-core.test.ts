@@ -72,7 +72,7 @@ describe('AppCore isolated sign-in and persistence', () => {
     }
   });
 
-  it('records edited commands when approving risky actions (Step 070)', async () => {
+  it('records edited commands when approving risky actions', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-edit-'));
     const adapter = new MockEngineAdapter();
     adapter.requirePermissionOnPrompt = true;

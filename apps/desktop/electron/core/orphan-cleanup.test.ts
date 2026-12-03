@@ -20,7 +20,7 @@ afterEach(() => {
   }
 });
 
-describe('Startup Orphan PID & Worktree Cleanup (Step 071)', () => {
+describe('Startup Orphan PID & Worktree Cleanup', () => {
   it('terminates stale orphan PIDs and removes abandoned worktree folders safely on startup', async () => {
     const dataDir = makeTempDir('mg-orphan-');
 

@@ -21,7 +21,7 @@ afterEach(() => {
   }
 });
 
-describe('NotificationService (Step 084 / FR13)', () => {
+describe('NotificationService (FR13)', () => {
   it('fires deduplicated, throttled notifications on task_done, approval_needed, and quota_hit with click-to-focus', () => {
     const dir = makeTempDir('mg-notif-');
     const conn = openSqliteDatabase(path.join(dir, 'test.sqlite'));

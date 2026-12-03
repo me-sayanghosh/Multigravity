@@ -22,7 +22,7 @@ afterEach(() => {
   }
 });
 
-describe('Gate 3 Readiness Checklist (Step 077)', () => {
+describe('Gate 3 Readiness Checklist', () => {
   it('onboards up to 6 accounts in well under 2 minutes and executes parallel worktrees with zero cross-account sign-outs', async () => {
     const tmp = makeTempDir('mg-gate3-');
     const dataDir = path.join(tmp, 'appdata');

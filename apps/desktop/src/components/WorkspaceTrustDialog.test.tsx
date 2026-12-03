@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceTrustDialog } from './WorkspaceTrustDialog';
 
-describe('WorkspaceTrustDialog (Step 072)', () => {
+describe('WorkspaceTrustDialog', () => {
   it('renders nothing when no pending untrusted folders exist', () => {
     const html = renderToStaticMarkup(
       <WorkspaceTrustDialog candidates={[]} onConfirm={() => {}} onCancel={() => {}} />

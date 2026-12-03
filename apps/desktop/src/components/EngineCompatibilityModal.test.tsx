@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { EngineCompatibilityModal } from './EngineCompatibilityModal';
 
-describe('EngineCompatibilityModal (Step 060)', () => {
+describe('EngineCompatibilityModal', () => {
   it('renders nothing when engine is compatible or dismissed', () => {
     const ok = renderToStaticMarkup(
       <EngineCompatibilityModal

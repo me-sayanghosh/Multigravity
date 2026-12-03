@@ -8,7 +8,7 @@ import {
   locateAgyBinary,
 } from './agy-adapter.js';
 
-describe('Windows packaging & cross-platform path compatibility (Step 066)', () => {
+describe('Windows packaging & cross-platform path compatibility', () => {
   it('resolves APPDATA/LOCALAPPDATA and .exe/.cmd candidates cleanly on win32', () => {
     const candidates = getCandidateAgyPaths('win32', 'C:\\Users\\Sayan', {
       LOCALAPPDATA: 'C:\\Users\\Sayan\\AppData\\Local',

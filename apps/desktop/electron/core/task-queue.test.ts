@@ -19,7 +19,7 @@ afterEach(() => {
   }
 });
 
-describe('AccountTaskQueue & Auto-Dispatch (Step 085 / FR14)', () => {
+describe('AccountTaskQueue & Auto-Dispatch (FR14)', () => {
   it('supports enqueue, reorder, remove, and strict per-account FIFO auto-dispatch', async () => {
     const dataDir = makeTempDir('mg-queue-');
     const adapter = new MockEngineAdapter();

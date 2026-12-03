@@ -18,7 +18,7 @@ import {
   loadStoredPairingRecord,
 } from './pairingStore';
 
-describe('PWA pairing ingestion & WebCrypto key persistence (Step 097)', () => {
+describe('PWA pairing ingestion & WebCrypto key persistence', () => {
   it('ingests QR URL fragment, persists WebCrypto keys, and decrypts vectors from @multigravity/crypto', async () => {
     const storage = createMemoryStorage();
     const desktopEcdh = await generateEcdhKeyPair();

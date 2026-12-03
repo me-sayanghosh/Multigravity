@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AppCore } from '../core/app-core.js';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 
-describe('WorkspacePresetRepository & Multi-Account Launch (Step 111)', () => {
+describe('WorkspacePresetRepository & Multi-Account Launch', () => {
   const dirs: string[] = [];
 
   afterEach(() => {

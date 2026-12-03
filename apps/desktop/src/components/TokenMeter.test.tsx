@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TokenMeter, formatTokenCount } from './TokenMeter';
 
-describe('TokenMeter UI Widget (Step 081 / FR11)', () => {
+describe('TokenMeter UI Widget (FR11)', () => {
   it('formats token counts cleanly and renders collapsed summary beside effort', () => {
     expect(formatTokenCount(420)).toBe('420');
     expect(formatTokenCount(1460)).toBe('1.5k');

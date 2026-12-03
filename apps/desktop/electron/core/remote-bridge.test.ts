@@ -89,7 +89,7 @@ async function waitFor<T>(fn: () => T | undefined, timeoutMs = 2500): Promise<T>
   throw new Error('Timed out waiting for condition');
 }
 
-describe('RemoteBridge outbound E2EE bridge (Step 093)', () => {
+describe('RemoteBridge outbound E2EE bridge', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {
@@ -194,7 +194,7 @@ describe('RemoteBridge outbound E2EE bridge (Step 093)', () => {
     });
     expect(decryptedEvent.kind).toBe('event');
 
-    // Step 102 verification: risky engine prompt triggers permission_request, remote responds -> engine resumes to completion
+    // risky engine prompt triggers permission_request, remote responds -> engine resumes to completion
     adapter.requirePermissionOnPrompt = true;
     const task = await core.createTask({
       accountId: account.id,

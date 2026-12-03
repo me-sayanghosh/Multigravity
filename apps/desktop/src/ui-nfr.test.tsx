@@ -6,7 +6,7 @@ import { AccountRail, groupAccountTasksByFolder } from './components/AccountRail
 import { MessageStream } from './components/MessageStream';
 import { useAppStore } from './store/appStore';
 
-describe('UI NFR Benchmark (Step 069)', () => {
+describe('UI NFR Benchmark', () => {
   it('keeps UI store batching + virtualized MessageStream render under 100ms across 6 rapid agent streams', () => {
     useAppStore.getState().reset();
     const events: AppEvent[] = [];

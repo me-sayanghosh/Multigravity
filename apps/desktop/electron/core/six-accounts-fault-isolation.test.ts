@@ -20,7 +20,7 @@ afterEach(() => {
   }
 });
 
-describe('6-Account Concurrency & Fault-Isolation Stress Test (Step 061)', () => {
+describe('6-Account Concurrency & Fault-Isolation Stress Test', () => {
   it('isolates crashes, quota hits, and auth errors across 6 simultaneous accounts without degrading healthy accounts', async () => {
     const dataDir = makeTempDir('mg-stress-6-');
     const adapter = new MockEngineAdapter();

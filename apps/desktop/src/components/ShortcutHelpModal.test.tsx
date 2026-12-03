@@ -7,7 +7,7 @@ import {
   restoreFocusTarget,
 } from './ShortcutHelpModal';
 
-describe('ShortcutHelpModal & Focus Trap (Step 073)', () => {
+describe('ShortcutHelpModal & Focus Trap', () => {
   it('renders nothing when closed and renders full shortcut cheatsheet dialog when open', () => {
     expect(renderToStaticMarkup(<ShortcutHelpModal open={false} onClose={() => {}} />)).toBe('');
 

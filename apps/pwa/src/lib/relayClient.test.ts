@@ -80,7 +80,7 @@ async function waitFor(predicate: () => boolean, timeoutMs = 2500): Promise<void
   throw new Error('Timed out waiting for relay client condition');
 }
 
-describe('PwaRelayClient auto-reconnect & desktop offline/online state (Step 099)', () => {
+describe('PwaRelayClient auto-reconnect & desktop offline/online state', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {

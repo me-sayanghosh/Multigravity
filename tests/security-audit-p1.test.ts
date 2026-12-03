@@ -20,7 +20,7 @@ import { PwaAuthManager } from '../apps/pwa/src/lib/authGate.js';
 import { createMemoryStorage, ingestPairingUrl } from '../apps/pwa/src/lib/pairingStore.js';
 import { formatDesktopStatusBanner } from '../apps/pwa/src/lib/relayClient.js';
 
-describe('P1 Remote Control Security Audit Suite (Step 107)', () => {
+describe('P1 Remote Control Security Audit Suite', () => {
   it('verifies desktop RemoteBridge opens zero inbound listening ports in source', () => {
     const bridgeSource = fs.readFileSync(
       path.resolve(process.cwd(), 'apps/desktop/electron/core/remote-bridge.ts'),

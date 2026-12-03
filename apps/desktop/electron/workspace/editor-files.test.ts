@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AppCore } from '../core/app-core.js';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 
-describe('WorkspaceCodeEditor FS IPC & Live Diff Refresh (Step 110)', () => {
+describe('WorkspaceCodeEditor FS IPC & Live Diff Refresh', () => {
   const dirs: string[] = [];
 
   afterEach(async () => {

@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRelayServer, type RelayServer } from './index.js';
 
-describe('Relay Web Push (VAPID) & PWA Service Worker handler (Step 103)', () => {
+describe('Relay Web Push (VAPID) & PWA Service Worker handler', () => {
   const servers: RelayServer[] = [];
 
   afterEach(async () => {

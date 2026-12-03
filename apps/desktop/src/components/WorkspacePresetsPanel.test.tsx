@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WorkspacePresetsPanel } from './WorkspacePresetsPanel';
 
-describe('WorkspacePresetsPanel (Step 111)', () => {
+describe('WorkspacePresetsPanel', () => {
   it('renders saved presets with slot counts and 1-click launch control', () => {
     const html = renderToStaticMarkup(
       <WorkspacePresetsPanel

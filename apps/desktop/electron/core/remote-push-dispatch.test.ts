@@ -73,7 +73,7 @@ async function waitFor(predicate: () => boolean, timeoutMs = 2500): Promise<void
   throw new Error('Timed out waiting for push dispatch');
 }
 
-describe('RemoteBridge -> Relay Web Push Dispatch (Step 104)', () => {
+describe('RemoteBridge -> Relay Web Push Dispatch', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {

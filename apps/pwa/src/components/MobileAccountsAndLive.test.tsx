@@ -4,7 +4,7 @@ import { useRemoteStore } from '../store/remoteStore';
 import { MobileAccountsScreen } from './MobileAccountsScreen';
 import { MobileLiveOutputScreen } from './MobileLiveOutputScreen';
 
-describe('PWA Mobile Accounts & Live Output Screens (Step 100)', () => {
+describe('PWA Mobile Accounts & Live Output Screens', () => {
   beforeEach(() => {
     useRemoteStore.getState().reset();
   });

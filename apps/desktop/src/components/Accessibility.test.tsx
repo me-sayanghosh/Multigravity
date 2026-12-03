@@ -34,7 +34,7 @@ import { WorkspaceCodeEditor } from './WorkspaceCodeEditor';
 import { WorkspacePresetsPanel } from './WorkspacePresetsPanel';
 import { WorkspaceTrustDialog } from './WorkspaceTrustDialog';
 
-describe('Accessibility & Non-Color-Only Status Enforcement (Step 057)', () => {
+describe('Accessibility & Non-Color-Only Status Enforcement', () => {
   it('enforces icon + text + role="status" + aria-live + aria-label on every StatusBadge', () => {
     for (const status of ACCOUNT_STATUSES) {
       const html = renderToStaticMarkup(<StatusBadge status={status} />);

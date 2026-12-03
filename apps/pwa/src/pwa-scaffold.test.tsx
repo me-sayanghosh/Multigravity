@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
 
-describe('PWA Scaffold, Manifest, and Service Worker (Step 096)', () => {
+describe('PWA Scaffold, Manifest, and Service Worker', () => {
   const pwaDir = path.resolve(process.cwd(), 'apps/pwa');
 
   it('validates manifest.webmanifest schema and mobile viewport html', () => {

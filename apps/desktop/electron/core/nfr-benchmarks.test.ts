@@ -20,7 +20,7 @@ afterEach(() => {
   }
 });
 
-describe('Backend NFR Benchmarks (Step 069)', () => {
+describe('Backend NFR Benchmarks', () => {
   it('boots AppCore + SQLite + migrations in well under 5000ms', async () => {
     const dataDir = makeTempDir('mg-nfr-boot-');
     const t0 = performance.now();

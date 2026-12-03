@@ -6,7 +6,7 @@ import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
 import { buildTaskExportBundle } from './task-exporter.js';
 
-describe('Task History Exporter JSON & Markdown with Secret Redaction (Step 112)', () => {
+describe('Task History Exporter JSON & Markdown with Secret Redaction', () => {
   const dirs: string[] = [];
 
   afterEach(() => {

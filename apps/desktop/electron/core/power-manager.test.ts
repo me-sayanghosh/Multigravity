@@ -37,7 +37,7 @@ function createSpyDriver() {
   return driver;
 }
 
-describe('PowerManager & keepAwake toggle (Step 059)', () => {
+describe('PowerManager & keepAwake toggle', () => {
   it('starts powerSaveBlocker only when enabled AND tasks are running, and stops when idle', () => {
     const driver = createSpyDriver();
     const pm = new PowerManager(driver);

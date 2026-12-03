@@ -53,7 +53,7 @@ async function waitForMsg(
   throw new Error(`Timed out waiting for relay message. Got: ${JSON.stringify(messages)}`);
 }
 
-describe('RelayServer end-to-end E2EE integration (Step 091)', () => {
+describe('RelayServer end-to-end E2EE integration', () => {
   const servers: RelayServer[] = [];
 
   afterEach(async () => {
