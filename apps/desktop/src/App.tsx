@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   APP_NAME,
+  DEFAULT_IGNORE_PATTERNS,
+  DEFAULT_MODEL_ID,
+  getErrorMessage,
+  getFolderDisplayName,
   type Account,
   type EffortLevel,
   type LocalPermissionMode,
@@ -101,7 +105,7 @@ export function App() {
   const [uiError, setUiError] = useState<string | null>(null);
 
   const reportError = (err: unknown) => {
-    setUiError(err instanceof Error ? err.message : String(err));
+    setUiError(getErrorMessage(err));
   };
 
   const accounts = accountOrder
@@ -136,7 +140,7 @@ export function App() {
           {
             folderPath: activeProjectPath,
             mode: scopedProjectObj?.defaultMode ?? ('editable' as const),
-            ignorePatterns: ['node_modules', 'dist', 'build', '.git'],
+            ignorePatterns: [...DEFAULT_IGNORE_PATTERNS],
           },
           ...baseDraftFolders,
         ]
@@ -257,16 +261,11 @@ export function App() {
         .map((item) => ({
           folderPath: item.folderPath,
           mode,
-          ignorePatterns: ['node_modules', 'dist', 'build', '.git'],
+          ignorePatterns: [...DEFAULT_IGNORE_PATTERNS],
           scan: item.scan,
         }));
       return { ...prev, [accountId]: [...existing, ...added] };
     });
-  };
-
-  const isMissingIpcHandlerError = (err: unknown): boolean => {
-    const msg = err instanceof Error ? err.message : String(err);
-    return /no handler registered|is not a function/i.test(msg);
   };
 
   const applyEventBatch = useAppStore((s) => s.applyEventBatch);
@@ -279,46 +278,14 @@ export function App() {
     setUiError(null);
     attachDraftFolders(accountId, items, mode);
     const bridge = window.multigravity;
-    let staleMainProcess = false;
     if (bridge) {
-      for (const item of items) {
-        try {
-          if (typeof bridge.connectAccountFolder === 'function') {
-            await bridge.connectAccountFolder(accountId, item.folderPath, mode);
-          } else {
-            staleMainProcess = true;
-          }
-        } catch (err) {
-          if (isMissingIpcHandlerError(err)) {
-            staleMainProcess = true;
-            const now = Date.now();
-            const displayName =
-              item.folderPath.split(/[\\/]/).filter(Boolean).pop() ?? item.folderPath;
-            applyEventBatch([
-              {
-                type: 'account:project-added',
-                accountId,
-                project: {
-                  id: `local-${now}-${displayName}`,
-                  accountId,
-                  folderPath: item.folderPath,
-                  displayName,
-                  defaultMode: mode,
-                  createdAt: now,
-                  lastUsedAt: now,
-                },
-              },
-            ]);
-          } else {
-            reportError(err);
-          }
+      try {
+        for (const item of items) {
+          await bridge.connectAccountFolder(accountId, item.folderPath, mode);
         }
+      } catch (err) {
+        reportError(err);
       }
-    }
-    if (staleMainProcess) {
-      setUiError(
-        'Folder attached for this session. Restart the Multi-Gravity desktop app to update the background process.'
-      );
     }
     const last = items[items.length - 1];
     if (last) {
@@ -439,15 +406,7 @@ export function App() {
         [accountId]: (prev[accountId] ?? []).filter((f) => f.folderPath !== folderPath),
       }));
     } catch (err) {
-      if (isMissingIpcHandlerError(err)) {
-        applyEventBatch([{ type: 'account:project-removed', accountId, folderPath }]);
-        setFoldersByAccount((prev) => ({
-          ...prev,
-          [accountId]: (prev[accountId] ?? []).filter((f) => f.folderPath !== folderPath),
-        }));
-      } else {
-        reportError(err);
-      }
+      reportError(err);
     }
   };
 
@@ -492,9 +451,7 @@ export function App() {
       const models = await bridge.refreshAccountModels(activeAccount.id);
       setModelsForAccount(activeAccount.id, models);
     } catch (err) {
-      if (!isMissingIpcHandlerError(err)) {
-        reportError(err);
-      }
+      reportError(err);
     } finally {
       setRefreshingModels(false);
     }
@@ -512,14 +469,7 @@ export function App() {
       const updated = await bridge.updateTaskConfig(taskId, model, effort);
       applyEventBatch([{ type: 'task:updated', task: updated }]);
     } catch (err) {
-      if (isMissingIpcHandlerError(err)) {
-        const existing = (tasksByAccount[activeAccount.id] ?? []).find((t) => t.id === taskId);
-        if (existing) {
-          applyEventBatch([{ type: 'task:updated', task: { ...existing, model, effort } }]);
-        }
-      } else {
-        reportError(err);
-      }
+      reportError(err);
     }
   };
 
@@ -535,19 +485,7 @@ export function App() {
         applyEventBatch([{ type: 'task:updated', task: updated }]);
       }
     } catch (err) {
-      if (isMissingIpcHandlerError(err)) {
-        setSettings({ ...settings, permissionMode: mode });
-        if (taskId && activeAccount) {
-          const existing = (tasksByAccount[activeAccount.id] ?? []).find((t) => t.id === taskId);
-          if (existing) {
-            applyEventBatch([
-              { type: 'task:updated', task: { ...existing, permissionMode: mode } },
-            ]);
-          }
-        }
-      } else {
-        reportError(err);
-      }
+      reportError(err);
     }
   };
 
@@ -693,10 +631,7 @@ export function App() {
                       /
                     </span>
                     <span className="mg-topbar-folder">
-                      {(activeTask?.projectFolder ?? activeProjectPath ?? '')
-                        .split(/[\\/]/)
-                        .filter(Boolean)
-                        .pop()}
+                      {getFolderDisplayName(activeTask?.projectFolder ?? activeProjectPath ?? '')}
                     </span>
                   </>
                 )}
@@ -883,7 +818,7 @@ export function App() {
                 return {
                   accountId: acc.id,
                   title: `${name} (${acc.label})`,
-                  model: task?.model ?? 'gemini-4-hydrogen',
+                  model: task?.model ?? DEFAULT_MODEL_ID,
                   effort: task?.effort ?? 'medium',
                   folders: folders.map((f) => ({
                     folderPath: f.folderPath,
