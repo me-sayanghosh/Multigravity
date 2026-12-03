@@ -10,7 +10,8 @@ import {
   Rows2,
   X,
 } from 'lucide-react';
-import type { ChangeSet } from '@multigravity/shared';
+import { getErrorMessage, type ChangeSet } from '@multigravity/shared';
+import { inferMonacoLanguage } from '../lib/monacoLanguage';
 
 export interface DiffSideRow {
   leftNum: number | null;
@@ -124,36 +125,6 @@ export function reconstructBeforeAfterFromPatch(patchText: string): {
   };
 }
 
-const EXTENSION_LANGUAGE_MAP: Record<string, string> = {
-  ts: 'typescript',
-  tsx: 'typescript',
-  mts: 'typescript',
-  cts: 'typescript',
-  js: 'javascript',
-  jsx: 'javascript',
-  mjs: 'javascript',
-  cjs: 'javascript',
-  json: 'json',
-  css: 'css',
-  scss: 'scss',
-  html: 'html',
-  md: 'markdown',
-  py: 'python',
-  rs: 'rust',
-  go: 'go',
-  yml: 'yaml',
-  yaml: 'yaml',
-  sql: 'sql',
-  sh: 'shell',
-  zsh: 'shell',
-};
-
-export function inferMonacoLanguage(filePath: string | null): string {
-  if (!filePath) return 'plaintext';
-  const ext = filePath.split('.').pop()?.toLowerCase() ?? '';
-  return EXTENSION_LANGUAGE_MAP[ext] ?? 'plaintext';
-}
-
 interface DiffReviewProps {
   taskTitle: string;
   changeSet: ChangeSet | null;
@@ -213,7 +184,7 @@ export function DiffReview({ taskTitle, changeSet, onBack, onRefresh, onReview }
       await onReview(changeSet.id, decision, comment.trim() || undefined);
       if (decision === 'changes_requested') setComment('');
     } catch (err) {
-      setReviewError(err instanceof Error ? err.message : String(err));
+      setReviewError(getErrorMessage(err));
     } finally {
       setBusy(false);
     }

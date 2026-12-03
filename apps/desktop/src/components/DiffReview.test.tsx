@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ChangeSet } from '@multigravity/shared';
+import { inferMonacoLanguage } from '../lib/monacoLanguage';
 import {
   DiffReview,
-  inferMonacoLanguage,
   parsePatchToSideBySide,
   reconstructBeforeAfterFromPatch,
 } from './DiffReview';

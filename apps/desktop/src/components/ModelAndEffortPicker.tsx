@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import {
+  DEFAULT_MODEL_ID,
   getEffortLabel,
   getEffortMenuLabel,
   type EffortLevel,
@@ -54,35 +55,21 @@ export function ModelAndEffortPicker({
   const [hoveredModelId, setHoveredModelId] = useState<string | null>(selectedModelId);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  const effectiveModels: ModelDescriptor[] =
-    models.length > 0
-      ? models.some((m) => m.baseId === selectedModelId)
-        ? models
-        : [
-            {
-              baseId: selectedModelId,
-              displayName: formatFallbackModelName(selectedModelId),
-              adjustable: true,
-              supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
-              defaultNewTaskEffort: 'medium',
-              available: true,
-              isNew: selectedModelId === 'gemini-4-hydrogen',
-              variantIds: {},
-            },
-            ...models,
-          ]
-      : [
-          {
-            baseId: selectedModelId,
-            displayName: formatFallbackModelName(selectedModelId),
-            adjustable: true,
-            supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
-            defaultNewTaskEffort: 'medium',
-            available: true,
-            isNew: selectedModelId === 'gemini-4-hydrogen',
-            variantIds: {},
-          },
-        ];
+  const effectiveModels: ModelDescriptor[] = models.some((m) => m.baseId === selectedModelId)
+    ? models
+    : [
+        {
+          baseId: selectedModelId,
+          displayName: formatFallbackModelName(selectedModelId),
+          adjustable: true,
+          supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
+          defaultNewTaskEffort: 'medium',
+          available: true,
+          isNew: selectedModelId === DEFAULT_MODEL_ID,
+          variantIds: {},
+        },
+        ...models,
+      ];
 
   const availableModels = effectiveModels.filter((m) => m.available);
   const unavailableModels = effectiveModels.filter((m) => !m.available);

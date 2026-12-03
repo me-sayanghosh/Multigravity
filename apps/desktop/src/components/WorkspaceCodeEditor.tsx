@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import { ArrowLeft, Code2, FileText, Lock, Save, X } from 'lucide-react';
-import { inferMonacoLanguage } from './DiffReview';
+import { inferMonacoLanguage } from '../lib/monacoLanguage';
 
 export interface WorkspaceFileEntry {
   id: string;
