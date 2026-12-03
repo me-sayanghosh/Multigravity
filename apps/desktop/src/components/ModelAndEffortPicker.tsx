@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useDismissablePopover } from '../hooks/useDismissablePopover';
 import {
   Check,
   ChevronDown,
@@ -97,27 +98,10 @@ export function ModelAndEffortPicker({
     currentModel;
 
   useEffect(() => {
-    if (!open) return;
-    setHoveredModelId(currentModel.baseId);
-    const onPointerDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown, true);
-    };
+    if (open) setHoveredModelId(currentModel.baseId);
   }, [open, currentModel.baseId]);
+
+  useDismissablePopover(open, rootRef, () => setOpen(false));
 
   const handleSelectEffort = (model: ModelDescriptor, effort: EffortLevel) => {
     onChange(model.baseId, effort);

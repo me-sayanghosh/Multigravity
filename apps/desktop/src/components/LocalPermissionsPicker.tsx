@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDismissablePopover } from '../hooks/useDismissablePopover';
 import { Check, ChevronDown, Eye, Info, Lock, Shield, ShieldAlert } from 'lucide-react';
 import {
   LOCAL_PERMISSION_META,
@@ -30,27 +31,7 @@ export function LocalPermissionsPicker({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const currentMeta = LOCAL_PERMISSION_META[mode] ?? LOCAL_PERMISSION_META.default;
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown, true);
-    };
-  }, [open]);
+  useDismissablePopover(open, rootRef, () => setOpen(false));
 
   return (
     <div ref={rootRef} className="mg-popover-anchor">

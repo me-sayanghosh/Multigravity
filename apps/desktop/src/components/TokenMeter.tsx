@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDismissablePopover } from '../hooks/useDismissablePopover';
 import { ChevronDown, Cpu } from 'lucide-react';
 import { EFFORT_META, type EffortLevel, type TokenMeterSnapshot } from '@multigravity/shared';
 
@@ -36,27 +37,7 @@ export function TokenMeter({
     onExpandedChange?.(next);
   };
 
-  useEffect(() => {
-    if (!expanded) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setExpanded(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        setExpanded(false);
-      }
-    };
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown, true);
-    };
-  }, [expanded]);
+  useDismissablePopover(expanded, rootRef, () => setExpanded(false));
 
   const taskTokens = usage?.taskTotalTokens ?? 0;
   const accountTokens = usage?.accountTotalTokens ?? accountTotalFallback;
