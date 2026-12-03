@@ -5,14 +5,15 @@ import { dialog, shell, type BrowserWindow, type IpcMain } from 'electron';
 import QRCode from 'qrcode';
 import {
   IPC_CHANNELS,
+  inferAttachmentKindAndMime,
   isLocalPermissionMode,
   type AppSettings,
-  type AttachmentKind,
   type CreateTaskInput,
   type EffortLevel,
   type EnqueueTaskInput,
   type LocalPermissionMode,
   type PromptAttachment,
+  type SaveWorkspacePresetInput,
   type TaskExportOptions,
   type WorkspaceRootMode,
 } from '@multigravity/shared';
@@ -44,39 +45,6 @@ export function isAllowedExternalUrl(rawUrl: string): boolean {
   }
 }
 
-const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg']);
-const BINARY_EXTENSIONS = new Set([
-  '.pdf',
-  '.zip',
-  '.gz',
-  '.tar',
-  '.tgz',
-  '.dmg',
-  '.exe',
-  '.bin',
-  '.woff',
-  '.woff2',
-  '.mp3',
-  '.mp4',
-  '.mov',
-]);
-
-function inferPickedMimeAndKind(fileName: string): { kind: AttachmentKind; mimeType: string } {
-  const ext = path.extname(fileName).toLowerCase();
-  if (ext === '.png') return { kind: 'image', mimeType: 'image/png' };
-  if (ext === '.jpg' || ext === '.jpeg') return { kind: 'image', mimeType: 'image/jpeg' };
-  if (ext === '.webp') return { kind: 'image', mimeType: 'image/webp' };
-  if (ext === '.gif') return { kind: 'image', mimeType: 'image/gif' };
-  if (ext === '.svg') return { kind: 'image', mimeType: 'image/svg+xml' };
-  if (IMAGE_EXTENSIONS.has(ext)) return { kind: 'image', mimeType: 'image/png' };
-  if (ext === '.json') return { kind: 'text', mimeType: 'application/json' };
-  if (ext === '.md') return { kind: 'text', mimeType: 'text/markdown' };
-  if (ext === '.csv') return { kind: 'text', mimeType: 'text/csv' };
-  if (ext === '.pdf') return { kind: 'binary', mimeType: 'application/pdf' };
-  if (BINARY_EXTENSIONS.has(ext)) return { kind: 'binary', mimeType: 'application/octet-stream' };
-  return { kind: 'text', mimeType: 'text/plain' };
-}
-
 function buildPickedFileAttachment(filePath: string): PromptAttachment {
   const resolved = path.resolve(filePath);
   const name = path.basename(resolved);
@@ -86,7 +54,7 @@ function buildPickedFileAttachment(filePath: string): PromptAttachment {
   } catch {
     size = 0;
   }
-  const { kind, mimeType } = inferPickedMimeAndKind(name);
+  const { kind, mimeType } = inferAttachmentKindAndMime(name);
   return {
     id: randomUUID(),
     name,
@@ -95,6 +63,30 @@ function buildPickedFileAttachment(filePath: string): PromptAttachment {
     size,
     kind,
   };
+}
+
+function getRemoteStatusPayload(core: AppCore) {
+  return {
+    connected: core.remoteBridge.isConnected(),
+    relayUrl: core.remoteBridge.getRelayUrl(),
+    directEndpoint: core.remoteBridge.getDirectEndpoint(),
+  };
+}
+
+function showSaveDialogWithWindow(
+  getMainWindow: () => BrowserWindow | null,
+  options: Electron.SaveDialogOptions
+) {
+  const win = getMainWindow();
+  return win ? dialog.showSaveDialog(win, options) : dialog.showSaveDialog(options);
+}
+
+function showOpenDialogWithWindow(
+  getMainWindow: () => BrowserWindow | null,
+  options: Electron.OpenDialogOptions
+) {
+  const win = getMainWindow();
+  return win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options);
 }
 
 function assertNonEmptyString(value: unknown, label: string): string {
@@ -167,11 +159,9 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.ENGINE_HEALTH, () => core.checkEngineHealth());
   ipc.handle(IPC_CHANNELS.DIAGNOSTICS_EXPORT, async () => {
     const bundle = await core.generateDiagnosticBundle();
-    const win = getMainWindow();
-    const defaultName = `multigravity-diagnostics-${Date.now()}.json`;
-    const res = win
-      ? await dialog.showSaveDialog(win, { defaultPath: defaultName })
-      : await dialog.showSaveDialog({ defaultPath: defaultName });
+    const res = await showSaveDialogWithWindow(getMainWindow, {
+      defaultPath: `multigravity-diagnostics-${Date.now()}.json`,
+    });
     if (res.canceled || !res.filePath) {
       return { savedPath: null, bundle };
     }
@@ -226,46 +216,26 @@ export function registerAppIpcHandlers(
       )
     )
   );
-  ipc.handle(IPC_CHANNELS.REMOTE_STATUS, () => ({
-    connected: core.remoteBridge.isConnected(),
-    relayUrl: core.remoteBridge.getRelayUrl(),
-    directEndpoint: core.remoteBridge.getDirectEndpoint(),
-  }));
+  ipc.handle(IPC_CHANNELS.REMOTE_STATUS, () => getRemoteStatusPayload(core));
   ipc.handle(IPC_CHANNELS.REMOTE_CONNECT, async (_e, relayUrl: string) => {
     await core.remoteBridge.connect(relayUrl);
     core.updateSettings({ remoteRelayUrl: relayUrl });
-    return {
-      connected: core.remoteBridge.isConnected(),
-      relayUrl: core.remoteBridge.getRelayUrl(),
-      directEndpoint: core.remoteBridge.getDirectEndpoint(),
-    };
+    return getRemoteStatusPayload(core);
   });
   ipc.handle(IPC_CHANNELS.REMOTE_DISCONNECT, async () => {
     await core.remoteBridge.stop();
     core.updateSettings({ remoteRelayUrl: null });
-    return {
-      connected: core.remoteBridge.isConnected(),
-      relayUrl: core.remoteBridge.getRelayUrl(),
-      directEndpoint: core.remoteBridge.getDirectEndpoint(),
-    };
+    return getRemoteStatusPayload(core);
   });
   ipc.handle(IPC_CHANNELS.REMOTE_DIRECT_START, async (_e, bindHost: string, port?: number) => {
     await core.remoteBridge.startDirectTransport(bindHost, port);
     core.updateSettings({ remoteDirectHost: bindHost });
-    return {
-      connected: core.remoteBridge.isConnected(),
-      relayUrl: core.remoteBridge.getRelayUrl(),
-      directEndpoint: core.remoteBridge.getDirectEndpoint(),
-    };
+    return getRemoteStatusPayload(core);
   });
   ipc.handle(IPC_CHANNELS.REMOTE_DIRECT_STOP, async () => {
     await core.remoteBridge.stopDirectTransport();
     core.updateSettings({ remoteDirectHost: null });
-    return {
-      connected: core.remoteBridge.isConnected(),
-      relayUrl: core.remoteBridge.getRelayUrl(),
-      directEndpoint: core.remoteBridge.getDirectEndpoint(),
-    };
+    return getRemoteStatusPayload(core);
   });
   ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
   ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) =>
@@ -364,10 +334,9 @@ export function registerAppIpcHandlers(
   );
   ipc.handle(IPC_CHANNELS.TASKS_EXPORT, async (_e, taskId: string, options: TaskExportOptions) => {
     const built = buildTaskExportBundle(core, taskId, options);
-    const win = getMainWindow();
-    const res = win
-      ? await dialog.showSaveDialog(win, { defaultPath: built.suggestedFilename })
-      : await dialog.showSaveDialog({ defaultPath: built.suggestedFilename });
+    const res = await showSaveDialogWithWindow(getMainWindow, {
+      defaultPath: built.suggestedFilename,
+    });
     if (res.canceled || !res.filePath) {
       return { savedPath: null, format: built.format, content: built.content };
     }
@@ -518,26 +487,8 @@ export function registerAppIpcHandlers(
       )
   );
   ipc.handle(IPC_CHANNELS.PRESETS_LIST, () => core.presets.list());
-  ipc.handle(
-    IPC_CHANNELS.PRESETS_SAVE,
-    (
-      _e,
-      input: {
-        id?: string;
-        name: string;
-        slots: Array<{
-          accountId: string;
-          title?: string;
-          model: string;
-          effort: 'low' | 'medium' | 'high' | 'xhigh' | 'fixed';
-          folders: Array<{
-            folderPath: string;
-            mode: 'editable' | 'read_only';
-            ignorePatterns?: string[];
-          }>;
-        }>;
-      }
-    ) => core.presets.save(input)
+  ipc.handle(IPC_CHANNELS.PRESETS_SAVE, (_e, input: SaveWorkspacePresetInput) =>
+    core.presets.save(input)
   );
   ipc.handle(IPC_CHANNELS.PRESETS_LAUNCH, (_e, presetId: string) =>
     withIpcErrorLogging(core, IPC_CHANNELS.PRESETS_LAUNCH, () =>
@@ -556,10 +507,9 @@ export function registerAppIpcHandlers(
         .filter(Boolean)
         .map(buildPickedFileAttachment);
     }
-    const win = getMainWindow();
-    const res = win
-      ? await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'] })
-      : await dialog.showOpenDialog({ properties: ['openFile', 'multiSelections'] });
+    const res = await showOpenDialogWithWindow(getMainWindow, {
+      properties: ['openFile', 'multiSelections'],
+    });
     return res.canceled ? [] : res.filePaths.map(buildPickedFileAttachment);
   });
   ipc.handle(IPC_CHANNELS.FOLDERS_LIST_FILES, (_e, folderPaths: string[]) =>
@@ -569,10 +519,9 @@ export function registerAppIpcHandlers(
     if (process.env['MG_E2E_MOCK'] === '1' && process.env['MG_E2E_PICKED_FOLDER']) {
       return [process.env['MG_E2E_PICKED_FOLDER']];
     }
-    const win = getMainWindow();
-    const res = win
-      ? await dialog.showOpenDialog(win, { properties: ['openDirectory', 'multiSelections'] })
-      : await dialog.showOpenDialog({ properties: ['openDirectory', 'multiSelections'] });
+    const res = await showOpenDialogWithWindow(getMainWindow, {
+      properties: ['openDirectory', 'multiSelections'],
+    });
     return res.canceled ? [] : res.filePaths;
   });
   ipc.handle(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, async (_e, rawUrl: string) => {
