@@ -23,10 +23,28 @@ import type {
 import { parseAcpNotification, parseAcpPermissionParams } from './stream-parser.js';
 
 export const PINNED_ENGINE_VERSION = '1.5.19';
-export const SUPPORTED_ENGINE_RANGE = '>=1.5.19 <2.0.0';
+const SUPPORTED_ENGINE_RANGE = '>=1.5.19 <2.0.0';
 
 const MAX_INLINE_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_INLINE_TEXT_BYTES = 256 * 1024;
+
+function tryReadInlineAttachment(
+  filePath: string | undefined,
+  maxBytes: number,
+  encoding: 'base64' | 'utf8'
+): string | undefined {
+  if (!filePath) return undefined;
+  try {
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile() || stat.size > maxBytes) return undefined;
+    return encoding === 'base64'
+      ? fs.readFileSync(filePath).toString('base64')
+      : fs.readFileSync(filePath, 'utf8');
+  } catch {
+    // Unreadable path: fall back to text reference note
+    return undefined;
+  }
+}
 
 export function buildAcpPromptBlocks(
   prompt: string,
@@ -37,51 +55,30 @@ export function buildAcpPromptBlocks(
 
   for (const att of attachments) {
     const mimeType = inferAttachmentKindAndMime(att.name, att.mimeType).mimeType;
+    const refLabel = att.filePath ? `${att.name} (${att.filePath})` : att.name;
 
     if (att.kind === 'image') {
-      let base64 = att.dataBase64;
-      if (!base64 && att.filePath) {
-        try {
-          const stat = fs.statSync(att.filePath);
-          if (stat.isFile() && stat.size <= MAX_INLINE_IMAGE_BYTES) {
-            base64 = fs.readFileSync(att.filePath).toString('base64');
-          }
-        } catch {
-          // Fall back to path reference note below if unreadable
-        }
-      }
+      const base64 =
+        att.dataBase64 ?? tryReadInlineAttachment(att.filePath, MAX_INLINE_IMAGE_BYTES, 'base64');
       if (base64) {
         blocks.push({ type: 'image', data: base64, mimeType });
-        referenceNotes.push(`${att.name}${att.filePath ? ` (${att.filePath})` : ''}`);
+        referenceNotes.push(refLabel);
         continue;
       }
     }
 
     if (att.kind === 'text') {
-      let textContent = att.textContent;
-      if (textContent === undefined && att.filePath) {
-        try {
-          const stat = fs.statSync(att.filePath);
-          if (stat.isFile() && stat.size <= MAX_INLINE_TEXT_BYTES) {
-            textContent = fs.readFileSync(att.filePath, 'utf8');
-          }
-        } catch {
-          // Fall back to path reference note below if unreadable
-        }
-      }
+      const textContent =
+        att.textContent ?? tryReadInlineAttachment(att.filePath, MAX_INLINE_TEXT_BYTES, 'utf8');
       if (textContent !== undefined) {
         const uri = att.filePath
           ? pathToFileURL(att.filePath).href
           : `attachment://${encodeURIComponent(att.name)}`;
         blocks.push({
           type: 'resource',
-          resource: {
-            uri,
-            mimeType,
-            text: textContent,
-          },
+          resource: { uri, mimeType, text: textContent },
         });
-        referenceNotes.push(`${att.name}${att.filePath ? ` (${att.filePath})` : ''}`);
+        referenceNotes.push(refLabel);
         continue;
       }
     }
@@ -101,7 +98,7 @@ export function buildAcpPromptBlocks(
   return blocks;
 }
 
-export interface EnginePinConfig {
+interface EnginePinConfig {
   engine: string;
   pinnedVersion: string;
   supportedRange: string;
@@ -144,13 +141,13 @@ export class EngineMissingError extends Error {
   }
 }
 
-export interface Semver {
+interface Semver {
   major: number;
   minor: number;
   patch: number;
 }
 
-export function parseSemver(raw: string): Semver | null {
+function parseSemver(raw: string): Semver | null {
   const match = raw.trim().match(/(\d+)\.(\d+)\.(\d+)/);
   if (!match || !match[1] || !match[2] || !match[3]) return null;
   return {

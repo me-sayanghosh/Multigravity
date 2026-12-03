@@ -1,9 +1,9 @@
-import type { ModelDescriptor } from '@multigravity/shared';
+import { DEFAULT_MODEL_ID, type ModelDescriptor } from '@multigravity/shared';
 import type { IAgentEngineAdapter } from './adapter.js';
 
-export const KNOWN_CATALOG_MODELS: readonly ModelDescriptor[] = [
+const KNOWN_CATALOG_MODELS: readonly ModelDescriptor[] = [
   {
-    baseId: 'gemini-4-hydrogen',
+    baseId: DEFAULT_MODEL_ID,
     displayName: 'Gemini 4 Hydrogen',
     adjustable: true,
     supportedEfforts: ['low', 'medium', 'high', 'xhigh'],
