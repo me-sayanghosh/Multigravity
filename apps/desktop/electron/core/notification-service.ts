@@ -7,16 +7,16 @@ export interface NotificationDriver {
   show(options: { title: string; body: string; onClick: () => void }): void;
 }
 
-export function createNoopNotificationDriver(): NotificationDriver {
+function createNoopNotificationDriver(): NotificationDriver {
   return {
     isSupported: () => false,
     show: () => undefined,
   };
 }
 
-export type NotificationKind = 'task_done' | 'approval_needed' | 'quota_hit';
+type NotificationKind = 'task_done' | 'approval_needed' | 'quota_hit';
 
-export interface NotificationServiceOptions {
+interface NotificationServiceOptions {
   driver?: NotificationDriver;
   accounts: AccountRepository;
   onFocusTask?: (accountId: string, taskId: string) => void;

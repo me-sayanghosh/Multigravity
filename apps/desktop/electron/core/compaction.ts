@@ -4,23 +4,23 @@ import { redactSecrets } from '../engine/profile-manager.js';
 import type { AppEventBus } from './event-bus.js';
 import { estimateTokens } from './token-meter.js';
 
-export interface CompactionPolicy {
+interface CompactionPolicy {
   maxMessages: number;
   maxEstimatedTokens: number;
   keepRecentCount: number;
 }
 
-export const DEFAULT_COMPACTION_POLICY: CompactionPolicy = {
+const DEFAULT_COMPACTION_POLICY: CompactionPolicy = {
   maxMessages: 40,
   maxEstimatedTokens: 12_000,
   keepRecentCount: 10,
 };
 
-export function estimateHistoryTokens(messages: readonly Message[]): number {
+function estimateHistoryTokens(messages: readonly Message[]): number {
   return messages.reduce((sum, msg) => sum + estimateTokens(msg.content), 0);
 }
 
-export function buildLocalCompactionSummary(olderMessages: readonly Message[]): string {
+function buildLocalCompactionSummary(olderMessages: readonly Message[]): string {
   const userGoals = olderMessages
     .filter((m) => m.role === 'user')
     .slice(-5)
@@ -42,7 +42,7 @@ export function buildLocalCompactionSummary(olderMessages: readonly Message[]): 
   return lines.join('\n');
 }
 
-export interface CompactionResult {
+interface CompactionResult {
   compacted: boolean;
   beforeTokens: number;
   afterTokens: number;

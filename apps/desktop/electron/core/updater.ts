@@ -1,4 +1,4 @@
-import type { UpdateStatePayload } from '@multigravity/shared';
+import { getErrorMessage, type UpdateStatePayload } from '@multigravity/shared';
 import { redactSecrets } from '../engine/profile-manager.js';
 import type { AppEventBus } from './event-bus.js';
 
@@ -15,7 +15,7 @@ export interface AutoUpdaterDriver {
   quitAndInstall(): void;
 }
 
-export function createNoopAutoUpdaterDriver(): AutoUpdaterDriver {
+function createNoopAutoUpdaterDriver(): AutoUpdaterDriver {
   return {
     autoDownload: false,
     on: () => undefined,
@@ -62,12 +62,7 @@ export class AppUpdaterManager {
     try {
       await this.driver.checkForUpdates();
     } catch (err) {
-      this.publish({
-        status: 'error',
-        currentVersion: this.state.currentVersion,
-        errorMessage: redactSecrets(err instanceof Error ? err.message : String(err)),
-        checkedAt: Date.now(),
-      });
+      this.publishError(err, true);
     }
     return this.getState();
   }
@@ -82,11 +77,7 @@ export class AppUpdaterManager {
     try {
       await this.driver.downloadUpdate();
     } catch (err) {
-      this.publish({
-        ...this.state,
-        status: 'error',
-        errorMessage: redactSecrets(err instanceof Error ? err.message : String(err)),
-      });
+      this.publishError(err);
     }
   }
 
@@ -139,12 +130,16 @@ export class AppUpdaterManager {
     });
 
     this.driver.on('error', (err) => {
-      this.publish({
-        ...this.state,
-        status: 'error',
-        errorMessage: redactSecrets(err.message),
-        checkedAt: Date.now(),
-      });
+      this.publishError(err, true);
+    });
+  }
+
+  private publishError(err: unknown, updateCheckedAt = false): void {
+    this.publish({
+      ...this.state,
+      status: 'error',
+      errorMessage: redactSecrets(getErrorMessage(err)),
+      ...(updateCheckedAt ? { checkedAt: Date.now() } : {}),
     });
   }
 

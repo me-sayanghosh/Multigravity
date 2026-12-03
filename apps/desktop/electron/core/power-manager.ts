@@ -4,7 +4,7 @@ export interface PowerSaveBlockerDriver {
   isStarted(id: number): boolean;
 }
 
-export function createNoopPowerDriver(): PowerSaveBlockerDriver {
+function createNoopPowerDriver(): PowerSaveBlockerDriver {
   const active = new Set<number>();
   let nextId = 1;
   return {
