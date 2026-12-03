@@ -1,24 +1,28 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import type { AppEvent, ChangeSet, Message, ModelDescriptor } from '@multigravity/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  getErrorMessage,
+  type AppEvent,
+  type ChangeSet,
+  type Message,
+  type ModelDescriptor,
+} from '@multigravity/shared';
 import {
   Activity,
   FileDiff,
-  Fingerprint,
   LayoutGrid,
   Lock,
-  QrCode,
   Shield,
   Smartphone,
-  Unplug,
-  Wifi,
   WifiOff,
 } from 'lucide-react';
 import { AuthGateScreen } from './components/AuthGateScreen';
+import { DeviceStatusCard } from './components/DeviceStatusCard';
 import { MobileAccountsScreen } from './components/MobileAccountsScreen';
 import { MobileApprovalBanner } from './components/MobileApprovalBanner';
 import { MobileDiffReviewScreen } from './components/MobileDiffReviewScreen';
 import { MobileLiveOutputScreen } from './components/MobileLiveOutputScreen';
 import { MobilePromptComposer } from './components/MobilePromptComposer';
+import { PairingCard } from './components/PairingCard';
 import { getPwaTitle } from './index';
 import { PwaAuthManager, type AuthGateStatus } from './lib/authGate';
 import {
@@ -35,7 +39,6 @@ import {
   PwaRelayClient,
   type RelayClientStatus,
 } from './lib/relayClient';
-import { subscribeBrowserWebPush } from './lib/pushClient';
 import { useRemoteStore, type RemoteSnapshotPayload } from './store/remoteStore';
 
 export function App() {
@@ -53,9 +56,6 @@ export function App() {
     revoked: false,
     error: null,
   });
-  const [urlInput, setUrlInput] = useState('');
-  const [deviceLabel, setDeviceLabel] = useState('My Phone');
-  const [pushNotice, setPushNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const accounts = useRemoteStore((s) => s.accounts);
@@ -93,7 +93,7 @@ export function App() {
           }
           return;
         } catch (err) {
-          if (active) setError(err instanceof Error ? err.message : String(err));
+          if (active) setError(getErrorMessage(err));
         }
       }
 
@@ -245,21 +245,16 @@ export function App() {
     };
   }, [gateStatus, pairingRecord, applySnapshot, applyAppEvent]);
 
-  const handleManualPair = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!urlInput.trim()) return;
-    setError(null);
-    try {
-      const res = await ingestPairingUrl({
-        url: urlInput.trim(),
-        deviceLabel: deviceLabel.trim() || 'Mobile Browser',
-      });
-      setPairingRecord(res.record);
-      setGateStatus(auth.getStatus(res.record));
-      setUrlInput('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
+  const respondToApproval = async (
+    approvalId: string,
+    approved: boolean,
+    editedCommand?: string
+  ) => {
+    await clientRef.current?.callRpc('respond_approval', {
+      approvalId,
+      approved,
+      editedCommand,
+    });
   };
 
   const resetAll = async () => {
@@ -399,38 +394,13 @@ export function App() {
         )}
 
         {!pairingRecord || gateStatus === 'unpaired' ? (
-          <section className="mg-pwa-card">
-            <h1 style={{ margin: 0, fontSize: 18 }}>Pair with Multi-Gravity Desktop</h1>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-              Scan the QR code in your Desktop app or paste the pairing link below. Secret keys
-              remain client-side inside your URL fragment.
-            </p>
-            <form
-              onSubmit={(e) => void handleManualPair(e)}
-              style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}
-            >
-              <input
-                type="text"
-                aria-label="Device label"
-                className="mg-pwa-input"
-                placeholder="Device name (e.g. Pixel 9)"
-                value={deviceLabel}
-                onChange={(e) => setDeviceLabel(e.target.value)}
-              />
-              <input
-                type="url"
-                aria-label="Pairing URL"
-                className="mg-pwa-input"
-                placeholder="https://remote.multigravity.app/pair#v=1&..."
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-              />
-              <button type="submit" className="mg-pwa-btn mg-pwa-btn--primary">
-                <QrCode size={15} aria-hidden="true" />
-                <span>Pair Device</span>
-              </button>
-            </form>
-          </section>
+          <PairingCard
+            onPaired={(record) => {
+              setPairingRecord(record);
+              setGateStatus(auth.getStatus(record));
+            }}
+            onError={setError}
+          />
         ) : gateStatus !== 'unlocked' ? (
           <AuthGateScreen
             status={gateStatus}
@@ -466,16 +436,7 @@ export function App() {
           />
         ) : activeTab === 'live' ? (
           <>
-            <MobileApprovalBanner
-              approvals={accountApprovals}
-              onRespond={async (approvalId, approved, editedCommand) => {
-                await clientRef.current?.callRpc('respond_approval', {
-                  approvalId,
-                  approved,
-                  editedCommand,
-                });
-              }}
-            />
+            <MobileApprovalBanner approvals={accountApprovals} onRespond={respondToApproval} />
             <MobileLiveOutputScreen
               account={selectedAccount}
               tasks={activeAccountTasks}
@@ -505,7 +466,7 @@ export function App() {
                       setSelectedTask(params.accountId, res.task.id);
                     }
                   } catch (err) {
-                    setError(err instanceof Error ? err.message : String(err));
+                    setError(getErrorMessage(err));
                   }
                 }}
                 onStopTask={async (taskId) => {
@@ -516,16 +477,7 @@ export function App() {
           </>
         ) : activeTab === 'review' ? (
           <>
-            <MobileApprovalBanner
-              approvals={allApprovals}
-              onRespond={async (approvalId, approved, editedCommand) => {
-                await clientRef.current?.callRpc('respond_approval', {
-                  approvalId,
-                  approved,
-                  editedCommand,
-                });
-              }}
-            />
+            <MobileApprovalBanner approvals={allApprovals} onRespond={respondToApproval} />
             <MobileDiffReviewScreen
               taskTitle={activeTask?.title ?? null}
               changeSet={activeChangeSet}
@@ -547,90 +499,22 @@ export function App() {
             />
           </>
         ) : (
-          <section className="mg-pwa-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong>{pairingRecord.deviceLabel}</strong>
-              <span className="mg-pwa-badge">
-                {relayStatus.desktopOnline ? (
-                  <>
-                    <Wifi size={12} aria-hidden="true" />
-                    <span>Online</span>
-                  </>
-                ) : (
-                  <>
-                    <WifiOff size={12} aria-hidden="true" />
-                    <span>Offline</span>
-                  </>
-                )}
-              </span>
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-              Relay: <code>{pairingRecord.relayUrl}</code>
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-              Room: <code>{pairingRecord.roomId}</code>
-            </div>
-            {auth.canEnrollPasskey() && !auth.hasPasskey() && (
-              <button
-                type="button"
-                className="mg-pwa-btn"
-                onClick={async () => {
-                  try {
-                    await auth.enrollPasskey(pairingRecord);
-                  } catch (err) {
-                    setError(err instanceof Error ? err.message : String(err));
-                  }
-                }}
-              >
-                <Fingerprint size={14} aria-hidden="true" />
-                <span>Enable Biometric Passkey</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="mg-pwa-btn"
-              onClick={async () => {
-                setError(null);
-                setPushNotice(null);
-                try {
-                  const res = await subscribeBrowserWebPush({
-                    relayUrl: pairingRecord.relayUrl,
-                    roomId: pairingRecord.roomId,
-                    deviceId: pairingRecord.mobileId,
-                  });
-                  if (!res.subscribed) {
-                    setError('Web Push permission was not granted or Relay push endpoint failed.');
-                    return;
-                  }
-                  if (clientRef.current && res.subscription) {
-                    await clientRef.current
-                      .callRpc('register_push_subscription', {
-                        subscription: res.subscription,
-                      })
-                      .catch(() => {});
-                  }
-                  setPushNotice('Web Push alerts enabled for this device.');
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : String(err));
-                }
-              }}
-            >
-              <span>Enable Web Push Alerts</span>
-            </button>
-            {pushNotice && (
-              <div style={{ fontSize: 12, color: 'var(--success)' }} role="status">
-                {pushNotice}
-              </div>
-            )}
-            <button
-              type="button"
-              className="mg-pwa-btn mg-pwa-btn--danger"
-              onClick={() => void resetAll()}
-            >
-              <Unplug size={14} aria-hidden="true" />
-              <span>Unpair Device</span>
-            </button>
-          </section>
+          <DeviceStatusCard
+            pairingRecord={pairingRecord}
+            desktopOnline={relayStatus.desktopOnline}
+            canEnrollPasskey={auth.canEnrollPasskey() && !auth.hasPasskey()}
+            onEnrollPasskey={async () => {
+              await auth.enrollPasskey(pairingRecord);
+            }}
+            onRegisterPushSubscription={async (subscription) => {
+              if (!clientRef.current) return;
+              await clientRef.current
+                .callRpc('register_push_subscription', { subscription })
+                .catch(() => {});
+            }}
+            onUnpair={resetAll}
+            onError={setError}
+          />
         )}
       </main>
 

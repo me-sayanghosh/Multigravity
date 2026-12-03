@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { getErrorMessage } from '@multigravity/shared';
 import { Fingerprint, KeyRound, Lock, ShieldAlert } from 'lucide-react';
 import type { AuthGateStatus } from '../lib/authGate';
 
@@ -64,7 +65,7 @@ export function AuthGateScreen({
         setPin('');
         setConfirmPin('');
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(getErrorMessage(err));
       } finally {
         setBusy(false);
       }
