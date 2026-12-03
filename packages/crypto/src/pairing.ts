@@ -42,22 +42,29 @@ export function buildPairingUrl(
   return `${base}/pair#${params.toString()}`;
 }
 
-export function isPrivateOrTailscaleWsHost(hostname: string): boolean {
+/**
+ * Validates that a host/IP belongs to Tailscale CGNAT (100.64.0.0/10),
+ * private RFC1918 subnets, loopback, or a `.ts.net` / `.local` hostname,
+ * while rejecting wildcard (`0.0.0.0`, `::`) and public routable addresses.
+ */
+export function isPrivateOrTailscaleHost(hostname: string): boolean {
   const host = hostname
     .replace(/^\[|\]$/g, '')
     .trim()
     .toLowerCase();
-  if (!host) return false;
+  if (!host || host === '0.0.0.0' || host === '::') return false;
   if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
   if (host.endsWith('.ts.net') || host.endsWith('.local')) return true;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
     const octets = host.split('.').map(Number);
+    if (octets.some((o) => o < 0 || o > 255)) return false;
     const a = octets[0] ?? -1;
     const b = octets[1] ?? -1;
     if (a === 10 || a === 127) return true;
     if (a === 192 && b === 168) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
     if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
   }
   if (host.includes(':')) {
     return host.startsWith('fd') || host.startsWith('fc') || host.startsWith('fe80:');
@@ -73,7 +80,7 @@ export function validateRelayEndpointUrl(relayUrl: string): void {
     throw new CryptoError('INVALID_RELAY_URL', 'Malformed relay WebSocket URL.');
   }
   if (endpoint.protocol === 'wss:') return;
-  if (endpoint.protocol === 'ws:' && isPrivateOrTailscaleWsHost(endpoint.hostname)) return;
+  if (endpoint.protocol === 'ws:' && isPrivateOrTailscaleHost(endpoint.hostname)) return;
   throw new CryptoError(
     'INSECURE_RELAY_URL',
     'Unencrypted ws:// relay URLs are permitted only on localhost, RFC1918 private subnets, or Tailscale addresses.'

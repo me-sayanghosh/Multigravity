@@ -1,41 +1,10 @@
 import http from 'node:http';
-import net from 'node:net';
 import WebSocket, { WebSocketServer } from 'ws';
-import type { EncryptedEnvelope } from '@multigravity/crypto';
+import { isPrivateOrTailscaleHost, type EncryptedEnvelope } from '@multigravity/crypto';
+
+export { isPrivateOrTailscaleHost };
 
 export type DirectEnvelope = EncryptedEnvelope & { senderPub?: string };
-
-/**
- * Validates that a host/IP belongs to Tailscale CGNAT (100.64.0.0/10),
- * private RFC1918 subnets, loopback, or a *.ts.net Tailscale MagicDNS hostname.
- * Strictly blocks wildcard (0.0.0.0) and public routable IPs.
- */
-export function isPrivateOrTailscaleHost(host: string): boolean {
-  const clean = host.trim().toLowerCase();
-  if (!clean || clean === '0.0.0.0' || clean === '::') return false;
-  if (clean === 'localhost' || clean === '127.0.0.1' || clean === '::1') return true;
-  if (clean.endsWith('.ts.net') || clean.endsWith('.local')) return true;
-
-  if (net.isIPv4(clean)) {
-    const octets = clean.split('.').map(Number);
-    const a = octets[0] ?? -1;
-    const b = octets[1] ?? -1;
-    if (a === 10) return true;
-    if (a === 127) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    // Tailscale CGNAT range: 100.64.0.0/10 -> 100.64.0.0 - 100.127.255.255
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    return false;
-  }
-
-  if (net.isIPv6(clean)) {
-    // Link-local fe80:: or Unique Local fc00::/fd00:: (includes Tailscale fd7a:115c:a1e0::)
-    return clean.startsWith('fd') || clean.startsWith('fc') || clean.startsWith('fe80:');
-  }
-
-  return false;
-}
 
 /**
  * Opt-in direct private-network / Tailscale E2EE WebSocket listener.
