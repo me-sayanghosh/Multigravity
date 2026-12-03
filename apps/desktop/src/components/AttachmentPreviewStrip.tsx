@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, FileText, Folder, Image as ImageIcon, Lock, Pencil, X } from 'lucide-react';
-import type { PromptAttachment } from '@multigravity/shared';
+import type { FolderScanResult, PromptAttachment, WorkspaceRootMode } from '@multigravity/shared';
 import { getAttachmentPreviewDataUrl } from '../lib/composerAttachments';
-import type { DraftFolderAttachment } from './FolderChips';
+
+export interface DraftFolderAttachment {
+  folderPath: string;
+  mode: WorkspaceRootMode;
+  ignorePatterns: string[];
+  scan?: FolderScanResult;
+}
 
 interface AttachmentPreviewStripProps {
   folders: DraftFolderAttachment[];

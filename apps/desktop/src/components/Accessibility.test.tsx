@@ -21,7 +21,6 @@ import { AttachmentPreviewStrip } from './AttachmentPreviewStrip';
 import { ComposerPlusMenu } from './ComposerPlusMenu';
 import { DiffReview } from './DiffReview';
 import { EngineCompatibilityModal } from './EngineCompatibilityModal';
-import { FolderChips } from './FolderChips';
 import { LocalPermissionsPicker } from './LocalPermissionsPicker';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { OverviewScreen } from './OverviewScreen';
@@ -343,18 +342,6 @@ describe('Accessibility & Non-Color-Only Status Enforcement (Step 057)', () => {
     expect(presetsHtml).toContain('aria-label="Saved workspace presets"');
     expect(presetsHtml).toContain('aria-label="Workspace preset name"');
 
-    const folderHtml = renderToStaticMarkup(
-      <FolderChips
-        folders={[{ folderPath: '/tmp/repo', mode: 'editable', ignorePatterns: [] }]}
-        locked={false}
-        onAddFolders={() => {}}
-        onToggleMode={() => {}}
-        onRemoveFolder={() => {}}
-        onUpdateIgnorePatterns={() => {}}
-      />
-    );
-    expect(folderHtml).toContain('aria-label="Attached workspace folders"');
-
     const treeRailHtml = renderToStaticMarkup(
       <AccountRail
         accounts={[
@@ -397,7 +384,7 @@ describe('Accessibility & Non-Color-Only Status Enforcement (Step 057)', () => {
 
     const stripHtml = renderToStaticMarkup(
       <AttachmentPreviewStrip
-        folders={[]}
+        folders={[{ folderPath: '/tmp/repo', mode: 'editable', ignorePatterns: [] }]}
         attachments={[
           {
             id: 'img-1',
@@ -414,6 +401,8 @@ describe('Accessibility & Non-Color-Only Status Enforcement (Step 057)', () => {
         onRemoveAttachment={() => {}}
       />
     );
+    expect(stripHtml).toContain('aria-label="Attached workspace folders and files"');
+    expect(stripHtml).toContain('aria-label="Toggle mode for repo, currently editable"');
     expect(stripHtml).toContain('aria-label="Image and screenshot previews"');
     expect(stripHtml).toContain('aria-label="Preview shot.png"');
 

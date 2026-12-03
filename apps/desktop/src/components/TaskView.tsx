@@ -33,7 +33,7 @@ import {
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 import { AttachmentPreviewStrip } from './AttachmentPreviewStrip';
 import { ComposerPlusMenu } from './ComposerPlusMenu';
-import type { DraftFolderAttachment } from './FolderChips';
+import type { DraftFolderAttachment } from './AttachmentPreviewStrip';
 import { LocalPermissionsPicker } from './LocalPermissionsPicker';
 import { MessageStream } from './MessageStream';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';

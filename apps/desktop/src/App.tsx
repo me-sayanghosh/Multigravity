@@ -16,7 +16,7 @@ import { AccountsSettings } from './components/AccountsSettings';
 import { AppShell } from './components/AppShell';
 import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
-import type { DraftFolderAttachment } from './components/FolderChips';
+import type { DraftFolderAttachment } from './components/AttachmentPreviewStrip';
 import { OverviewScreen } from './components/OverviewScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { StatusBadge } from './components/StatusBadge';

@@ -59,4 +59,38 @@ describe('AttachmentPreviewStrip', () => {
     expect(html).toContain('Editable');
     expect(html).toContain('mg-composer-divider');
   });
+
+  it('renders read-only mode, large workspace warning, and hides remove controls when locked', () => {
+    const html = renderToStaticMarkup(
+      <AttachmentPreviewStrip
+        folders={[
+          {
+            folderPath: '/workspace/huge-repo',
+            mode: 'read_only',
+            ignorePatterns: ['node_modules'],
+            scan: {
+              folderPath: '/workspace/huge-repo',
+              fileCount: 25000,
+              totalBytes: 500_000_000,
+              truncated: false,
+              exceedsWarningThreshold: true,
+              warningReason: 'Contains over 20,000 files',
+            },
+          },
+        ]}
+        attachments={[]}
+        locked={true}
+        onToggleMode={() => {}}
+        onUpdateIgnorePatterns={() => {}}
+        onRemoveFolder={() => {}}
+        onRemoveAttachment={() => {}}
+      />
+    );
+
+    expect(html).toContain('huge-repo');
+    expect(html).toContain('Read-only');
+    expect(html).toContain('Large workspace detected:');
+    expect(html).toContain('Contains over 20,000 files');
+    expect(html).not.toContain('aria-label="Remove huge-repo"');
+  });
 });
