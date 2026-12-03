@@ -144,9 +144,21 @@ describe('core domain entities and account statuses', () => {
 
     expect(DEFAULT_IGNORE_PATTERNS).toContain('node_modules');
     expect(DEFAULT_IGNORE_PATTERNS).toContain('.git');
-    expect(inferAttachmentKindAndMime('shot.jpg')).toEqual({ kind: 'image', mimeType: 'image/jpeg' });
-    expect(inferAttachmentKindAndMime('notes.md')).toEqual({ kind: 'text', mimeType: 'text/markdown' });
-    expect(inferAttachmentKindAndMime('spec.pdf')).toEqual({ kind: 'binary', mimeType: 'application/pdf' });
-    expect(inferAttachmentKindAndMime('blob', 'image/webp')).toEqual({ kind: 'image', mimeType: 'image/webp' });
+    expect(inferAttachmentKindAndMime('shot.jpg')).toEqual({
+      kind: 'image',
+      mimeType: 'image/jpeg',
+    });
+    expect(inferAttachmentKindAndMime('notes.md')).toEqual({
+      kind: 'text',
+      mimeType: 'text/markdown',
+    });
+    expect(inferAttachmentKindAndMime('spec.pdf')).toEqual({
+      kind: 'binary',
+      mimeType: 'application/pdf',
+    });
+    expect(inferAttachmentKindAndMime('blob', 'image/webp')).toEqual({
+      kind: 'image',
+      mimeType: 'image/webp',
+    });
   });
 });

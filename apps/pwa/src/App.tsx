@@ -6,15 +6,7 @@ import {
   type Message,
   type ModelDescriptor,
 } from '@multigravity/shared';
-import {
-  Activity,
-  FileDiff,
-  LayoutGrid,
-  Lock,
-  Shield,
-  Smartphone,
-  WifiOff,
-} from 'lucide-react';
+import { Activity, FileDiff, LayoutGrid, Lock, Shield, Smartphone, WifiOff } from 'lucide-react';
 import { AuthGateScreen } from './components/AuthGateScreen';
 import { DeviceStatusCard } from './components/DeviceStatusCard';
 import { MobileAccountsScreen } from './components/MobileAccountsScreen';

@@ -2,11 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ChangeSet } from '@multigravity/shared';
 import { inferMonacoLanguage } from '../lib/monacoLanguage';
-import {
-  DiffReview,
-  parsePatchToSideBySide,
-  reconstructBeforeAfterFromPatch,
-} from './DiffReview';
+import { DiffReview, parsePatchToSideBySide, reconstructBeforeAfterFromPatch } from './DiffReview';
 
 describe('DiffReview (FR8)', () => {
   it('parses unified patch into side-by-side before/after rows and reconstructs Monaco strings', () => {

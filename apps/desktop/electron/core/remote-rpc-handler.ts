@@ -171,7 +171,12 @@ export async function executeRemoteRpcRequest(params: {
   deviceId: string;
   req: RemoteRpcRequest;
   confirmRemoteCommand?: RemoteConfirmationHandler;
-  respond: (ok: boolean, data?: unknown, errorCode?: string, errorMessage?: string) => Promise<void>;
+  respond: (
+    ok: boolean,
+    data?: unknown,
+    errorCode?: string,
+    errorMessage?: string
+  ) => Promise<void>;
 }): Promise<void> {
   const { core, deviceId, req, confirmRemoteCommand, respond } = params;
   const payload = req.payload ?? {};
@@ -251,9 +256,7 @@ export async function executeRemoteRpcRequest(params: {
       }
       case 'reorder_queue': {
         const accountId = String(payload.accountId ?? '');
-        const orderedIds = Array.isArray(payload.orderedIds)
-          ? payload.orderedIds.map(String)
-          : [];
+        const orderedIds = Array.isArray(payload.orderedIds) ? payload.orderedIds.map(String) : [];
         const items = core.taskQueue.reorder(accountId, orderedIds);
         await respond(true, { items });
         return;

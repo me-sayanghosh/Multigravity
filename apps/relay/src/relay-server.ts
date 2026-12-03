@@ -627,7 +627,9 @@ export class RelayServer {
         const deviceId = String(body.deviceId ?? '');
         const subscription = body.subscription as PushSubscription | undefined;
         if (!roomId || !deviceId || !subscription?.endpoint) {
-          this.sendHttpJson(res, 400, { error: 'roomId, deviceId, and valid subscription required' });
+          this.sendHttpJson(res, 400, {
+            error: 'roomId, deviceId, and valid subscription required',
+          });
           return;
         }
         this.pushService.subscribe(roomId, deviceId, subscription);

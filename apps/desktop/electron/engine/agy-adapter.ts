@@ -514,7 +514,8 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
             (o) => o.kind === 'allow_once' || /allow/i.test(String(o.optionId ?? o.name ?? ''))
           );
           const denyOpt = optionsList.find(
-            (o) => o.kind === 'reject_once' || /deny|reject/i.test(String(o.optionId ?? o.name ?? ''))
+            (o) =>
+              o.kind === 'reject_once' || /deny|reject/i.test(String(o.optionId ?? o.name ?? ''))
           );
           pendingPermissions.set(permEvent.request.id, {
             rpcId: id,

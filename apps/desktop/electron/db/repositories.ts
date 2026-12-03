@@ -6,11 +6,7 @@ export {
 export { PairedDeviceRepository } from './remote-repository.js';
 export { SettingsRepository } from './settings-repository.js';
 export { MessageRepository, TaskQueueRepository, TaskRepository } from './task-repository.js';
-export {
-  UsageRepository,
-  type FolderUsageSummary,
-  type UsageSummary,
-} from './usage-repository.js';
+export { UsageRepository, type FolderUsageSummary, type UsageSummary } from './usage-repository.js';
 export {
   ChangeSetRepository,
   WorkspacePresetRepository,
