@@ -277,6 +277,74 @@ export function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+export const DEFAULT_IGNORE_PATTERNS: readonly string[] = [
+  'node_modules',
+  'dist',
+  'build',
+  'out',
+  '.git',
+  '.multigravity',
+];
+
+const IMAGE_MIME_BY_EXT: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.bmp': 'image/png',
+};
+
+const TEXT_MIME_BY_EXT: Record<string, string> = {
+  '.json': 'application/json',
+  '.md': 'text/markdown',
+  '.csv': 'text/csv',
+};
+
+const BINARY_MIME_BY_EXT: Record<string, string> = {
+  '.pdf': 'application/pdf',
+  '.zip': 'application/octet-stream',
+  '.gz': 'application/octet-stream',
+  '.tar': 'application/octet-stream',
+  '.tgz': 'application/octet-stream',
+  '.dmg': 'application/octet-stream',
+  '.exe': 'application/octet-stream',
+  '.bin': 'application/octet-stream',
+  '.woff': 'application/octet-stream',
+  '.woff2': 'application/octet-stream',
+  '.mp3': 'application/octet-stream',
+  '.mp4': 'application/octet-stream',
+  '.mov': 'application/octet-stream',
+  '.webm': 'application/octet-stream',
+};
+
+/** Infers attachment kind and MIME type from a filename and optional browser-reported MIME type. */
+export function inferAttachmentKindAndMime(
+  name: string,
+  explicitMimeType = ''
+): { kind: AttachmentKind; mimeType: string } {
+  const dotIdx = name.lastIndexOf('.');
+  const ext = dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '';
+
+  if (explicitMimeType.startsWith('image/') || ext in IMAGE_MIME_BY_EXT) {
+    return {
+      kind: 'image',
+      mimeType: explicitMimeType || IMAGE_MIME_BY_EXT[ext] || 'image/png',
+    };
+  }
+  if (ext in BINARY_MIME_BY_EXT) {
+    return {
+      kind: 'binary',
+      mimeType: explicitMimeType || BINARY_MIME_BY_EXT[ext] || 'application/octet-stream',
+    };
+  }
+  return {
+    kind: 'text',
+    mimeType: explicitMimeType || TEXT_MIME_BY_EXT[ext] || 'text/plain',
+  };
+}
+
 /** Returns the trailing segment of a POSIX or Windows folder path. */
 export function getFolderDisplayName(folderPath: string): string {
   const parts = folderPath.split(/[\\/]/).filter(Boolean);
