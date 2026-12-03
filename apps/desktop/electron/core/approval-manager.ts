@@ -1,13 +1,16 @@
 import type { ApprovalRequestPayload, LocalPermissionMode } from '@multigravity/shared';
 import { isPathWithinRoots } from '../workspace/ignore-policy.js';
 
+const DELETE_COMMAND_RE = /\b(rm\s+-rf|rm\s+|rmdir|unlink|del\s+)\b/;
+const HIGH_RISK_EXEC_RE = /\b(sudo|chmod|chown|mkfs|dd\s+|curl.*\|.*sh|git\s+push\s+--force)\b/;
+
 export function assessApprovalRisk(
   kind: ApprovalRequestPayload['kind'],
   commandOrPath: string,
   allowedRoots: readonly string[] = []
 ): { kind: ApprovalRequestPayload['kind']; riskLevel: 'medium' | 'high' } {
   const lower = commandOrPath.toLowerCase();
-  if (kind === 'delete' || /\b(rm\s+-rf|rm\s+|rmdir|unlink|del\s+)\b/.test(lower)) {
+  if (kind === 'delete' || DELETE_COMMAND_RE.test(lower)) {
     return { kind: 'delete', riskLevel: 'high' };
   }
 
@@ -20,10 +23,7 @@ export function assessApprovalRisk(
     }
   }
 
-  if (
-    kind === 'execute' &&
-    /\b(sudo|chmod|chown|mkfs|dd\s+|curl.*\|.*sh|git\s+push\s+--force)\b/.test(lower)
-  ) {
+  if (kind === 'execute' && HIGH_RISK_EXEC_RE.test(lower)) {
     return { kind: 'execute', riskLevel: 'high' };
   }
 

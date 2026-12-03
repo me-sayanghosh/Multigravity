@@ -1,28 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import type { ApprovalRequestPayload } from '@multigravity/shared';
+import { assessApprovalRisk } from '../core/approval-manager.js';
 import type { EngineEvent } from './adapter.js';
 import { classifyAgyError } from './agy-adapter.js';
 
-export function mapPermissionKind(
-  rawKind: string | undefined,
-  commandOrPath: string
-): {
-  kind: 'execute' | 'write' | 'delete' | 'outside_root' | 'other';
-  riskLevel: 'medium' | 'high';
-} {
-  const lower = commandOrPath.toLowerCase();
-  if (rawKind === 'delete' || /\b(rm\s+-rf|rm\s+|rmdir|unlink|del\s+)\b/.test(lower)) {
-    return { kind: 'delete', riskLevel: 'high' };
-  }
-  if (rawKind === 'execute') {
-    const highRisk = /\b(sudo|chmod|chown|mkfs|dd\s+|curl.*\|.*sh|git\s+push\s+--force)\b/.test(
-      lower
-    );
-    return { kind: 'execute', riskLevel: highRisk ? 'high' : 'medium' };
-  }
-  if (rawKind === 'edit' || rawKind === 'write') {
-    return { kind: 'write', riskLevel: 'medium' };
-  }
-  return { kind: 'other', riskLevel: 'medium' };
+function normalizeRawPermissionKind(rawKind: string | undefined): ApprovalRequestPayload['kind'] {
+  if (rawKind === 'delete') return 'delete';
+  if (rawKind === 'execute') return 'execute';
+  if (rawKind === 'edit' || rawKind === 'write') return 'write';
+  return 'other';
 }
 
 export function parseAcpNotification(params: Record<string, unknown>): EngineEvent | null {
@@ -120,7 +106,7 @@ export function parseAcpPermissionParams(
           ? toolCall.rawInput.Path
           : title;
   const rawKind = typeof toolCall.kind === 'string' ? toolCall.kind : undefined;
-  const mapped = mapPermissionKind(rawKind, rawCommandOrPath);
+  const mapped = assessApprovalRisk(normalizeRawPermissionKind(rawKind), rawCommandOrPath);
 
   return {
     type: 'permission_request',
