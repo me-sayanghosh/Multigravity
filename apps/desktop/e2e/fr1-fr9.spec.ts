@@ -25,6 +25,7 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
         MG_DATA_DIR: dataDir,
         MG_LOAD_FILE: '1',
         MG_HEADLESS: '1',
+        
         MG_E2E_MOCK: '1',
         MG_E2E_PERMISSION: '1',
         MG_E2E_PICKED_FOLDER: repoDir,
