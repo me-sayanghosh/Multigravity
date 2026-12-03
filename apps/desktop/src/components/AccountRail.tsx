@@ -13,7 +13,14 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { MAX_ACCOUNTS, type Account, type AccountProject, type Task } from '@multigravity/shared';
+import {
+  MAX_ACCOUNTS,
+  getFolderDisplayName,
+  type Account,
+  type AccountProject,
+  type Task,
+} from '@multigravity/shared';
+import { formatRelativeTime } from '../lib/formatRelativeTime';
 import type { ActiveScreen } from '../store/appStore';
 import { StatusBadge } from './StatusBadge';
 
@@ -48,27 +55,12 @@ export function computeRailFocusIndex(
   return null;
 }
 
-function formatRelativeAge(ts: number): string {
-  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'now';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h`;
-  return `${Math.floor(diffHr / 24)}d`;
-}
-
 export interface ProjectTaskGroup {
   key: string;
   folderPath: string | null;
   displayName: string;
   connected: boolean;
   tasks: Task[];
-}
-
-function getFolderDisplayName(folderPath: string): string {
-  const parts = folderPath.split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] ?? folderPath;
 }
 
 export function groupAccountTasksByFolder(
@@ -510,7 +502,7 @@ export function AccountRail({
                                       />
                                     ) : (
                                       <span className="mg-task-count">
-                                        {formatRelativeAge(task.createdAt)}
+                                        {formatRelativeTime(task.createdAt, true)}
                                       </span>
                                     )}
                                   </button>

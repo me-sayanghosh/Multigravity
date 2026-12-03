@@ -11,6 +11,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import type { ChangeSet, Message, MessageRole, PromptAttachment } from '@multigravity/shared';
+import { formatRelativeTime } from '../lib/formatRelativeTime';
 
 interface TextSegment {
   kind: 'text' | 'code';
@@ -50,14 +51,29 @@ function getFileExtensionBadge(label: string, target: string): string {
   return clean.slice(dotIdx + 1, dotIdx + 5).toUpperCase();
 }
 
-function formatTurnAge(ts: number): string {
-  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'just now';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  return `${Math.floor(diffHr / 24)}d ago`;
+function consumeMarkdownList(
+  lines: readonly string[],
+  startIndex: number,
+  topRe: RegExp,
+  subRe: RegExp
+): { items: Array<{ text: string; subItems: string[] }>; nextIndex: number } {
+  const items: Array<{ text: string; subItems: string[] }> = [];
+  let i = startIndex;
+  while (i < lines.length) {
+    const curLine = lines[i] ?? '';
+    const curTrim = curLine.trim();
+    const indent = curLine.search(/\S/);
+    if (indent >= 2 && subRe.test(curTrim) && items.length > 0) {
+      items[items.length - 1]!.subItems.push(curTrim.replace(subRe, ''));
+      i += 1;
+    } else if (indent < 2 && topRe.test(curTrim)) {
+      items.push({ text: curTrim.replace(topRe, ''), subItems: [] });
+      i += 1;
+    } else {
+      break;
+    }
+  }
+  return { items, nextIndex: i };
 }
 
 function parseTableRow(line: string): string[] {
@@ -238,59 +254,19 @@ function renderMarkdownBlocks(body: string): ReactNode[] {
       continue;
     }
 
-    if (/^[-*]\s+/.test(trimmed)) {
-      const items: Array<{ text: string; subItems: string[] }> = [];
-      while (i < lines.length) {
-        const curLine = lines[i] ?? '';
-        const curTrim = curLine.trim();
-        const indent = curLine.search(/\S/);
-        if (indent >= 2 && /^[-*]\s+/.test(curTrim) && items.length > 0) {
-          items[items.length - 1]!.subItems.push(curTrim.replace(/^[-*]\s+/, ''));
-          i += 1;
-        } else if (indent < 2 && /^[-*]\s+/.test(curTrim)) {
-          items.push({ text: curTrim.replace(/^[-*]\s+/, ''), subItems: [] });
-          i += 1;
-        } else {
-          break;
-        }
-      }
-      blocks.push(
-        <ul key={key++} className="mg-md-list">
-          {items.map((item, idx) => (
-            <li key={idx}>
-              {renderInlineMarkdown(item.text)}
-              {item.subItems.length > 0 && (
-                <ul className="mg-md-list mg-md-sublist">
-                  {item.subItems.map((sub, sIdx) => (
-                    <li key={sIdx}>{renderInlineMarkdown(sub)}</li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
+    const isUnordered = /^[-*]\s+/.test(trimmed);
+    const isOrdered = !isUnordered && /^\d+\.\s+/.test(trimmed);
+    if (isUnordered || isOrdered) {
+      const ListTag = isOrdered ? 'ol' : 'ul';
+      const { items, nextIndex } = consumeMarkdownList(
+        lines,
+        i,
+        isOrdered ? /^\d+\.\s+/ : /^[-*]\s+/,
+        isOrdered ? /^([-*]|\d+\.)\s+/ : /^[-*]\s+/
       );
-      continue;
-    }
-
-    if (/^\d+\.\s+/.test(trimmed)) {
-      const items: Array<{ text: string; subItems: string[] }> = [];
-      while (i < lines.length) {
-        const curLine = lines[i] ?? '';
-        const curTrim = curLine.trim();
-        const indent = curLine.search(/\S/);
-        if (indent >= 2 && /^([-*]|\d+\.)\s+/.test(curTrim) && items.length > 0) {
-          items[items.length - 1]!.subItems.push(curTrim.replace(/^([-*]|\d+\.)\s+/, ''));
-          i += 1;
-        } else if (indent < 2 && /^\d+\.\s+/.test(curTrim)) {
-          items.push({ text: curTrim.replace(/^\d+\.\s+/, ''), subItems: [] });
-          i += 1;
-        } else {
-          break;
-        }
-      }
+      i = nextIndex;
       blocks.push(
-        <ol key={key++} className="mg-md-list">
+        <ListTag key={key++} className="mg-md-list">
           {items.map((item, idx) => (
             <li key={idx}>
               {renderInlineMarkdown(item.text)}
@@ -303,7 +279,7 @@ function renderMarkdownBlocks(body: string): ReactNode[] {
               )}
             </li>
           ))}
-        </ol>
+        </ListTag>
       );
       continue;
     }
@@ -706,7 +682,7 @@ export function MessageStream({
                     )}
                     <footer className="mg-turn-footer">
                       <TurnCopyButton content={msg.content} />
-                      <span>{formatTurnAge(msg.timestamp)}</span>
+                      <span>{formatRelativeTime(msg.timestamp)}</span>
                     </footer>
                   </article>
                 );
