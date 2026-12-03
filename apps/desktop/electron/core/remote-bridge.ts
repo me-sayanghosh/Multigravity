@@ -42,24 +42,15 @@ const RAW_ALLOWED_REMOTE_ACTIONS = new Set([
   'register_push_subscription',
 ]);
 
-export const ALLOWED_REMOTE_ACTIONS: ReadonlySet<string> = Object.freeze({
-  has: (value: string) => RAW_ALLOWED_REMOTE_ACTIONS.has(value),
-  get size() {
-    return RAW_ALLOWED_REMOTE_ACTIONS.size;
-  },
-  [Symbol.iterator]: () => RAW_ALLOWED_REMOTE_ACTIONS[Symbol.iterator](),
-  values: () => RAW_ALLOWED_REMOTE_ACTIONS.values(),
-  keys: () => RAW_ALLOWED_REMOTE_ACTIONS.keys(),
-  entries: () => RAW_ALLOWED_REMOTE_ACTIONS.entries(),
-  forEach: (
-    callbackfn: (value: string, value2: string, set: ReadonlySet<string>) => void,
-    thisArg?: unknown
-  ) => {
-    RAW_ALLOWED_REMOTE_ACTIONS.forEach((v) =>
-      callbackfn.call(thisArg, v, v, ALLOWED_REMOTE_ACTIONS)
-    );
-  },
-});
+export const ALLOWED_REMOTE_ACTIONS: ReadonlySet<string> = Object.freeze(
+  new Proxy(RAW_ALLOWED_REMOTE_ACTIONS, {
+    get(target, prop) {
+      if (prop === 'add' || prop === 'delete' || prop === 'clear') return undefined;
+      const val = Reflect.get(target, prop, target);
+      return typeof val === 'function' ? val.bind(target) : val;
+    },
+  })
+);
 
 export interface RemoteRiskAssessment {
   risky: boolean;
@@ -235,11 +226,7 @@ export class RemoteBridge {
     const pwaBaseUrl = options?.pwaBaseUrl ?? this.pwaBaseUrl;
     const pairToken = toBase64Url(randomBytes(32));
     const now = Date.now();
-    for (const [key, ticket] of this.pendingTokens.entries()) {
-      if (ticket.used || ticket.expiresAt < now) {
-        this.pendingTokens.delete(key);
-      }
-    }
+    this.prunePendingTokens(now);
     const expiresAt = now + (options?.ttlMs ?? 5 * 60_000);
 
     this.pendingTokens.set(pairToken, { pairToken, expiresAt, used: false });
@@ -536,6 +523,14 @@ export class RemoteBridge {
     }
   }
 
+  private prunePendingTokens(now = Date.now()): void {
+    for (const [key, ticket] of this.pendingTokens.entries()) {
+      if (ticket.used || ticket.expiresAt < now) {
+        this.pendingTokens.delete(key);
+      }
+    }
+  }
+
   private async handlePairingFrame(envelope: RemoteEnvelope, senderPub: string): Promise<void> {
     const identity = await this.ensureIdentity();
     const tempKeys = await deriveDirectionalKeys({
@@ -562,13 +557,12 @@ export class RemoteBridge {
     // Verify single-use unexpired pairToken
     let matchedTicket: PendingPairToken | null = null;
     const now = Date.now();
+    this.prunePendingTokens(now);
     for (const ticket of this.pendingTokens.values()) {
-      if (!ticket.used && ticket.expiresAt >= now) {
-        const ok = await verifyPairingProof(proof, ticket.pairToken);
-        if (ok) {
-          matchedTicket = ticket;
-          break;
-        }
+      const ok = await verifyPairingProof(proof, ticket.pairToken);
+      if (ok) {
+        matchedTicket = ticket;
+        break;
       }
     }
     if (!matchedTicket) return;
@@ -1007,6 +1001,10 @@ export class RemoteBridge {
 
     if (!pushSpec || this.dispatchedPushKeys.has(pushSpec.dedupeKey)) return;
     this.dispatchedPushKeys.add(pushSpec.dedupeKey);
+    if (this.dispatchedPushKeys.size > 500) {
+      const oldest = this.dispatchedPushKeys.values().next().value;
+      if (oldest) this.dispatchedPushKeys.delete(oldest);
+    }
 
     const identity = await this.ensureIdentity();
     this.ws.send(
