@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import {
   DEFAULT_APP_SETTINGS,
+  DEFAULT_IGNORE_PATTERNS,
+  getFolderDisplayName,
   isLocalPermissionMode,
   MAX_ACCOUNTS,
   type Account,
@@ -27,6 +29,9 @@ import {
   type WorkspaceRootMode,
 } from '@multigravity/shared';
 import { redactSecrets, redactUnknown } from '../engine/profile-manager.js';
+import { queryAll, queryOne, runInTransaction } from './sqlite.js';
+
+export { getFolderDisplayName as deriveFolderDisplayName };
 
 interface AccountRow {
   id: string;
@@ -107,15 +112,13 @@ export class AccountRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   list(): Account[] {
-    const rows = this.db
-      .prepare('SELECT * FROM accounts ORDER BY created_at ASC')
-      .all() as unknown as AccountRow[];
-    return rows.map(mapAccount);
+    return queryAll<AccountRow>(this.db, 'SELECT * FROM accounts ORDER BY created_at ASC').map(
+      mapAccount
+    );
   }
 
   getById(id: string): Account | null {
-    const row = this.db.prepare('SELECT * FROM accounts WHERE id = ?').get(id) as unknown as
-      AccountRow | undefined;
+    const row = queryOne<AccountRow>(this.db, 'SELECT * FROM accounts WHERE id = ?', id);
     return row ? mapAccount(row) : null;
   }
 
@@ -191,22 +194,19 @@ export class TaskRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   listAll(): Task[] {
-    const rows = this.db
-      .prepare('SELECT * FROM tasks ORDER BY created_at DESC')
-      .all() as unknown as TaskRow[];
-    return rows.map(mapTask);
+    return queryAll<TaskRow>(this.db, 'SELECT * FROM tasks ORDER BY created_at DESC').map(mapTask);
   }
 
   listByAccount(accountId: string): Task[] {
-    const rows = this.db
-      .prepare('SELECT * FROM tasks WHERE account_id = ? ORDER BY created_at DESC')
-      .all(accountId) as unknown as TaskRow[];
-    return rows.map(mapTask);
+    return queryAll<TaskRow>(
+      this.db,
+      'SELECT * FROM tasks WHERE account_id = ? ORDER BY created_at DESC',
+      accountId
+    ).map(mapTask);
   }
 
   getById(id: string): Task | null {
-    const row = this.db.prepare('SELECT * FROM tasks WHERE id = ?').get(id) as unknown as
-      TaskRow | undefined;
+    const row = queryOne<TaskRow>(this.db, 'SELECT * FROM tasks WHERE id = ?', id);
     return row ? mapTask(row) : null;
   }
 
@@ -306,10 +306,11 @@ export class MessageRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   listByTask(taskId: string): Message[] {
-    const rows = this.db
-      .prepare('SELECT * FROM messages WHERE task_id = ? ORDER BY timestamp ASC')
-      .all(taskId) as unknown as MessageRow[];
-    return rows.map(mapMessage);
+    return queryAll<MessageRow>(
+      this.db,
+      'SELECT * FROM messages WHERE task_id = ? ORDER BY timestamp ASC',
+      taskId
+    ).map(mapMessage);
   }
 
   append(input: {
@@ -362,25 +363,19 @@ export class MessageRepository {
       });
     }
 
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    return runInTransaction(this.db, () => {
       const delStmt = this.db.prepare('DELETE FROM messages WHERE task_id = ? AND id = ?');
       for (const id of deleteIds) {
         delStmt.run(taskId, id);
       }
-      const inserted = this.append({
+      return this.append({
         taskId,
         role: 'system',
         content: summary.content,
         metadata: summary.metadata,
         timestamp: summary.timestamp,
       });
-      this.db.exec('COMMIT');
-      return inserted;
-    } catch (err) {
-      this.db.exec('ROLLBACK');
-      throw err;
-    }
+    });
   }
 }
 
@@ -406,23 +401,15 @@ function mapWorkspaceRoot(row: WorkspaceRootRow): WorkspaceRoot {
   };
 }
 
-export const DEFAULT_IGNORE_PATTERNS = [
-  'node_modules',
-  'dist',
-  'build',
-  'out',
-  '.git',
-  '.multigravity',
-];
-
 export class WorkspaceRootRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   listByTask(taskId: string): WorkspaceRoot[] {
-    const rows = this.db
-      .prepare('SELECT * FROM workspace_roots WHERE task_id = ?')
-      .all(taskId) as unknown as WorkspaceRootRow[];
-    return rows.map(mapWorkspaceRoot);
+    return queryAll<WorkspaceRootRow>(
+      this.db,
+      'SELECT * FROM workspace_roots WHERE task_id = ?',
+      taskId
+    ).map(mapWorkspaceRoot);
   }
 
   attach(input: {
@@ -498,15 +485,16 @@ export class ChangeSetRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   getById(id: string): ChangeSet | null {
-    const row = this.db.prepare('SELECT * FROM change_sets WHERE id = ?').get(id) as unknown as
-      ChangeSetRow | undefined;
+    const row = queryOne<ChangeSetRow>(this.db, 'SELECT * FROM change_sets WHERE id = ?', id);
     return row ? mapChangeSet(row) : null;
   }
 
   getLatestByTask(taskId: string): ChangeSet | null {
-    const row = this.db
-      .prepare('SELECT * FROM change_sets WHERE task_id = ? ORDER BY updated_at DESC LIMIT 1')
-      .get(taskId) as unknown as ChangeSetRow | undefined;
+    const row = queryOne<ChangeSetRow>(
+      this.db,
+      'SELECT * FROM change_sets WHERE task_id = ? ORDER BY updated_at DESC LIMIT 1',
+      taskId
+    );
     return row ? mapChangeSet(row) : null;
   }
 
@@ -685,69 +673,53 @@ export class UsageRepository {
   }
 
   listByTask(taskId: string): UsageRecord[] {
-    const rows = this.db
-      .prepare('SELECT * FROM usage_records WHERE task_id = ? ORDER BY timestamp ASC')
-      .all(taskId) as unknown as UsageRow[];
-    return rows.map(mapUsageRow);
+    return queryAll<UsageRow>(
+      this.db,
+      'SELECT * FROM usage_records WHERE task_id = ? ORDER BY timestamp ASC',
+      taskId
+    ).map(mapUsageRow);
   }
 
   listByAccount(accountId: string, sinceTimestamp = 0): UsageRecord[] {
-    const rows = this.db
-      .prepare(
-        'SELECT * FROM usage_records WHERE account_id = ? AND timestamp >= ? ORDER BY timestamp DESC'
-      )
-      .all(accountId, sinceTimestamp) as unknown as UsageRow[];
-    return rows.map(mapUsageRow);
+    return queryAll<UsageRow>(
+      this.db,
+      'SELECT * FROM usage_records WHERE account_id = ? AND timestamp >= ? ORDER BY timestamp DESC',
+      accountId,
+      sinceTimestamp
+    ).map(mapUsageRow);
+  }
+
+  private summarizeWhere(whereClause: string, ...params: SQLInputValue[]): UsageSummary {
+    const row = queryOne<{
+      tokens_in: number;
+      tokens_out: number;
+      thinking_tokens: number;
+      cache_read_tokens: number;
+    }>(
+      this.db,
+      `SELECT
+         COALESCE(SUM(tokens_in), 0) AS tokens_in,
+         COALESCE(SUM(tokens_out), 0) AS tokens_out,
+         COALESCE(SUM(thinking_tokens), 0) AS thinking_tokens,
+         COALESCE(SUM(cache_read_tokens), 0) AS cache_read_tokens
+       FROM usage_records WHERE ${whereClause}`,
+      ...params
+    )!;
+    return {
+      tokensIn: row.tokens_in,
+      tokensOut: row.tokens_out,
+      thinkingTokens: row.thinking_tokens,
+      cacheReadTokens: row.cache_read_tokens,
+      totalTokens: row.tokens_in + row.tokens_out + row.thinking_tokens,
+    };
   }
 
   summarizeByTask(taskId: string): UsageSummary {
-    const row = this.db
-      .prepare(
-        `SELECT
-           COALESCE(SUM(tokens_in), 0) AS tokens_in,
-           COALESCE(SUM(tokens_out), 0) AS tokens_out,
-           COALESCE(SUM(thinking_tokens), 0) AS thinking_tokens,
-           COALESCE(SUM(cache_read_tokens), 0) AS cache_read_tokens
-         FROM usage_records WHERE task_id = ?`
-      )
-      .get(taskId) as {
-      tokens_in: number;
-      tokens_out: number;
-      thinking_tokens: number;
-      cache_read_tokens: number;
-    };
-    return {
-      tokensIn: row.tokens_in,
-      tokensOut: row.tokens_out,
-      thinkingTokens: row.thinking_tokens,
-      cacheReadTokens: row.cache_read_tokens,
-      totalTokens: row.tokens_in + row.tokens_out + row.thinking_tokens,
-    };
+    return this.summarizeWhere('task_id = ?', taskId);
   }
 
   summarizeByAccount(accountId: string, sinceTimestamp = 0): UsageSummary {
-    const row = this.db
-      .prepare(
-        `SELECT
-           COALESCE(SUM(tokens_in), 0) AS tokens_in,
-           COALESCE(SUM(tokens_out), 0) AS tokens_out,
-           COALESCE(SUM(thinking_tokens), 0) AS thinking_tokens,
-           COALESCE(SUM(cache_read_tokens), 0) AS cache_read_tokens
-         FROM usage_records WHERE account_id = ? AND timestamp >= ?`
-      )
-      .get(accountId, sinceTimestamp) as {
-      tokens_in: number;
-      tokens_out: number;
-      thinking_tokens: number;
-      cache_read_tokens: number;
-    };
-    return {
-      tokensIn: row.tokens_in,
-      tokensOut: row.tokens_out,
-      thinkingTokens: row.thinking_tokens,
-      cacheReadTokens: row.cache_read_tokens,
-      totalTokens: row.tokens_in + row.tokens_out + row.thinking_tokens,
-    };
+    return this.summarizeWhere('account_id = ? AND timestamp >= ?', accountId, sinceTimestamp);
   }
 
   summarizeByFolderForTask(taskId: string): FolderUsageSummary[] {
@@ -813,12 +785,11 @@ export class TaskQueueRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   listByAccount(accountId: string): QueuedTaskItem[] {
-    const rows = this.db
-      .prepare(
-        'SELECT * FROM task_queue WHERE account_id = ? ORDER BY position ASC, created_at ASC'
-      )
-      .all(accountId) as unknown as TaskQueueRow[];
-    return rows.map(mapQueueRow);
+    return queryAll<TaskQueueRow>(
+      this.db,
+      'SELECT * FROM task_queue WHERE account_id = ? ORDER BY position ASC, created_at ASC',
+      accountId
+    ).map(mapQueueRow);
   }
 
   enqueue(input: {
@@ -858,8 +829,7 @@ export class TaskQueueRepository {
   }
 
   reorder(accountId: string, orderedIds: readonly string[]): QueuedTaskItem[] {
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    runInTransaction(this.db, () => {
       const existing = this.listByAccount(accountId);
       const idToOrder = new Map(orderedIds.map((id, idx) => [id, idx]));
       const sorted = [...existing].sort((a, b) => {
@@ -871,11 +841,7 @@ export class TaskQueueRepository {
         'UPDATE task_queue SET position = ? WHERE id = ? AND account_id = ?'
       );
       sorted.forEach((item, idx) => stmt.run(idx, item.id, accountId));
-      this.db.exec('COMMIT');
-    } catch (err) {
-      this.db.exec('ROLLBACK');
-      throw err;
-    }
+    });
     return this.listByAccount(accountId);
   }
 
@@ -898,7 +864,7 @@ export class TaskQueueRepository {
   }
 }
 
-export const DEFAULT_DEVICE_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DEFAULT_DEVICE_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface PairedDeviceRow {
   id: string;
@@ -934,20 +900,20 @@ export class PairedDeviceRepository {
     const sql = includeRevoked
       ? 'SELECT * FROM paired_devices ORDER BY paired_at DESC'
       : 'SELECT * FROM paired_devices WHERE revoked = 0 ORDER BY paired_at DESC';
-    const rows = this.db.prepare(sql).all() as unknown as PairedDeviceRow[];
-    return rows.map(mapPairedDeviceRow);
+    return queryAll<PairedDeviceRow>(this.db, sql).map(mapPairedDeviceRow);
   }
 
   getById(id: string): PairedDevice | null {
-    const row = this.db.prepare('SELECT * FROM paired_devices WHERE id = ?').get(id) as
-      PairedDeviceRow | undefined;
+    const row = queryOne<PairedDeviceRow>(this.db, 'SELECT * FROM paired_devices WHERE id = ?', id);
     return row ? mapPairedDeviceRow(row) : null;
   }
 
   getByPublicKey(publicKey: string): PairedDevice | null {
-    const row = this.db
-      .prepare('SELECT * FROM paired_devices WHERE public_key = ?')
-      .get(publicKey) as PairedDeviceRow | undefined;
+    const row = queryOne<PairedDeviceRow>(
+      this.db,
+      'SELECT * FROM paired_devices WHERE public_key = ?',
+      publicKey
+    );
     return row ? mapPairedDeviceRow(row) : null;
   }
 
@@ -984,13 +950,17 @@ export class PairedDeviceRepository {
     return this.getById(id)!;
   }
 
+  private updateDeviceField(id: string, column: string, value: SQLInputValue): PairedDevice {
+    const existing = this.getById(id);
+    if (!existing) throw new Error(`Paired device not found: ${id}`);
+    this.db.prepare(`UPDATE paired_devices SET ${column} = ? WHERE id = ?`).run(value, id);
+    return this.getById(id)!;
+  }
+
   rename(id: string, label: string): PairedDevice {
     const existing = this.getById(id);
     if (!existing) throw new Error(`Paired device not found: ${id}`);
-    this.db
-      .prepare('UPDATE paired_devices SET label = ? WHERE id = ?')
-      .run(redactSecrets(label.trim() || existing.label), id);
-    return this.getById(id)!;
+    return this.updateDeviceField(id, 'label', redactSecrets(label.trim() || existing.label));
   }
 
   touchLastSeen(id: string, timestamp = Date.now()): void {
@@ -998,27 +968,15 @@ export class PairedDeviceRepository {
   }
 
   updateSessionTtl(id: string, sessionTtlMs: number): PairedDevice {
-    const existing = this.getById(id);
-    if (!existing) throw new Error(`Paired device not found: ${id}`);
-    const ttl = Math.max(60_000, Math.round(sessionTtlMs));
-    this.db.prepare('UPDATE paired_devices SET session_ttl_ms = ? WHERE id = ?').run(ttl, id);
-    return this.getById(id)!;
+    return this.updateDeviceField(id, 'session_ttl_ms', Math.max(60_000, Math.round(sessionTtlMs)));
   }
 
   savePushSubscription(id: string, pushSubscriptionJson: string | null): PairedDevice {
-    const existing = this.getById(id);
-    if (!existing) throw new Error(`Paired device not found: ${id}`);
-    this.db
-      .prepare('UPDATE paired_devices SET push_subscription_json = ? WHERE id = ?')
-      .run(pushSubscriptionJson, id);
-    return this.getById(id)!;
+    return this.updateDeviceField(id, 'push_subscription_json', pushSubscriptionJson);
   }
 
   revoke(id: string): PairedDevice {
-    const existing = this.getById(id);
-    if (!existing) throw new Error(`Paired device not found: ${id}`);
-    this.db.prepare('UPDATE paired_devices SET revoked = 1 WHERE id = ?').run(id);
-    return this.getById(id)!;
+    return this.updateDeviceField(id, 'revoked', 1);
   }
 
   remove(id: string): void {
@@ -1055,15 +1013,18 @@ export class WorkspacePresetRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   list(): WorkspacePreset[] {
-    const rows = this.db
-      .prepare('SELECT * FROM workspace_presets ORDER BY updated_at DESC, created_at DESC')
-      .all() as unknown as WorkspacePresetRow[];
-    return rows.map(mapPresetRow);
+    return queryAll<WorkspacePresetRow>(
+      this.db,
+      'SELECT * FROM workspace_presets ORDER BY updated_at DESC, created_at DESC'
+    ).map(mapPresetRow);
   }
 
   getById(id: string): WorkspacePreset | null {
-    const row = this.db.prepare('SELECT * FROM workspace_presets WHERE id = ?').get(id) as
-      WorkspacePresetRow | undefined;
+    const row = queryOne<WorkspacePresetRow>(
+      this.db,
+      'SELECT * FROM workspace_presets WHERE id = ?',
+      id
+    );
     return row ? mapPresetRow(row) : null;
   }
 
@@ -1107,7 +1068,7 @@ interface AccountProjectRow {
   last_used_at: number;
 }
 
-export function normalizeProjectFolderPath(folderPath: string): string {
+function normalizeProjectFolderPath(folderPath: string): string {
   const trimmed = folderPath.trim();
   if (!trimmed || trimmed === '/' || /^[a-zA-Z]:[\\/]?$/.test(trimmed)) {
     return trimmed;
@@ -1115,13 +1076,8 @@ export function normalizeProjectFolderPath(folderPath: string): string {
   return trimmed.replace(/[\\/]+$/, '');
 }
 
-export function deriveFolderDisplayName(folderPath: string): string {
-  const parts = folderPath.split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] ?? folderPath;
-}
-
 function mapAccountProjectRow(row: AccountProjectRow): AccountProject {
-  const displayName = row.display_name.trim() || deriveFolderDisplayName(row.folder_path);
+  const displayName = row.display_name.trim() || getFolderDisplayName(row.folder_path);
   return {
     id: row.id,
     accountId: row.account_id,
@@ -1137,19 +1093,18 @@ export class AccountProjectRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   listAll(): AccountProject[] {
-    const rows = this.db
-      .prepare('SELECT * FROM account_projects ORDER BY last_used_at DESC, created_at ASC')
-      .all() as unknown as AccountProjectRow[];
-    return rows.map(mapAccountProjectRow);
+    return queryAll<AccountProjectRow>(
+      this.db,
+      'SELECT * FROM account_projects ORDER BY last_used_at DESC, created_at ASC'
+    ).map(mapAccountProjectRow);
   }
 
   listByAccount(accountId: string): AccountProject[] {
-    const rows = this.db
-      .prepare(
-        'SELECT * FROM account_projects WHERE account_id = ? ORDER BY last_used_at DESC, created_at ASC'
-      )
-      .all(accountId) as unknown as AccountProjectRow[];
-    return rows.map(mapAccountProjectRow);
+    return queryAll<AccountProjectRow>(
+      this.db,
+      'SELECT * FROM account_projects WHERE account_id = ? ORDER BY last_used_at DESC, created_at ASC',
+      accountId
+    ).map(mapAccountProjectRow);
   }
 
   upsertConnect(input: {
@@ -1161,13 +1116,16 @@ export class AccountProjectRepository {
     if (!folderPath) {
       throw new Error('Folder path cannot be empty.');
     }
-    const displayName = deriveFolderDisplayName(folderPath);
+    const displayName = getFolderDisplayName(folderPath);
     const defaultMode: WorkspaceRootMode = input.defaultMode ?? 'editable';
     const now = Date.now();
 
-    const existing = this.db
-      .prepare('SELECT * FROM account_projects WHERE account_id = ? AND folder_path = ?')
-      .get(input.accountId, folderPath) as unknown as AccountProjectRow | undefined;
+    const existing = queryOne<AccountProjectRow>(
+      this.db,
+      'SELECT * FROM account_projects WHERE account_id = ? AND folder_path = ?',
+      input.accountId,
+      folderPath
+    );
 
     if (existing) {
       this.db
@@ -1175,9 +1133,11 @@ export class AccountProjectRepository {
           'UPDATE account_projects SET display_name = ?, default_mode = COALESCE(?, default_mode), last_used_at = ? WHERE id = ?'
         )
         .run(displayName, input.defaultMode ?? null, now, existing.id);
-      const updated = this.db
-        .prepare('SELECT * FROM account_projects WHERE id = ?')
-        .get(existing.id) as unknown as AccountProjectRow;
+      const updated = queryOne<AccountProjectRow>(
+        this.db,
+        'SELECT * FROM account_projects WHERE id = ?',
+        existing.id
+      )!;
       return mapAccountProjectRow(updated);
     }
 
@@ -1189,9 +1149,11 @@ export class AccountProjectRepository {
       )
       .run(id, input.accountId, folderPath, displayName, defaultMode, now, now);
 
-    const created = this.db
-      .prepare('SELECT * FROM account_projects WHERE id = ?')
-      .get(id) as unknown as AccountProjectRow;
+    const created = queryOne<AccountProjectRow>(
+      this.db,
+      'SELECT * FROM account_projects WHERE id = ?',
+      id
+    )!;
     return mapAccountProjectRow(created);
   }
 
