@@ -9,11 +9,19 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/release/**',
       '**/coverage/**',
-      'scripts/*.mjs',
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ['scripts/*.mjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+      },
+    },
+  },
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
