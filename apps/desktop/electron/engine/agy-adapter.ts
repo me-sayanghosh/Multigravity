@@ -6,6 +6,8 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import {
+  getErrorMessage,
+  inferAttachmentKindAndMime,
   parseAgyModelsList,
   type EffortLevel,
   type EngineHealthStatus,
@@ -26,20 +28,6 @@ export const SUPPORTED_ENGINE_RANGE = '>=1.5.19 <2.0.0';
 const MAX_INLINE_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_INLINE_TEXT_BYTES = 256 * 1024;
 
-function inferAttachmentMimeType(name: string, kind: PromptAttachment['kind']): string {
-  const ext = path.extname(name).toLowerCase();
-  if (ext === '.png') return 'image/png';
-  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
-  if (ext === '.webp') return 'image/webp';
-  if (ext === '.gif') return 'image/gif';
-  if (ext === '.svg') return 'image/svg+xml';
-  if (ext === '.json') return 'application/json';
-  if (ext === '.md') return 'text/markdown';
-  if (ext === '.csv') return 'text/csv';
-  if (ext === '.pdf') return 'application/pdf';
-  return kind === 'image' ? 'image/png' : 'text/plain';
-}
-
 export function buildAcpPromptBlocks(
   prompt: string,
   attachments: readonly PromptAttachment[] = []
@@ -48,7 +36,7 @@ export function buildAcpPromptBlocks(
   const referenceNotes: string[] = [];
 
   for (const att of attachments) {
-    const mimeType = att.mimeType || inferAttachmentMimeType(att.name, att.kind);
+    const mimeType = inferAttachmentKindAndMime(att.name, att.mimeType).mimeType;
 
     if (att.kind === 'image') {
       let base64 = att.dataBase64;
@@ -285,6 +273,101 @@ export function classifyAgyError(
   return 'error';
 }
 
+function runAgyCliCommand(
+  bin: string,
+  args: readonly string[],
+  env?: NodeJS.ProcessEnv
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, [...args], {
+      ...(env ? { env } : {}),
+      stdio: ['ignore', 'pipe', 'pipe'],
+      ...getAgySpawnOptions(bin),
+    });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d: Buffer) => (out += d.toString()));
+    child.stderr.on('data', (d: Buffer) => (err += d.toString()));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code !== 0) {
+        reject(new Error((err || out).trim() || `agy ${args[0] ?? ''} exited ${code}`));
+        return;
+      }
+      resolve(out);
+    });
+  });
+}
+
+function createAcpJsonRpcClient(
+  child: ChildProcessWithoutNullStreams,
+  onNotification?: (
+    method: string,
+    id: string | number | undefined,
+    params: Record<string, unknown>
+  ) => void,
+  onRpcError?: (code: number | undefined, message: string) => void
+) {
+  let nextId = 1;
+  const pending = new Map<
+    number,
+    { resolve: (val: unknown) => void; reject: (err: Error) => void }
+  >();
+
+  const rl = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
+  rl.on('line', (line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let msg: Record<string, unknown>;
+    try {
+      msg = JSON.parse(trimmed) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    // JSON-RPC 2.0 allows id to be either a number or a string (`agy acp` uses string IDs like "1" for server->client requests)
+    const id =
+      typeof msg['id'] === 'number' || typeof msg['id'] === 'string' ? msg['id'] : undefined;
+    const method = typeof msg['method'] === 'string' ? msg['method'] : undefined;
+
+    if (typeof id === 'number' && !method && pending.has(id)) {
+      const entry = pending.get(id)!;
+      pending.delete(id);
+      const errObj = msg['error'] as { code?: number; message?: string } | undefined;
+      if (errObj) {
+        const errMessage = errObj.message ?? 'ACP RPC error';
+        onRpcError?.(errObj.code, errMessage);
+        entry.reject(new Error(errMessage));
+      } else {
+        entry.resolve(msg['result']);
+      }
+      return;
+    }
+
+    if (method && onNotification) {
+      onNotification(method, id, (msg['params'] ?? {}) as Record<string, unknown>);
+    }
+  });
+
+  const sendRpc = (method: string, params: unknown): Promise<unknown> => {
+    const id = nextId++;
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+    });
+  };
+
+  const rejectAllPending = (reason: Error) => {
+    rl.close();
+    for (const entry of pending.values()) {
+      entry.reject(reason);
+    }
+    pending.clear();
+  };
+
+  return { sendRpc, rl, rejectAllPending };
+}
+
 export class AgyCliAdapter implements IAgentEngineAdapter {
   readonly name = 'agy-cli-acp';
   private customBinaryPath: string | undefined;
@@ -321,7 +404,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
     }
 
     try {
-      const version = await this.readVersion(bin);
+      const version = (await runAgyCliCommand(bin, ['--version'])).trim();
       const compatible = isEngineVersionCompatible(version, pin.pinnedVersion);
       return {
         installed: true,
@@ -342,27 +425,9 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         pinnedVersion: pin.pinnedVersion,
         supportedRange: pin.supportedRange,
         compatible: false,
-        errorMessage: err instanceof Error ? err.message : String(err),
+        errorMessage: getErrorMessage(err),
       };
     }
-  }
-
-  private readVersion(bin: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const child = spawn(bin, ['--version'], {
-        stdio: ['ignore', 'pipe', 'pipe'],
-        ...getAgySpawnOptions(bin),
-      });
-      let out = '';
-      let err = '';
-      child.stdout.on('data', (d: Buffer) => (out += d.toString()));
-      child.stderr.on('data', (d: Buffer) => (err += d.toString()));
-      child.on('error', reject);
-      child.on('close', (code) => {
-        if (code !== 0) reject(new Error(err.trim() || `agy --version exited ${code}`));
-        else resolve(out.trim());
-      });
-    });
   }
 
   async authenticateInteractive(
@@ -377,42 +442,12 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         ...getAgySpawnOptions(bin),
       });
 
-      let nextId = 1;
-      const pending = new Map<
-        number,
-        { resolve: (val: unknown) => void; reject: (err: Error) => void }
-      >();
-
-      const rl = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
-      rl.on('line', (line) => {
-        try {
-          const msg = JSON.parse(line) as {
-            id?: number;
-            result?: unknown;
-            error?: { message?: string };
-          };
-          if (msg.id !== undefined && pending.has(msg.id)) {
-            const entry = pending.get(msg.id)!;
-            pending.delete(msg.id);
-            if (msg.error) entry.reject(new Error(msg.error.message ?? 'Auth failed'));
-            else entry.resolve(msg.result);
-          }
-        } catch {
-          // ignore non-JSON lines
-        }
-      });
-
-      const rpc = (method: string, params: unknown) => {
-        const id = nextId++;
-        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-        return new Promise((res, rej) => pending.set(id, { resolve: res, reject: rej }));
-      };
-
+      const { sendRpc, rejectAllPending } = createAcpJsonRpcClient(child);
       child.on('error', reject);
 
       void (async () => {
         try {
-          await rpc('initialize', {
+          await sendRpc('initialize', {
             protocolVersion: 1,
             clientCapabilities: {
               fs: { readTextFile: false, writeTextFile: false },
@@ -420,12 +455,12 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
             },
             clientInfo: { name: 'multi-gravity', version: '0.1.0' },
           });
-          await rpc('authenticate', { methodId: 'oauth-personal' });
+          await sendRpc('authenticate', { methodId: 'oauth-personal' });
           resolve({ authenticated: true });
         } catch {
           resolve({ authenticated: false });
         } finally {
-          rl.close();
+          rejectAllPending(new Error('Auth session closed'));
           child.kill('SIGTERM');
         }
       })();
@@ -434,25 +469,8 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
 
   async listModels(profileFolder: string): Promise<ModelDescriptor[]> {
     const bin = this.resolveBinaryOrThrow();
-    return new Promise((resolve, reject) => {
-      const child = spawn(bin, ['models'], {
-        env: buildIsolatedProfileEnv(profileFolder),
-        stdio: ['ignore', 'pipe', 'pipe'],
-        ...getAgySpawnOptions(bin),
-      });
-      let out = '';
-      let err = '';
-      child.stdout.on('data', (d: Buffer) => (out += d.toString()));
-      child.stderr.on('data', (d: Buffer) => (err += d.toString()));
-      child.on('error', reject);
-      child.on('close', (code) => {
-        if (code !== 0) {
-          reject(new Error((err || out).trim() || `agy models exited ${code}`));
-          return;
-        }
-        resolve(parseAgyModelsList(out));
-      });
-    });
+    const out = await runAgyCliCommand(bin, ['models'], buildIsolatedProfileEnv(profileFolder));
+    return parseAgyModelsList(out);
   }
 
   async startSession(options: EngineSessionOptions): Promise<EngineSessionHandle> {
@@ -482,83 +500,45 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       for (const listener of listeners) listener(event);
     };
 
-    let nextId = 1;
-    const pendingRpc = new Map<
-      number,
-      { resolve: (val: unknown) => void; reject: (err: Error) => void }
-    >();
     const pendingPermissions = new Map<
       string,
       { rpcId: string | number; allowOptionId: string; denyOptionId: string }
     >();
 
-    const sendRpc = (method: string, params: unknown): Promise<unknown> => {
-      const id = nextId++;
-      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-      return new Promise((resolve, reject) => {
-        pendingRpc.set(id, { resolve, reject });
-      });
-    };
-
-    const rl = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
-    rl.on('line', (line) => {
-      const trimmed = line.trim();
-      if (!trimmed) return;
-      let msg: Record<string, unknown>;
-      try {
-        msg = JSON.parse(trimmed) as Record<string, unknown>;
-      } catch {
-        return;
-      }
-
-      // JSON-RPC 2.0 allows id to be either a number or a string (`agy acp` uses string IDs like "1" for server->client requests)
-      const id =
-        typeof msg['id'] === 'number' || typeof msg['id'] === 'string' ? msg['id'] : undefined;
-      const method = typeof msg['method'] === 'string' ? msg['method'] : undefined;
-
-      if (typeof id === 'number' && !method && pendingRpc.has(id)) {
-        const entry = pendingRpc.get(id)!;
-        pendingRpc.delete(id);
-        const errObj = msg['error'] as { code?: number; message?: string } | undefined;
-        if (errObj) {
-          const errMessage = errObj.message ?? 'ACP RPC error';
-          const kind = classifyAgyError(errObj.code, errMessage);
-          if (kind === 'auth_required') emit({ type: 'auth_required', message: errMessage });
-          else if (kind === 'quota_hit') emit({ type: 'quota_hit', message: errMessage });
-          entry.reject(new Error(errMessage));
-        } else {
-          entry.resolve(msg['result']);
+    const { sendRpc, rejectAllPending } = createAcpJsonRpcClient(
+      child,
+      (method, id, params) => {
+        if (method === 'session/request_permission' && id !== undefined) {
+          const permEvent = parseAcpPermissionParams(params);
+          const optionsList = Array.isArray(params['options'])
+            ? (params['options'] as Array<{ optionId?: unknown; kind?: unknown; name?: unknown }>)
+            : [];
+          const allowOpt = optionsList.find(
+            (o) => o.kind === 'allow_once' || /allow/i.test(String(o.optionId ?? o.name ?? ''))
+          );
+          const denyOpt = optionsList.find(
+            (o) => o.kind === 'reject_once' || /deny|reject/i.test(String(o.optionId ?? o.name ?? ''))
+          );
+          pendingPermissions.set(permEvent.request.id, {
+            rpcId: id,
+            allowOptionId: typeof allowOpt?.optionId === 'string' ? allowOpt.optionId : 'allow',
+            denyOptionId: typeof denyOpt?.optionId === 'string' ? denyOpt.optionId : 'deny',
+          });
+          emit(permEvent);
+          return;
         }
-        return;
-      }
 
-      if (method === 'session/request_permission' && id !== undefined) {
-        const params = (msg['params'] ?? {}) as Record<string, unknown>;
-        const permEvent = parseAcpPermissionParams(params);
-        const optionsList = Array.isArray(params['options'])
-          ? (params['options'] as Array<{ optionId?: unknown; kind?: unknown; name?: unknown }>)
-          : [];
-        const allowOpt = optionsList.find(
-          (o) => o.kind === 'allow_once' || /allow/i.test(String(o.optionId ?? o.name ?? ''))
-        );
-        const denyOpt = optionsList.find(
-          (o) => o.kind === 'reject_once' || /deny|reject/i.test(String(o.optionId ?? o.name ?? ''))
-        );
-        pendingPermissions.set(permEvent.request.id, {
-          rpcId: id,
-          allowOptionId: typeof allowOpt?.optionId === 'string' ? allowOpt.optionId : 'allow',
-          denyOptionId: typeof denyOpt?.optionId === 'string' ? denyOpt.optionId : 'deny',
-        });
-        emit(permEvent);
-        return;
+        if (method === 'session/update') {
+          const ev = parseAcpNotification(params);
+          if (ev) emit(ev);
+        }
+      },
+      (code, errMessage) => {
+        const kind = classifyAgyError(code, errMessage);
+        if (kind === 'auth_required') emit({ type: 'auth_required', message: errMessage });
+        else if (kind === 'quota_hit') emit({ type: 'quota_hit', message: errMessage });
       }
-
-      if (method === 'session/update') {
-        const params = (msg['params'] ?? {}) as Record<string, unknown>;
-        const ev = parseAcpNotification(params);
-        if (ev) emit(ev);
-      }
-    });
+    );
 
     child.stderr.on('data', (d: Buffer) => {
       const text = d.toString().trim();
@@ -569,11 +549,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
     });
 
     child.on('close', (code, signal) => {
-      rl.close();
-      for (const entry of pendingRpc.values()) {
-        entry.reject(new Error(`Engine process exited (${code ?? signal ?? 'unknown'})`));
-      }
-      pendingRpc.clear();
+      rejectAllPending(new Error(`Engine process exited (${code ?? signal ?? 'unknown'})`));
       emit({ type: 'exit', code, signal });
     });
 
@@ -650,27 +626,29 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         });
       },
       stop: async () => {
-        try {
-          child.stdin.write(
-            JSON.stringify({
-              jsonrpc: '2.0',
-              method: 'session/cancel',
-              params: { sessionId },
-            }) + '\n'
-          );
-        } catch {
-          // ignore if stdin already closed
+        if (child.stdin.writable) {
+          try {
+            child.stdin.write(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                method: 'session/cancel',
+                params: { sessionId },
+              }) + '\n'
+            );
+          } catch {
+            // ignore if stdin closed concurrently
+          }
+        }
+        if (child.exitCode !== null || child.signalCode !== null) {
+          return;
         }
         try {
           child.kill('SIGTERM');
         } catch {
           return;
         }
-        if (child.exitCode === null && !child.killed) {
-          return;
-        }
         await new Promise<void>((resolve) => {
-          if (child.exitCode !== null) {
+          if (child.exitCode !== null || child.signalCode !== null) {
             resolve();
             return;
           }
