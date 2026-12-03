@@ -43,7 +43,7 @@ export class CryptoError extends Error {
   }
 }
 
-export function buildDeterministicNonce(
+function buildDeterministicNonce(
   direction: Direction,
   epochPrefix: Uint8Array,
   seq: number
@@ -62,7 +62,7 @@ export function buildDeterministicNonce(
   return nonce;
 }
 
-export function buildAad(header: {
+function buildAad(header: {
   roomId: string;
   fromDeviceId: string;
   toDeviceId: string;

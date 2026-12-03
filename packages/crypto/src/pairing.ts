@@ -72,7 +72,7 @@ export function isPrivateOrTailscaleHost(hostname: string): boolean {
   return false;
 }
 
-export function validateRelayEndpointUrl(relayUrl: string): void {
+function validateRelayEndpointUrl(relayUrl: string): void {
   let endpoint: URL;
   try {
     endpoint = new URL(relayUrl);

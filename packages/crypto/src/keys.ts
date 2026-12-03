@@ -65,11 +65,11 @@ export function generateEcdhKeyPair(): Promise<ExportedKeyPair> {
   return generateExportedKeyPair('X25519', ['deriveBits']);
 }
 
-export function importX25519PublicKey(publicKeyB64: string): Promise<CryptoKey> {
+function importX25519PublicKey(publicKeyB64: string): Promise<CryptoKey> {
   return importKeyBytes('raw', publicKeyB64, 'X25519', true, []);
 }
 
-export function importX25519PrivateKey(privateKeyPkcs8B64: string): Promise<CryptoKey> {
+function importX25519PrivateKey(privateKeyPkcs8B64: string): Promise<CryptoKey> {
   return importKeyBytes('pkcs8', privateKeyPkcs8B64, 'X25519', false, ['deriveBits']);
 }
 
@@ -77,11 +77,11 @@ export function generateSigningKeyPair(): Promise<ExportedKeyPair> {
   return generateExportedKeyPair('Ed25519', ['sign', 'verify']);
 }
 
-export function importEd25519PublicKey(publicKeyB64: string): Promise<CryptoKey> {
+function importEd25519PublicKey(publicKeyB64: string): Promise<CryptoKey> {
   return importKeyBytes('raw', publicKeyB64, 'Ed25519', true, ['verify']);
 }
 
-export function importEd25519PrivateKey(privateKeyPkcs8B64: string): Promise<CryptoKey> {
+function importEd25519PrivateKey(privateKeyPkcs8B64: string): Promise<CryptoKey> {
   return importKeyBytes('pkcs8', privateKeyPkcs8B64, 'Ed25519', false, ['sign']);
 }
 
