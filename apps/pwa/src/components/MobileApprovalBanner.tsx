@@ -18,10 +18,7 @@ export function MobileApprovalBanner({ approvals, onRespond }: MobileApprovalBan
   if (approvals.length === 0) return null;
 
   return (
-    <section
-      aria-label="Remote approvals"
-      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
+    <section aria-label="Remote approvals" className="mg-pwa-stack mg-pwa-stack--compact">
       {approvals.map((ap) => {
         const draftCmd = editedById[ap.id] ?? ap.commandOrPath;
         const busy = busyId === ap.id;
@@ -39,27 +36,22 @@ export function MobileApprovalBanner({ approvals, onRespond }: MobileApprovalBan
         return (
           <div
             key={ap.id}
-            className="mg-pwa-card"
+            className="mg-pwa-card mg-pwa-card--warning"
             role="alertdialog"
             aria-label={`Approval needed: ${ap.title}`}
-            style={{ borderColor: 'var(--warning)' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14 }}
-              >
+            <div className="mg-pwa-row--between">
+              <strong className="mg-pwa-inline-title">
                 <ShieldAlert size={15} color="var(--warning)" aria-hidden="true" />
                 <span>Approval Needed</span>
               </strong>
-              <span className="mg-pwa-badge" style={{ borderColor: 'var(--warning)' }}>
-                {ap.riskLevel}
-              </span>
+              <span className="mg-pwa-badge mg-pwa-badge--warning">{ap.riskLevel}</span>
             </div>
 
-            <div style={{ fontSize: 13 }}>{ap.title}</div>
+            <div className="mg-pwa-approval-title">{ap.title}</div>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11 }}>
-              <span style={{ color: 'var(--muted)' }}>Command / Target ({ap.kind})</span>
+            <label className="mg-pwa-field">
+              <span className="mg-pwa-field-label">Command / Target ({ap.kind})</span>
               <input
                 type="text"
                 aria-label={`Command for ${ap.title}`}
@@ -70,7 +62,7 @@ export function MobileApprovalBanner({ approvals, onRespond }: MobileApprovalBan
               />
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div className="mg-pwa-grid-2">
               <button
                 type="button"
                 className="mg-pwa-btn mg-pwa-btn--danger"

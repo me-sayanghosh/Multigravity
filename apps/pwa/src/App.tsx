@@ -346,16 +346,15 @@ export function App() {
   return (
     <div className="mg-pwa-shell" onPointerDown={() => auth.recordActivity()}>
       <header className="mg-pwa-topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="mg-pwa-row">
           <Smartphone size={18} aria-hidden="true" />
           <strong>{getPwaTitle()}</strong>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div className="mg-pwa-row mg-pwa-row--tight">
           {gateStatus === 'unlocked' && (
             <button
               type="button"
-              className="mg-pwa-btn"
-              style={{ padding: '4px 8px', fontSize: 12 }}
+              className="mg-pwa-btn mg-pwa-btn--compact"
               aria-label="Lock session"
               onClick={() => {
                 auth.lock();
@@ -378,7 +377,7 @@ export function App() {
           if (banner.tone === 'online') return null;
           return (
             <div className="mg-pwa-banner" role="status" aria-live="polite">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="mg-pwa-inline-flex">
                 <WifiOff size={13} aria-hidden="true" />
                 <span>{banner.text}</span>
               </span>
@@ -388,7 +387,7 @@ export function App() {
 
       <main className="mg-pwa-main">
         {error && (
-          <div className="mg-pwa-card" role="alert" style={{ borderColor: 'var(--danger)' }}>
+          <div className="mg-pwa-card mg-pwa-card--danger" role="alert">
             {error}
           </div>
         )}

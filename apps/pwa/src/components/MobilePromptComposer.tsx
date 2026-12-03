@@ -108,9 +108,9 @@ export function MobilePromptComposer({
       aria-label="Remote prompt composer"
       onSubmit={(e) => void handleSubmit(e)}
     >
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11 }}>
-          <span style={{ color: 'var(--muted)' }}>Model</span>
+      <div className="mg-pwa-grid-2">
+        <label className="mg-pwa-field">
+          <span className="mg-pwa-field-label">Model</span>
           <select
             aria-label="Remote model"
             className="mg-pwa-input"
@@ -126,8 +126,8 @@ export function MobilePromptComposer({
           </select>
         </label>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11 }}>
-          <span style={{ color: 'var(--muted)' }}>Effort</span>
+        <label className="mg-pwa-field">
+          <span className="mg-pwa-field-label">Effort</span>
           <select
             aria-label="Remote effort"
             className="mg-pwa-input"
@@ -158,26 +158,20 @@ export function MobilePromptComposer({
         onChange={(e) => setPrompt(e.target.value)}
       />
 
-      <div
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
-      >
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+      <div className="mg-pwa-row--between">
+        <label className="mg-pwa-check-label">
           <input
             type="checkbox"
             checked={queueMode}
             onChange={(e) => setQueueMode(e.target.checked)}
           />
           <span>
-            <ListPlus
-              size={13}
-              aria-hidden="true"
-              style={{ verticalAlign: 'middle', marginRight: 4 }}
-            />
+            <ListPlus size={13} aria-hidden="true" className="mg-pwa-queue-icon" />
             Queue Next
           </span>
         </label>
 
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="mg-pwa-row">
           {isRunning && activeTask && (
             <button
               type="button"

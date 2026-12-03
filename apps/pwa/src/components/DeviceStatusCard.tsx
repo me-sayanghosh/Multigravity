@@ -30,7 +30,7 @@ export function DeviceStatusCard({
 
   return (
     <section className="mg-pwa-card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="mg-pwa-row--between">
         <strong>{pairingRecord.deviceLabel}</strong>
         <span className="mg-pwa-badge">
           {desktopOnline ? (
@@ -46,10 +46,10 @@ export function DeviceStatusCard({
           )}
         </span>
       </div>
-      <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+      <div className="mg-pwa-meta">
         Relay: <code>{pairingRecord.relayUrl}</code>
       </div>
-      <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+      <div className="mg-pwa-meta">
         Room: <code>{pairingRecord.roomId}</code>
       </div>
       {canEnrollPasskey && (
@@ -96,7 +96,7 @@ export function DeviceStatusCard({
         <span>Enable Web Push Alerts</span>
       </button>
       {pushNotice && (
-        <div style={{ fontSize: 12, color: 'var(--success)' }} role="status">
+        <div className="mg-pwa-success-text" role="status">
           {pushNotice}
         </div>
       )}

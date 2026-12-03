@@ -23,7 +23,7 @@ export function MobileLiveOutputScreen({
     return (
       <section className="mg-pwa-card">
         <strong>Select an account</strong>
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+        <p className="mg-pwa-lead">
           Pick an account from the Accounts tab to follow live logs and send prompts.
         </p>
       </section>
@@ -33,18 +33,17 @@ export function MobileLiveOutputScreen({
   const meta = ACCOUNT_STATUS_META[account.status];
 
   return (
-    <section aria-label="Live output" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <section aria-label="Live output" className="mg-pwa-stack">
       <div className="mg-pwa-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="mg-pwa-row--between">
           <div>
             <strong>{account.label}</strong>
-            <div style={{ fontSize: 11, color: 'var(--muted)' }}>Status: {meta.label}</div>
+            <div className="mg-pwa-meta-xs">Status: {meta.label}</div>
           </div>
           {activeTaskId && (
             <button
               type="button"
-              className="mg-pwa-btn"
-              style={{ padding: '6px 10px', fontSize: 12 }}
+              className="mg-pwa-btn mg-pwa-btn--sm"
               onClick={() => onRefreshMessages(activeTaskId)}
             >
               <RefreshCw size={12} aria-hidden="true" />
@@ -54,13 +53,14 @@ export function MobileLiveOutputScreen({
         </div>
 
         {tasks.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+          <div className="mg-pwa-chip-strip">
             {tasks.map((t) => (
               <button
                 key={t.id}
                 type="button"
-                className={`mg-pwa-btn ${t.id === activeTaskId ? 'mg-pwa-btn--primary' : ''}`}
-                style={{ padding: '5px 10px', fontSize: 12, whiteSpace: 'nowrap' }}
+                className={`mg-pwa-btn mg-pwa-btn--chip ${
+                  t.id === activeTaskId ? 'mg-pwa-btn--primary' : ''
+                }`}
                 onClick={() => onSelectTask(t.id)}
               >
                 {t.title}
@@ -70,66 +70,27 @@ export function MobileLiveOutputScreen({
         )}
       </div>
 
-      <div
-        className="mg-pwa-card"
-        style={{ minHeight: 220, maxHeight: '55dvh', overflowY: 'auto' }}
-        role="log"
-        aria-live="polite"
-      >
+      <div className="mg-pwa-card mg-pwa-log-box" role="log" aria-live="polite">
         {messages.length === 0 ? (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 13,
-              color: 'var(--muted)',
-            }}
-          >
+          <div className="mg-pwa-log-empty">
             <Terminal size={14} aria-hidden="true" />
             <span>No live output messages yet for this task.</span>
           </div>
         ) : (
-          messages.map((msg) => (
-            <article
-              key={msg.id}
-              style={{
-                padding: '8px 10px',
-                borderRadius: 8,
-                background:
-                  msg.role === 'user' ? 'rgba(59, 130, 246, 0.14)' : 'var(--surface-elevated)',
-                borderLeft: `3px solid ${
-                  msg.role === 'user'
-                    ? 'var(--accent)'
-                    : msg.role === 'approval'
-                      ? 'var(--warning)'
-                      : 'var(--border)'
-                }`,
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 10,
-                  textTransform: 'uppercase',
-                  color: 'var(--muted)',
-                  marginBottom: 4,
-                }}
-              >
-                {msg.role}
-              </div>
-              <pre
-                style={{
-                  margin: 0,
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                  fontFamily: 'inherit',
-                  fontSize: 13,
-                }}
-              >
-                {msg.content}
-              </pre>
-            </article>
-          ))
+          messages.map((msg) => {
+            const roleClass =
+              msg.role === 'user'
+                ? 'mg-pwa-log-entry--user'
+                : msg.role === 'approval'
+                  ? 'mg-pwa-log-entry--approval'
+                  : '';
+            return (
+              <article key={msg.id} className={`mg-pwa-log-entry ${roleClass}`}>
+                <div className="mg-pwa-log-role">{msg.role}</div>
+                <pre className="mg-pwa-log-pre">{msg.content}</pre>
+              </article>
+            );
+          })
         )}
       </div>
     </section>

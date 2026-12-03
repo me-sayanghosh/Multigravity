@@ -46,22 +46,16 @@ export function MobileDiffReviewScreen({
     '';
 
   return (
-    <section
-      aria-label="Remote diff review"
-      style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
-    >
+    <section aria-label="Remote diff review" className="mg-pwa-stack">
       <div className="mg-pwa-card">
-        <div
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
-        >
-          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 15 }}>
+        <div className="mg-pwa-row--between">
+          <strong className="mg-pwa-inline-title mg-pwa-inline-title--lg">
             <FileDiff size={15} aria-hidden="true" />
             <span>{taskTitle ? `Diff: ${taskTitle}` : 'Diff Review'}</span>
           </strong>
           <button
             type="button"
-            className="mg-pwa-btn"
-            style={{ padding: '5px 10px', fontSize: 12 }}
+            className="mg-pwa-btn mg-pwa-btn--sm"
             onClick={() => void onRefresh()}
           >
             <RefreshCw size={12} aria-hidden="true" />
@@ -69,25 +63,26 @@ export function MobileDiffReviewScreen({
           </button>
         </div>
         {changeSet && (
-          <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+          <div className="mg-pwa-meta">
             State: <span className="mg-pwa-badge">{changeSet.reviewState}</span>
           </div>
         )}
       </div>
 
       {!changeSet || files.length === 0 ? (
-        <div className="mg-pwa-card" style={{ color: 'var(--muted)', fontSize: 13 }}>
+        <div className="mg-pwa-card mg-pwa-card--muted">
           No file edits detected in this task&apos;s editable worktrees yet.
         </div>
       ) : (
         <>
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
+          <div className="mg-pwa-chip-strip">
             {files.map((f) => (
               <button
                 key={f.path}
                 type="button"
-                className={`mg-pwa-btn ${activePath === f.path ? 'mg-pwa-btn--primary' : ''}`}
-                style={{ padding: '6px 10px', fontSize: 12, whiteSpace: 'nowrap' }}
+                className={`mg-pwa-btn mg-pwa-btn--chip ${
+                  activePath === f.path ? 'mg-pwa-btn--primary' : ''
+                }`}
                 onClick={() => setSelectedFile(f.path)}
               >
                 {f.path} (+{f.additions} -{f.deletions})
@@ -95,23 +90,15 @@ export function MobileDiffReviewScreen({
             ))}
           </div>
 
-          <div
-            className="mg-pwa-card"
-            style={{
-              maxHeight: '42dvh',
-              overflowY: 'auto',
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-              fontSize: 11,
-            }}
-          >
+          <div className="mg-pwa-card mg-pwa-diff-box">
             {activePatch.split('\n').map((line, i) => {
-              const color = line.startsWith('+')
-                ? '#86efac'
+              const modClass = line.startsWith('+')
+                ? 'mg-pwa-diff-line--add'
                 : line.startsWith('-')
-                  ? '#fca5a5'
-                  : 'var(--text)';
+                  ? 'mg-pwa-diff-line--del'
+                  : '';
               return (
-                <div key={i} style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color }}>
+                <div key={i} className={`mg-pwa-diff-line ${modClass}`}>
                   {line || ' '}
                 </div>
               );
@@ -127,7 +114,7 @@ export function MobileDiffReviewScreen({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div className="mg-pwa-grid-2">
               <button
                 type="button"
                 className="mg-pwa-btn mg-pwa-btn--danger"

@@ -32,11 +32,11 @@ export function AuthGateScreen({
   if (status === 'expired') {
     return (
       <section className="mg-pwa-card" aria-label="Session expired">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="mg-pwa-row">
           <ShieldAlert size={18} aria-hidden="true" color="var(--warning)" />
-          <h1 style={{ margin: 0, fontSize: 18 }}>Remote Session Expired</h1>
+          <h1 className="mg-pwa-title-lg">Remote Session Expired</h1>
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+        <p className="mg-pwa-lead">
           Your pairing session for <strong>{deviceLabel}</strong> has exceeded its TTL. Re-scan the
           desktop QR code to establish fresh E2EE keys.
         </p>
@@ -73,23 +73,20 @@ export function AuthGateScreen({
 
     return (
       <section className="mg-pwa-card" aria-label="Security setup">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="mg-pwa-row">
           <KeyRound size={18} aria-hidden="true" />
-          <h1 style={{ margin: 0, fontSize: 18 }}>Protect Local Keys</h1>
+          <h1 className="mg-pwa-title-lg">Protect Local Keys</h1>
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+        <p className="mg-pwa-lead">
           Set a 4–12 digit PIN to lock Multi-Gravity Remote before accessing workspace streams or
           approvals.
         </p>
         {error && (
-          <div role="alert" style={{ color: '#fca5a5', fontSize: 12 }}>
+          <div role="alert" className="mg-pwa-error-text">
             {error}
           </div>
         )}
-        <form
-          onSubmit={(e) => void handleCreate(e)}
-          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-        >
+        <form onSubmit={(e) => void handleCreate(e)} className="mg-pwa-stack mg-pwa-stack--compact">
           <input
             type="password"
             inputMode="numeric"
@@ -134,16 +131,16 @@ export function AuthGateScreen({
 
   return (
     <section className="mg-pwa-card" aria-label="Unlock remote session">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div className="mg-pwa-row">
         <Lock size={18} aria-hidden="true" />
-        <h1 style={{ margin: 0, fontSize: 18 }}>Unlock {deviceLabel}</h1>
+        <h1 className="mg-pwa-title-lg">Unlock {deviceLabel}</h1>
       </div>
-      <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+      <p className="mg-pwa-lead">
         Remote workspace data is locked. Verify with your {hasPasskey ? 'Passkey or PIN' : 'PIN'} to
         continue.
       </p>
       {error && (
-        <div role="alert" style={{ color: '#fca5a5', fontSize: 12 }}>
+        <div role="alert" className="mg-pwa-error-text">
           {error}
         </div>
       )}
@@ -158,10 +155,7 @@ export function AuthGateScreen({
           <span>Unlock with Passkey</span>
         </button>
       )}
-      <form
-        onSubmit={(e) => void handleUnlock(e)}
-        style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-      >
+      <form onSubmit={(e) => void handleUnlock(e)} className="mg-pwa-stack mg-pwa-stack--compact">
         <input
           type="password"
           inputMode="numeric"
