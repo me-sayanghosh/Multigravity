@@ -1,18 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   APP_NAME,
-  DEFAULT_IGNORE_PATTERNS,
   DEFAULT_MODEL_ID,
   getErrorMessage,
   getFolderDisplayName,
   type Account,
   type EffortLevel,
   type LocalPermissionMode,
-  type PairedDevice,
   type PromptAttachment,
-  type RemoteBridgeStatus,
-  type WorkspaceFileSuggestion,
-  type WorkspacePreset,
   type WorkspacePresetSlot,
 } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
@@ -20,22 +15,15 @@ import { AccountsSettings } from './components/AccountsSettings';
 import { AppShell } from './components/AppShell';
 import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
-import type { DraftFolderAttachment } from './components/AttachmentPreviewStrip';
 import { OverviewScreen } from './components/OverviewScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
-import {
-  WorkspaceCodeEditor,
-  type OpenEditorTab,
-  type WorkspaceFileEntry,
-} from './components/WorkspaceCodeEditor';
-import {
-  WorkspaceTrustDialog,
-  type PendingTrustCandidate,
-} from './components/WorkspaceTrustDialog';
+import { WorkspaceCodeEditor } from './components/WorkspaceCodeEditor';
+import { WorkspaceTrustDialog } from './components/WorkspaceTrustDialog';
+import { useEditorAndRemoteState } from './hooks/useEditorAndRemoteState';
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
-import { mergeUniqueAttachments } from './lib/composerAttachments';
+import { useWorkspaceAttachments } from './hooks/useWorkspaceAttachments';
 import { useAppStore } from './store/appStore';
 import { useBridgeEvents } from './store/useBridgeEvents';
 
@@ -75,35 +63,12 @@ export function App() {
   const setAccountTotalTokens = useAppStore((s) => s.setAccountTotalTokens);
   const setQueueForAccount = useAppStore((s) => s.setQueueForAccount);
   const setSettings = useAppStore((s) => s.setSettings);
-  const [foldersByAccount, setFoldersByAccount] = useState<Record<string, DraftFolderAttachment[]>>(
-    {}
-  );
-  const [foldersByTask, setFoldersByTask] = useState<Record<string, DraftFolderAttachment[]>>({});
-  const [attachmentsByScope, setAttachmentsByScope] = useState<Record<string, PromptAttachment[]>>(
-    {}
-  );
-  const [folderFilesByScope, setFolderFilesByScope] = useState<
-    Record<string, WorkspaceFileSuggestion[]>
-  >({});
   const [refreshingModels, setRefreshingModels] = useState(false);
-  const [pendingTrust, setPendingTrust] = useState<{
-    accountId: string;
-    candidates: PendingTrustCandidate[];
-  } | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [compatDismissed, setCompatDismissed] = useState(false);
-  const [pairedDevices, setPairedDevices] = useState<PairedDevice[]>([]);
-  const [remoteStatus, setRemoteStatus] = useState<RemoteBridgeStatus>({
-    connected: false,
-    relayUrl: null,
-  });
-  const [editorFiles, setEditorFiles] = useState<WorkspaceFileEntry[]>([]);
-  const [editorTabs, setEditorTabs] = useState<OpenEditorTab[]>([]);
-  const [activeEditorFileId, setActiveEditorFileId] = useState<string | null>(null);
-  const [editorSaving, setEditorSaving] = useState(false);
-  const [presets, setPresets] = useState<WorkspacePreset[]>([]);
   const [uiError, setUiError] = useState<string | null>(null);
 
+  const clearError = () => setUiError(null);
   const reportError = (err: unknown) => {
     setUiError(getErrorMessage(err));
   };
@@ -130,57 +95,65 @@ export function App() {
   const activeApprovals = activeAccount
     ? Object.values(approvalsById).filter((a) => a.accountId === activeAccount.id)
     : [];
-  const baseDraftFolders = activeAccount ? (foldersByAccount[activeAccount.id] ?? []) : [];
-  const scopedProjectObj = activeProjectPath
-    ? activeProjects.find((p) => p.folderPath === activeProjectPath)
-    : undefined;
-  const draftFoldersWithProject =
-    activeProjectPath && !baseDraftFolders.some((f) => f.folderPath === activeProjectPath)
-      ? [
-          {
-            folderPath: activeProjectPath,
-            mode: scopedProjectObj?.defaultMode ?? ('editable' as const),
-            ignorePatterns: [...DEFAULT_IGNORE_PATTERNS],
-          },
-          ...baseDraftFolders,
-        ]
-      : baseDraftFolders;
-  const activeDraftFolders = activeTaskId
-    ? (foldersByTask[activeTaskId] ?? draftFoldersWithProject)
-    : draftFoldersWithProject;
-  const attachmentScopeKey = activeAccount
-    ? `${activeAccount.id}::${activeTaskId ?? 'draft'}`
-    : null;
-  const activeAttachments = attachmentScopeKey
-    ? (attachmentsByScope[attachmentScopeKey] ?? [])
-    : [];
-  const folderFilesScopeKey = activeDraftFolders
-    .map((f) => f.folderPath)
-    .sort()
-    .join('|');
-  const activeFolderFiles = folderFilesScopeKey
-    ? (folderFilesByScope[folderFilesScopeKey] ?? [])
-    : [];
+  const {
+    foldersByAccount,
+    foldersByTask,
+    activeDraftFolders,
+    attachmentScopeKey,
+    activeAttachments,
+    activeFolderFiles,
+    pendingTrust,
+    setPendingTrust,
+    connectTrustedFolders,
+    queueFolderTrustCheck,
+    handleConnectFolderForAccount,
+    handlePickFolders,
+    handleToggleFolderMode,
+    handleUpdateFolderIgnore,
+    handleRemoveFolder,
+    handleDisconnectAccountFolder,
+    appendAttachmentsToScope,
+    removeAttachment,
+    clearScopeAttachments,
+    handlePickFiles,
+    handleRequestFolderFiles,
+  } = useWorkspaceAttachments({
+    activeAccount,
+    activeProjects,
+    activeTaskId,
+    activeProjectPath,
+    trustedFolders: settings.trustedFolders ?? [],
+    selectFolder,
+    selectNewTaskInFolder,
+    setActiveScreen,
+    clearError,
+    reportError,
+  });
 
-  useEffect(() => {
-    const bridge = window.multigravity;
-    if (!bridge) return;
-    if (activeScreen === 'accounts') {
-      void bridge
-        .listPairedDevices()
-        .then(setPairedDevices)
-        .catch(() => {});
-      void bridge
-        .getRemoteStatus()
-        .then(setRemoteStatus)
-        .catch(() => {});
-    } else if (activeScreen === 'overview') {
-      void bridge
-        .listWorkspacePresets()
-        .then(setPresets)
-        .catch(() => {});
-    }
-  }, [activeScreen]);
+  const {
+    pairedDevices,
+    setPairedDevices,
+    remoteStatus,
+    setRemoteStatus,
+    presets,
+    setPresets,
+    editorFiles,
+    editorTabs,
+    activeEditorFileId,
+    setActiveEditorFileId,
+    editorSaving,
+    openEditorForTask,
+    selectEditorFile,
+    closeEditorTab,
+    changeEditorTabContent,
+    saveEditorTab,
+  } = useEditorAndRemoteState({
+    activeScreen,
+    activeTaskId,
+    reportError,
+    setActiveScreen,
+    setChangeSetForTask,
+  });
 
   useEffect(() => {
     const bridge = window.multigravity;
@@ -210,18 +183,6 @@ export function App() {
         setMessagesForTask(activeTaskId, msgs);
       });
     }
-    if (!foldersByTask[activeTaskId]) {
-      void bridge.listTaskFolders(activeTaskId).then((roots) => {
-        setFoldersByTask((prev) => ({
-          ...prev,
-          [activeTaskId]: roots.map((r) => ({
-            folderPath: r.folderPath,
-            mode: r.mode,
-            ignorePatterns: r.ignorePatterns,
-          })),
-        }));
-      });
-    }
     if (!usageByTask[activeTaskId]) {
       void bridge.getTaskUsage(activeTaskId).then((snap) => {
         setTaskUsage(activeTaskId, snap);
@@ -239,7 +200,6 @@ export function App() {
   }, [
     activeTaskId,
     messagesByTask,
-    foldersByTask,
     usageByTask,
     changeSetsByTask,
     setMessagesForTask,
@@ -248,199 +208,7 @@ export function App() {
     setAccountTotalTokens,
   ]);
 
-  const attachDraftFolders = (
-    accountId: string,
-    items: PendingTrustCandidate[],
-    mode: 'editable' | 'read_only'
-  ) => {
-    setFoldersByAccount((prev) => {
-      const existing = prev[accountId] ?? [];
-      const existingPaths = new Set(existing.map((f) => f.folderPath));
-      const added: DraftFolderAttachment[] = items
-        .filter((item) => !existingPaths.has(item.folderPath))
-        .map((item) => ({
-          folderPath: item.folderPath,
-          mode,
-          ignorePatterns: [...DEFAULT_IGNORE_PATTERNS],
-          scan: item.scan,
-        }));
-      return { ...prev, [accountId]: [...existing, ...added] };
-    });
-  };
-
   const applyEventBatch = useAppStore((s) => s.applyEventBatch);
-
-  const connectTrustedFolders = async (
-    accountId: string,
-    items: PendingTrustCandidate[],
-    mode: 'editable' | 'read_only'
-  ) => {
-    setUiError(null);
-    attachDraftFolders(accountId, items, mode);
-    const bridge = window.multigravity;
-    if (bridge) {
-      try {
-        for (const item of items) {
-          await bridge.connectAccountFolder(accountId, item.folderPath, mode);
-        }
-      } catch (err) {
-        reportError(err);
-      }
-    }
-    const last = items[items.length - 1];
-    if (last) {
-      selectFolder(accountId, last.folderPath);
-      setActiveScreen('task');
-    }
-  };
-
-  const queueFolderTrustCheck = async (targetAccountId: string, folderPaths: string[]) => {
-    const bridge = window.multigravity;
-    if (!bridge || folderPaths.length === 0) return;
-    setUiError(null);
-    try {
-      const scans = await bridge
-        .scanFolders(folderPaths.map((folderPath) => ({ folderPath })))
-        .catch(() => []);
-      const scanMap = new Map(scans.map((s) => [s.folderPath, s]));
-      const trustedSet = new Set(settings.trustedFolders ?? []);
-
-      const trustedCandidates: PendingTrustCandidate[] = [];
-      const untrustedCandidates: PendingTrustCandidate[] = [];
-      for (const folderPath of folderPaths) {
-        const entry = { folderPath, scan: scanMap.get(folderPath) };
-        if (trustedSet.has(folderPath)) trustedCandidates.push(entry);
-        else untrustedCandidates.push(entry);
-      }
-
-      if (trustedCandidates.length > 0) {
-        await connectTrustedFolders(targetAccountId, trustedCandidates, 'editable');
-      }
-      if (untrustedCandidates.length > 0) {
-        setPendingTrust({ accountId: targetAccountId, candidates: untrustedCandidates });
-      }
-    } catch (err) {
-      reportError(err);
-    }
-  };
-
-  const handleConnectFolderForAccount = async (targetAccountId: string) => {
-    const bridge = window.multigravity;
-    if (!bridge) return;
-    setUiError(null);
-    try {
-      const picked = await bridge.pickFolders();
-      await queueFolderTrustCheck(targetAccountId, picked);
-    } catch (err) {
-      reportError(err);
-    }
-  };
-
-  const handlePickFolders = async () => {
-    if (!activeAccount) return;
-    await handleConnectFolderForAccount(activeAccount.id);
-  };
-
-  const handleToggleFolderMode = (folderPath: string) => {
-    if (!activeAccount) return;
-    const currentList = foldersByAccount[activeAccount.id] ?? [];
-    const baseList = currentList.some((f) => f.folderPath === folderPath)
-      ? currentList
-      : draftFoldersWithProject;
-    setFoldersByAccount((prev) => ({
-      ...prev,
-      [activeAccount.id]: baseList.map((f) =>
-        f.folderPath === folderPath
-          ? { ...f, mode: f.mode === 'editable' ? 'read_only' : 'editable' }
-          : f
-      ),
-    }));
-  };
-
-  const handleUpdateFolderIgnore = (folderPath: string, patterns: string[]) => {
-    if (!activeAccount) return;
-    if (activeTaskId) {
-      void window.multigravity
-        ?.updateTaskFolderIgnore(activeTaskId, folderPath, patterns)
-        .then((roots) => {
-          setFoldersByTask((prev) => ({
-            ...prev,
-            [activeTaskId]: roots.map((r) => ({
-              folderPath: r.folderPath,
-              mode: r.mode,
-              ignorePatterns: r.ignorePatterns,
-            })),
-          }));
-        });
-      return;
-    }
-    const currentList = foldersByAccount[activeAccount.id] ?? [];
-    const baseList = currentList.some((f) => f.folderPath === folderPath)
-      ? currentList
-      : draftFoldersWithProject;
-    setFoldersByAccount((prev) => ({
-      ...prev,
-      [activeAccount.id]: baseList.map((f) =>
-        f.folderPath === folderPath ? { ...f, ignorePatterns: patterns } : f
-      ),
-    }));
-  };
-
-  const handleRemoveFolder = (folderPath: string) => {
-    if (!activeAccount) return;
-    setFoldersByAccount((prev) => ({
-      ...prev,
-      [activeAccount.id]: (prev[activeAccount.id] ?? []).filter((f) => f.folderPath !== folderPath),
-    }));
-    if (!activeTaskId && activeProjectPath === folderPath) {
-      selectNewTaskInFolder(activeAccount.id, null);
-    }
-  };
-
-  const handleDisconnectAccountFolder = async (accountId: string, folderPath: string) => {
-    setUiError(null);
-    try {
-      await window.multigravity?.disconnectAccountFolder(accountId, folderPath);
-      setFoldersByAccount((prev) => ({
-        ...prev,
-        [accountId]: (prev[accountId] ?? []).filter((f) => f.folderPath !== folderPath),
-      }));
-    } catch (err) {
-      reportError(err);
-    }
-  };
-
-  const appendAttachmentsToScope = (scopeKey: string, incoming: PromptAttachment[]) => {
-    if (incoming.length === 0) return;
-    setAttachmentsByScope((prev) => ({
-      ...prev,
-      [scopeKey]: mergeUniqueAttachments(prev[scopeKey] ?? [], incoming),
-    }));
-  };
-
-  const handlePickFiles = async () => {
-    const bridge = window.multigravity;
-    if (!bridge || !attachmentScopeKey) return;
-    setUiError(null);
-    try {
-      const picked = await bridge.pickFiles();
-      appendAttachmentsToScope(attachmentScopeKey, picked);
-    } catch (err) {
-      reportError(err);
-    }
-  };
-
-  const handleRequestFolderFiles = () => {
-    const bridge = window.multigravity;
-    if (!bridge || activeDraftFolders.length === 0 || !folderFilesScopeKey) return;
-    if (folderFilesByScope[folderFilesScopeKey]) return;
-    void bridge
-      .listFolderFiles(activeDraftFolders.map((f) => f.folderPath))
-      .then((files) => {
-        setFolderFilesByScope((prev) => ({ ...prev, [folderFilesScopeKey]: files }));
-      })
-      .catch(() => {});
-  };
 
   const handleRefreshModels = async () => {
     const bridge = window.multigravity;
@@ -514,7 +282,7 @@ export function App() {
         })),
       });
       selectTask(activeAccount.id, task.id);
-      setAttachmentsByScope((prev) => ({ ...prev, [draftScope]: [] }));
+      clearScopeAttachments(draftScope);
       await bridge.sendPrompt(task.id, prompt, attachments);
     } catch (err) {
       reportError(err);
@@ -530,7 +298,7 @@ export function App() {
     const taskScope = activeAccount ? `${activeAccount.id}::${taskId}` : null;
     try {
       if (taskScope && attachments.length > 0) {
-        setAttachmentsByScope((prev) => ({ ...prev, [taskScope]: [] }));
+        clearScopeAttachments(taskScope);
       }
       await window.multigravity?.sendPrompt(taskId, prompt, attachments);
     } catch (err) {
@@ -878,68 +646,11 @@ export function App() {
           activeFileId={activeEditorFileId}
           saving={editorSaving}
           onBack={() => setActiveScreen('task')}
-          onSelectFile={async (file) => {
-            if (editorTabs.some((t) => t.fileId === file.id)) {
-              setActiveEditorFileId(file.id);
-              return;
-            }
-            try {
-              const content =
-                (await window.multigravity?.readTaskEditorFile(
-                  activeTask.id,
-                  file.rootFolderPath,
-                  file.relativePath
-                )) ?? '';
-              setEditorTabs((prev) => [
-                ...prev,
-                {
-                  fileId: file.id,
-                  rootFolderPath: file.rootFolderPath,
-                  relativePath: file.relativePath,
-                  content,
-                  savedContent: content,
-                  readOnly: file.readOnly,
-                },
-              ]);
-              setActiveEditorFileId(file.id);
-            } catch (err) {
-              reportError(err);
-            }
-          }}
+          onSelectFile={selectEditorFile}
           onSelectTab={(fileId) => setActiveEditorFileId(fileId)}
-          onCloseTab={(fileId) => {
-            const remaining = editorTabs.filter((t) => t.fileId !== fileId);
-            setEditorTabs(remaining);
-            setActiveEditorFileId((prev) =>
-              prev === fileId ? (remaining[0]?.fileId ?? null) : prev
-            );
-          }}
-          onChangeContent={(fileId, content) => {
-            setEditorTabs((prev) => prev.map((t) => (t.fileId === fileId ? { ...t, content } : t)));
-          }}
-          onSaveFile={async (fileId) => {
-            const tab = editorTabs.find((t) => t.fileId === fileId);
-            if (!tab || tab.readOnly || !window.multigravity) return;
-            setEditorSaving(true);
-            try {
-              const updatedCs = await window.multigravity.writeTaskEditorFile(
-                activeTask.id,
-                tab.rootFolderPath,
-                tab.relativePath,
-                tab.content
-              );
-              setEditorTabs((prev) =>
-                prev.map((t) => (t.fileId === fileId ? { ...t, savedContent: t.content } : t))
-              );
-              if (updatedCs) {
-                setChangeSetForTask(activeTask.id, updatedCs);
-              }
-            } catch (err) {
-              reportError(err);
-            } finally {
-              setEditorSaving(false);
-            }
-          }}
+          onCloseTab={closeEditorTab}
+          onChangeContent={changeEditorTabContent}
+          onSaveFile={saveEditorTab}
         />
       ) : activeAccount && activeScreen === 'diff' && activeTask ? (
         <DiffReview
@@ -998,15 +709,7 @@ export function App() {
           onDropOrPasteFiles={(items) => {
             if (attachmentScopeKey) appendAttachmentsToScope(attachmentScopeKey, items);
           }}
-          onRemoveAttachment={(attachmentId) => {
-            if (!attachmentScopeKey) return;
-            setAttachmentsByScope((prev) => ({
-              ...prev,
-              [attachmentScopeKey]: (prev[attachmentScopeKey] ?? []).filter(
-                (a) => a.id !== attachmentId
-              ),
-            }));
-          }}
+          onRemoveAttachment={removeAttachment}
           onRequestFolderFiles={handleRequestFolderFiles}
           onEnqueueTask={async (prompt, model, effort) => {
             if (!window.multigravity) return;
@@ -1057,17 +760,7 @@ export function App() {
           onSelectTask={(taskId) => selectTask(activeAccount.id, taskId)}
           onNewTask={() => selectNewTask(activeAccount.id)}
           onOpenDiff={(taskId) => void handleOpenDiff(taskId)}
-          onOpenEditor={async (taskId) => {
-            try {
-              setEditorTabs([]);
-              setActiveEditorFileId(null);
-              const files = (await window.multigravity?.listTaskEditorFiles(taskId)) ?? [];
-              setEditorFiles(files);
-              setActiveScreen('editor');
-            } catch (err) {
-              reportError(err);
-            }
-          }}
+          onOpenEditor={(taskId) => void openEditorForTask(taskId)}
           onExportTask={async (taskId, format) => {
             const res = await window.multigravity?.exportTaskHistory(taskId, {
               format,
