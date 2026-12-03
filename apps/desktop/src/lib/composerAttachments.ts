@@ -1,32 +1,25 @@
-import type { AttachmentKind, PromptAttachment } from '@multigravity/shared';
+import {
+  inferAttachmentKindAndMime,
+  type AttachmentKind,
+  type PromptAttachment,
+} from '@multigravity/shared';
 
 export const MAX_IMAGE_PREVIEW_BYTES = 5 * 1024 * 1024;
 export const MAX_TEXT_INLINE_BYTES = 256 * 1024;
 
-const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|svg|bmp)$/i;
-const BINARY_EXT_RE = /\.(pdf|zip|gz|tar|tgz|dmg|exe|bin|woff2?|mp3|mp4|mov|webm)$/i;
-
 export function inferAttachmentKind(name: string, mimeType = ''): AttachmentKind {
-  if (mimeType.startsWith('image/') || IMAGE_EXT_RE.test(name)) {
+  if (mimeType.startsWith('image/')) {
     return 'image';
   }
-  if (BINARY_EXT_RE.test(name)) {
-    return 'binary';
-  }
-  return 'text';
+  return inferAttachmentKindAndMime(name).kind;
 }
 
 export function inferMimeType(name: string, mimeType: string, kind: AttachmentKind): string {
   if (mimeType) return mimeType;
-  const lower = name.toLowerCase();
-  if (lower.endsWith('.png')) return 'image/png';
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
-  if (lower.endsWith('.webp')) return 'image/webp';
-  if (lower.endsWith('.gif')) return 'image/gif';
-  if (lower.endsWith('.svg')) return 'image/svg+xml';
-  if (lower.endsWith('.json')) return 'application/json';
-  if (lower.endsWith('.md')) return 'text/markdown';
-  if (lower.endsWith('.pdf')) return 'application/pdf';
+  const inferred = inferAttachmentKindAndMime(name);
+  if (inferred.kind === kind) {
+    return inferred.mimeType;
+  }
   return kind === 'image' ? 'image/png' : 'text/plain';
 }
 

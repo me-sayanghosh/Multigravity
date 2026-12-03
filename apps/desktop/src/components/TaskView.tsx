@@ -10,7 +10,10 @@ import {
 } from 'react';
 import { ArrowRight, Code2, Download, FileDiff, Plus, Square } from 'lucide-react';
 import {
+  DEFAULT_MODEL_ID,
   getEffortLabel,
+  getFolderDisplayName,
+  inferAttachmentKindAndMime,
   type Account,
   type ApprovalRequestPayload,
   type ChangeSet,
@@ -31,9 +34,8 @@ import {
   filesToPromptAttachments,
 } from '../lib/composerAttachments';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
-import { AttachmentPreviewStrip } from './AttachmentPreviewStrip';
+import { AttachmentPreviewStrip, type DraftFolderAttachment } from './AttachmentPreviewStrip';
 import { ComposerPlusMenu } from './ComposerPlusMenu';
-import type { DraftFolderAttachment } from './AttachmentPreviewStrip';
 import { LocalPermissionsPicker } from './LocalPermissionsPicker';
 import { MessageStream } from './MessageStream';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
@@ -161,7 +163,7 @@ export function TaskView({
   onStopTask,
 }: TaskViewProps) {
   const [draft, setDraft] = useState('');
-  const [selectedModel, setSelectedModel] = useState('gemini-4-hydrogen');
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL_ID);
   const [selectedEffort, setSelectedEffort] = useState<EffortLevel>('medium');
   const [draftPermissionMode, setDraftPermissionMode] =
     useState<LocalPermissionMode>(defaultPermissionMode);
@@ -242,15 +244,15 @@ export function TaskView({
     setDismissedAutocomplete(false);
     if (onDropOrPasteFiles) {
       const fileName = suggestion.relativePath.split('/').pop() ?? suggestion.relativePath;
-      const isImage = /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(fileName);
+      const { kind, mimeType } = inferAttachmentKindAndMime(fileName);
       onDropOrPasteFiles([
         {
           id: `mention-${suggestion.id}`,
           name: fileName,
           filePath: suggestion.fullPath,
-          mimeType: isImage ? 'image/png' : 'text/plain',
+          mimeType,
           size: 0,
-          kind: isImage ? 'image' : 'text',
+          kind,
         },
       ]);
     }
@@ -452,12 +454,7 @@ export function TaskView({
       />
 
       {exportNotice && (
-        <div
-          className="mg-callout"
-          role="status"
-          aria-live="polite"
-          style={{ fontSize: 12, maxWidth: 820, width: '100%', margin: '0 auto' }}
-        >
+        <div className="mg-callout mg-export-notice" role="status" aria-live="polite">
           {exportNotice}
         </div>
       )}
@@ -552,7 +549,7 @@ export function TaskView({
             rows={2}
             placeholder={
               !activeTask && draftFolders[0]
-                ? `Ask about ${draftFolders[0].folderPath.split(/[\\/]/).filter(Boolean).pop() ?? draftFolders[0].folderPath} on ${account.label}, @ to mention, / for actions`
+                ? `Ask about ${getFolderDisplayName(draftFolders[0].folderPath)} on ${account.label}, @ to mention, / for actions`
                 : 'Ask anything, @ to mention, / for actions'
             }
             value={draft}
