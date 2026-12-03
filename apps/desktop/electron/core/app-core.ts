@@ -18,7 +18,7 @@ import type {
   WorkspaceEditorFileItem,
   WorkspaceRootMode,
 } from '@multigravity/shared';
-import { APP_NAME, MAX_ACCOUNTS } from '@multigravity/shared';
+import { APP_NAME, MAX_ACCOUNTS, getErrorMessage } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from '../db/migrations.js';
 import {
   AccountProjectRepository,
@@ -345,9 +345,36 @@ export class AppCore {
     this.bus.publish({ type: 'account:removed', accountId });
   }
 
+  private requireAccount(accountId: string): Account {
+    const account = this.accounts.getById(accountId);
+    if (!account) throw new Error(`Account not found: ${accountId}`);
+    return account;
+  }
+
+  private requireTask(taskId: string): Task {
+    const task = this.tasks.getById(taskId);
+    if (!task) throw new Error(`Task not found: ${taskId}`);
+    return task;
+  }
+
+  private resolveTaskWorkingDirs(taskId: string): { cwd: string; extraDirs: string[] } {
+    let dirs = this.taskWorkingDirs.get(taskId);
+    if (!dirs) {
+      const savedRoots = this.workspaceRoots.listByTask(taskId);
+      const resolvedDirs = savedRoots.map((r) =>
+        r.mode === 'editable' && r.worktreePath ? r.worktreePath : r.folderPath
+      );
+      dirs = {
+        cwd: resolvedDirs[0] ?? process.cwd(),
+        extraDirs: resolvedDirs.slice(1),
+      };
+      this.taskWorkingDirs.set(taskId, dirs);
+    }
+    return dirs;
+  }
+
   async reauthAccount(accountId: string): Promise<Account> {
-    const existing = this.accounts.getById(accountId);
-    if (!existing) throw new Error(`Account not found: ${accountId}`);
+    this.requireAccount(accountId);
     await this.supervisor.stopAccount(accountId);
     const profileFolder = this.profiles.ensureProfileDirectory(accountId);
     const auth = await this.adapter.authenticateInteractive(profileFolder);
@@ -365,21 +392,18 @@ export class AppCore {
   }
 
   async getAccountModels(accountId: string): Promise<ModelDescriptor[]> {
-    const account = this.accounts.getById(accountId);
-    if (!account) throw new Error(`Account not found: ${accountId}`);
+    const account = this.requireAccount(accountId);
     return this.modelCatalog.getOrFetch(accountId, account.profileFolder);
   }
 
   async refreshAccountModels(accountId: string): Promise<ModelDescriptor[]> {
-    const account = this.accounts.getById(accountId);
-    if (!account) throw new Error(`Account not found: ${accountId}`);
+    const account = this.requireAccount(accountId);
     this.modelCatalog.evict(accountId);
     return this.modelCatalog.refresh(accountId, account.profileFolder);
   }
 
   listAccountFolders(accountId: string): AccountProject[] {
-    const account = this.accounts.getById(accountId);
-    if (!account) throw new Error(`Account not found: ${accountId}`);
+    this.requireAccount(accountId);
     return this.accountProjects.listByAccount(accountId);
   }
 
@@ -388,8 +412,7 @@ export class AppCore {
     folderPath: string,
     defaultMode: WorkspaceRootMode = 'editable'
   ): AccountProject {
-    const account = this.accounts.getById(accountId);
-    if (!account) throw new Error(`Account not found: ${accountId}`);
+    this.requireAccount(accountId);
     const project = this.accountProjects.upsertConnect({
       accountId,
       folderPath,
@@ -400,8 +423,7 @@ export class AppCore {
   }
 
   disconnectAccountFolder(accountId: string, folderPath: string): void {
-    const account = this.accounts.getById(accountId);
-    if (!account) throw new Error(`Account not found: ${accountId}`);
+    this.requireAccount(accountId);
     this.accountProjects.disconnect(accountId, folderPath);
     const affectedTasks = this.tasks
       .listByAccount(accountId)
@@ -414,12 +436,10 @@ export class AppCore {
   }
 
   async createTask(input: CreateTaskInput): Promise<Task> {
-    const account = this.accounts.getById(input.accountId);
-    if (!account) throw new Error(`Account not found: ${input.accountId}`);
+    const account = this.requireAccount(input.accountId);
 
     const resolvedProjectFolder = input.projectFolder ?? input.folders[0]?.folderPath ?? null;
-    const permissionMode =
-      input.permissionMode ?? this.settings.getSettings().permissionMode ?? 'default';
+    const permissionMode = input.permissionMode ?? this.settings.getSettings().permissionMode;
 
     const task = this.tasks.create({
       accountId: input.accountId,
@@ -475,8 +495,7 @@ export class AppCore {
     model: string,
     effort: EffortLevel
   ): Promise<Task> {
-    const existing = this.tasks.getById(taskId);
-    if (!existing) throw new Error(`Task not found: ${taskId}`);
+    const existing = this.requireTask(taskId);
     const updated = this.tasks.updateModelAndEffort(taskId, model, effort);
     if (
       this.supervisor.getActiveTaskId(existing.accountId) === taskId &&
@@ -492,8 +511,7 @@ export class AppCore {
     taskId: string,
     permissionMode: LocalPermissionMode
   ): Promise<Task> {
-    const existing = this.tasks.getById(taskId);
-    if (!existing) throw new Error(`Task not found: ${taskId}`);
+    this.requireTask(taskId);
     const updated = this.tasks.updatePermissionMode(taskId, permissionMode);
     this.bus.publish({ type: 'task:updated', task: updated });
     return updated;
@@ -504,10 +522,8 @@ export class AppCore {
     prompt: string,
     attachments: readonly PromptAttachment[] = []
   ): Promise<void> {
-    const task = this.tasks.getById(taskId);
-    if (!task) throw new Error(`Task not found: ${taskId}`);
-    const account = this.accounts.getById(task.accountId);
-    if (!account) throw new Error(`Account not found: ${task.accountId}`);
+    const task = this.requireTask(taskId);
+    const account = this.requireAccount(task.accountId);
 
     const attachmentMeta =
       attachments.length > 0
@@ -533,18 +549,7 @@ export class AppCore {
     try {
       const activeTaskId = this.supervisor.getActiveTaskId(account.id);
       if (!this.supervisor.hasActiveSession(account.id) || activeTaskId !== task.id) {
-        let dirs = this.taskWorkingDirs.get(task.id);
-        if (!dirs) {
-          const savedRoots = this.workspaceRoots.listByTask(task.id);
-          const resolvedDirs = savedRoots.map((r) =>
-            r.mode === 'editable' && r.worktreePath ? r.worktreePath : r.folderPath
-          );
-          dirs = {
-            cwd: resolvedDirs[0] ?? process.cwd(),
-            extraDirs: resolvedDirs.slice(1),
-          };
-          this.taskWorkingDirs.set(task.id, dirs);
-        }
+        const dirs = this.resolveTaskWorkingDirs(task.id);
         await this.supervisor.startTaskSession({
           accountId: account.id,
           taskId: task.id,
@@ -553,7 +558,7 @@ export class AppCore {
           additionalDirectories: dirs.extraDirs,
           model: task.model,
           effort: task.effort,
-          permissionMode: task.permissionMode ?? 'default',
+          permissionMode: task.permissionMode,
           conversationId: task.conversationId,
         });
       }
@@ -561,7 +566,7 @@ export class AppCore {
       await this.supervisor.sendPrompt(account.id, prompt, attachments);
     } catch (err) {
       // Transition account & task out of 'running' if launching or sending to the engine fails
-      const message = err instanceof Error ? err.message : String(err);
+      const message = getErrorMessage(err);
       const latestTask = this.tasks.getById(task.id);
       if (
         latestTask &&
@@ -726,7 +731,7 @@ export class AppCore {
       await this.remoteBridge.startDirectTransport(current.remoteDirectHost).catch((err) => {
         this.logger.warn('remote', 'Failed to restore direct private remote transport', {
           host: current.remoteDirectHost,
-          error: err instanceof Error ? err.message : String(err),
+          error: getErrorMessage(err),
         });
       });
     }
