@@ -2,21 +2,20 @@ import type { EffortLevel } from './entities.js';
 
 export const DEFAULT_MODEL_ID = 'gemini-4-hydrogen';
 
-export type AdjustableEffortLevel = Exclude<EffortLevel, 'fixed'>;
+type AdjustableEffortLevel = Exclude<EffortLevel, 'fixed'>;
 
 export interface EffortOptionMeta {
   level: EffortLevel;
   label: string;
   menuLabel: string;
-  cliFlagValue: string | null;
 }
 
 export const EFFORT_META: Record<EffortLevel, EffortOptionMeta> = {
-  low: { level: 'low', label: 'Low', menuLabel: 'Low', cliFlagValue: 'low' },
-  medium: { level: 'medium', label: 'Medium', menuLabel: 'Medium', cliFlagValue: 'medium' },
-  high: { level: 'high', label: 'High', menuLabel: 'High', cliFlagValue: 'high' },
-  xhigh: { level: 'xhigh', label: 'Extra', menuLabel: 'Extra High', cliFlagValue: 'xhigh' },
-  fixed: { level: 'fixed', label: 'Fixed', menuLabel: 'Fixed', cliFlagValue: null },
+  low: { level: 'low', label: 'Low', menuLabel: 'Low' },
+  medium: { level: 'medium', label: 'Medium', menuLabel: 'Medium' },
+  high: { level: 'high', label: 'High', menuLabel: 'High' },
+  xhigh: { level: 'xhigh', label: 'Extra', menuLabel: 'Extra High' },
+  fixed: { level: 'fixed', label: 'Fixed', menuLabel: 'Fixed' },
 };
 
 export type ModelPlanTier = 'standard' | 'paid_pro' | 'paid_ultra';
@@ -45,7 +44,7 @@ export function getEffortMenuLabel(effort: EffortLevel): string {
   return EFFORT_META[effort].menuLabel;
 }
 
-export function isFixedOrchestratorModel(modelId: string): boolean {
+function isFixedOrchestratorModel(modelId: string): boolean {
   const lower = modelId.toLowerCase();
   return (
     lower.includes('orchestrator') ||

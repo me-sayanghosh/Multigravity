@@ -305,6 +305,12 @@ export interface BootStatePayload {
   settings?: AppSettings;
 }
 
+export interface SaveWorkspacePresetInput {
+  id?: string;
+  name: string;
+  slots: WorkspacePresetSlot[];
+}
+
 export interface MultiGravityBridge {
   ping(): Promise<{ ok: true; timestamp: number }>;
   getBootState(): Promise<BootStatePayload>;
@@ -388,11 +394,7 @@ export interface MultiGravityBridge {
     content: string
   ): Promise<ChangeSet | null>;
   listWorkspacePresets(): Promise<WorkspacePreset[]>;
-  saveWorkspacePreset(input: {
-    id?: string;
-    name: string;
-    slots: WorkspacePresetSlot[];
-  }): Promise<WorkspacePreset>;
+  saveWorkspacePreset(input: SaveWorkspacePresetInput): Promise<WorkspacePreset>;
   launchWorkspacePreset(presetId: string): Promise<Task[]>;
   deleteWorkspacePreset(presetId: string): Promise<{ ok: true }>;
   listPairedDevices(): Promise<PairedDevice[]>;
