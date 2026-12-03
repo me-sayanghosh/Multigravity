@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import WebSocket from 'ws';
@@ -18,91 +17,41 @@ import {
   type ExportedKeyPair,
   type PairingProofPayload,
 } from '@multigravity/crypto';
-import type { AppEvent, PairedDevice, QueuedTaskFolder } from '@multigravity/shared';
-import { redactSecrets } from '../engine/profile-manager.js';
+import type { AppEvent, PairedDevice } from '@multigravity/shared';
 import type { PairedDeviceRepository } from '../db/repositories.js';
 import type { AppCore } from './app-core.js';
 import { DirectPrivateTransport } from './direct-transport.js';
+import {
+  ALLOWED_REMOTE_ACTIONS,
+  assessRemotePromptRisk,
+  executeRemoteRpcRequest,
+  type RemoteConfirmationHandler,
+  type RemoteRpcRequest,
+} from './remote-rpc-handler.js';
+import {
+  buildPushNotificationSpec,
+  buildSanitizedSnapshot,
+  sanitizeRemoteAppEvent,
+} from './remote-sanitizer.js';
 
-const RAW_ALLOWED_REMOTE_ACTIONS = new Set([
-  'ping',
-  'get_snapshot',
-  'get_models',
-  'list_tasks',
-  'list_messages',
-  'list_queue',
-  'enqueue_task',
-  'reorder_queue',
-  'remove_queued_task',
-  'stop_task',
-  'respond_approval',
-  'get_diff',
-  'review_diff',
-  'send_prompt',
-  'register_push_subscription',
-]);
+export { ALLOWED_REMOTE_ACTIONS, assessRemotePromptRisk };
 
-export const ALLOWED_REMOTE_ACTIONS: ReadonlySet<string> = Object.freeze(
-  new Proxy(RAW_ALLOWED_REMOTE_ACTIONS, {
-    get(target, prop) {
-      if (prop === 'add' || prop === 'delete' || prop === 'clear') return undefined;
-      const val = Reflect.get(target, prop, target);
-      return typeof val === 'function' ? val.bind(target) : val;
-    },
-  })
-);
+type RemoteEnvelope = EncryptedEnvelope & { senderPub?: string };
 
-export interface RemoteRiskAssessment {
-  risky: boolean;
-  reasons: string[];
-}
-
-const DESTRUCTIVE_PROMPT_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
-  { pattern: /\brm\s+-[a-z]*r[a-z]*f\b|\brm\s+-[a-z]*f[a-z]*r\b/i, reason: 'destructive rm -rf' },
-  { pattern: /(?:^|\s)sudo\s+/i, reason: 'privileged sudo execution' },
-  { pattern: /\bmkfs(?:\.[a-z0-9]+)?\b|\bdd\s+if=/i, reason: 'raw disk modification' },
-  { pattern: /\bgit\s+push\s+(?:--force|-f)\b/i, reason: 'force git push' },
-  { pattern: /\bdrop\s+(?:table|database)\b/i, reason: 'destructive SQL DROP' },
-  {
-    pattern: /(?:^|\s)(?:\/etc\/|\/System\/|~\/\.ssh\/?|\.\.\/\.\.|\/Users\/[^/\s]+\/\.ssh)/i,
-    reason: 'sensitive or out-of-root host path reference',
-  },
-];
-
-export function assessRemotePromptRisk(prompt: string): RemoteRiskAssessment {
-  const reasons: string[] = [];
-  for (const rule of DESTRUCTIVE_PROMPT_PATTERNS) {
-    if (rule.pattern.test(prompt)) {
-      reasons.push(rule.reason);
-    }
-  }
-  return { risky: reasons.length > 0, reasons };
-}
-
-export type RemoteEnvelope = EncryptedEnvelope & { senderPub?: string };
-
-export interface RemoteHostIdentity {
+interface RemoteHostIdentity {
   roomId: string;
   desktopId: string;
   ecdh: ExportedKeyPair;
   signing: ExportedKeyPair;
 }
 
-export interface RemotePairingTicket {
+interface RemotePairingTicket {
   pairingUrl: string;
   pairToken: string;
   expiresAt: number;
   roomId: string;
   desktopId: string;
   relayUrl: string;
-}
-
-export interface RemoteRpcRequest {
-  kind: 'rpc_request';
-  requestId: string;
-  action: string;
-  payload?: Record<string, unknown>;
-  sentAt?: number;
 }
 
 interface DeviceCryptoSession {
@@ -145,24 +94,14 @@ export class RemoteBridge {
   private directTransport: DirectPrivateTransport | null = null;
   private broadcastQueue: Promise<void> = Promise.resolve();
   private sendQueue: Promise<void> = Promise.resolve();
-  private confirmRemoteCommand?: (req: {
-    deviceId: string;
-    accountId: string;
-    prompt: string;
-    reasons: string[];
-  }) => Promise<boolean>;
+  private confirmRemoteCommand?: RemoteConfirmationHandler;
 
   constructor(options: {
     core: AppCore;
     pairedDevices: PairedDeviceRepository;
     db: DatabaseSync;
     pwaBaseUrl?: string;
-    confirmRemoteCommand?: (req: {
-      deviceId: string;
-      accountId: string;
-      prompt: string;
-      reasons: string[];
-    }) => Promise<boolean>;
+    confirmRemoteCommand?: RemoteConfirmationHandler;
   }) {
     this.core = options.core;
     this.pairedDevices = options.pairedDevices;
@@ -171,17 +110,17 @@ export class RemoteBridge {
     this.confirmRemoteCommand = options.confirmRemoteCommand;
   }
 
-  setRemoteConfirmationHandler(
-    handler:
-      | ((req: {
-          deviceId: string;
-          accountId: string;
-          prompt: string;
-          reasons: string[];
-        }) => Promise<boolean>)
-      | undefined
-  ): void {
+  setRemoteConfirmationHandler(handler: RemoteConfirmationHandler | undefined): void {
     this.confirmRemoteCommand = handler;
+  }
+
+  private ensureBusSubscription(): void {
+    if (this.unsubscribeBus) return;
+    this.unsubscribeBus = this.core.bus.subscribe((event) => {
+      this.broadcastQueue = this.broadcastQueue
+        .then(() => this.broadcastAppEvent(event))
+        .catch(() => {});
+    });
   }
 
   async ensureIdentity(): Promise<RemoteHostIdentity> {
@@ -254,13 +193,7 @@ export class RemoteBridge {
   async connect(relayUrl: string): Promise<void> {
     this.stopped = false;
     this.relayUrl = relayUrl;
-    if (!this.unsubscribeBus) {
-      this.unsubscribeBus = this.core.bus.subscribe((event) => {
-        this.broadcastQueue = this.broadcastQueue
-          .then(() => this.broadcastAppEvent(event))
-          .catch(() => {});
-      });
-    }
+    this.ensureBusSubscription();
     await this.openOutboundSocket(relayUrl);
   }
 
@@ -300,13 +233,7 @@ export class RemoteBridge {
   ): Promise<{ host: string; port: number; url: string }> {
     await this.stopDirectTransport();
     const identity = await this.ensureIdentity();
-    if (!this.unsubscribeBus) {
-      this.unsubscribeBus = this.core.bus.subscribe((event) => {
-        this.broadcastQueue = this.broadcastQueue
-          .then(() => this.broadcastAppEvent(event))
-          .catch(() => {});
-      });
-    }
+    this.ensureBusSubscription();
     const transport = new DirectPrivateTransport({
       bindHost,
       port,
@@ -519,7 +446,19 @@ export class RemoteBridge {
     this.onlineMobileIds.add(fromDeviceId);
 
     if (decrypted.kind === 'rpc_request') {
-      await this.handleRpcRequest(fromDeviceId, decrypted);
+      await executeRemoteRpcRequest({
+        core: this.core,
+        deviceId: fromDeviceId,
+        req: decrypted,
+        confirmRemoteCommand: this.confirmRemoteCommand,
+        respond: (ok, data, errorCode, errorMessage) =>
+          this.sendEncryptedToDevice(fromDeviceId, {
+            kind: 'rpc_response',
+            requestId: decrypted.requestId,
+            ok,
+            ...(ok ? { data } : { errorCode, errorMessage }),
+          }),
+      });
     }
   }
 
@@ -554,10 +493,8 @@ export class RemoteBridge {
     const proof = msg.proof;
     if (proof.mobileX25519Pub !== senderPub || proof.mobileId !== envelope.fromDeviceId) return;
 
-    // Verify single-use unexpired pairToken
     let matchedTicket: PendingPairToken | null = null;
-    const now = Date.now();
-    this.prunePendingTokens(now);
+    this.prunePendingTokens(Date.now());
     for (const ticket of this.pendingTokens.values()) {
       const ok = await verifyPairingProof(proof, ticket.pairToken);
       if (ok) {
@@ -589,367 +526,8 @@ export class RemoteBridge {
       kind: 'pair_confirmed',
       deviceId: device.id,
       sessionExpiresAt: device.expiresAt,
-      snapshot: await this.buildSanitizedSnapshot(),
+      snapshot: buildSanitizedSnapshot(this.core),
     });
-  }
-
-  private resolveAllowedFoldersForAccount(
-    accountId: string,
-    requestedFolders: unknown
-  ): { ok: true; folders: QueuedTaskFolder[] } | { ok: false; rejectedPath: string } {
-    if (!Array.isArray(requestedFolders) || requestedFolders.length === 0) {
-      return { ok: true, folders: [] };
-    }
-    const accountTasks = this.core.tasks.listByAccount(accountId);
-    const knownRoots = new Set<string>();
-    for (const t of accountTasks) {
-      for (const r of this.core.workspaceRoots.listByTask(t.id)) {
-        knownRoots.add(path.resolve(r.folderPath));
-      }
-    }
-
-    const validated: QueuedTaskFolder[] = [];
-    for (const item of requestedFolders) {
-      if (!item || typeof item !== 'object') {
-        return { ok: false, rejectedPath: String(item) };
-      }
-      const rawPath = String((item as { folderPath?: unknown }).folderPath ?? '');
-      const resolved = path.resolve(rawPath);
-      if (!rawPath || rawPath.includes('..') || !knownRoots.has(resolved)) {
-        return { ok: false, rejectedPath: rawPath || '(empty)' };
-      }
-      validated.push({
-        folderPath: resolved,
-        mode: (item as { mode?: unknown }).mode === 'read_only' ? 'read_only' : 'editable',
-      });
-    }
-    return { ok: true, folders: validated };
-  }
-
-  private async verifyPromptSafety(
-    deviceId: string,
-    accountId: string,
-    prompt: string
-  ): Promise<{ allowed: boolean; code?: string; message?: string }> {
-    const assessment = assessRemotePromptRisk(prompt);
-    if (!assessment.risky) {
-      return { allowed: true };
-    }
-    if (!this.confirmRemoteCommand) {
-      return {
-        allowed: false,
-        code: 'DESKTOP_CONFIRMATION_REQUIRED',
-        message: `Destructive or out-of-root remote command requires local desktop confirmation (${assessment.reasons.join(', ')}).`,
-      };
-    }
-    const confirmed = await this.confirmRemoteCommand({
-      deviceId,
-      accountId,
-      prompt,
-      reasons: assessment.reasons,
-    });
-    if (!confirmed) {
-      return {
-        allowed: false,
-        code: 'DESKTOP_CONFIRMATION_DECLINED',
-        message: 'Local desktop user declined risky remote command.',
-      };
-    }
-    return { allowed: true };
-  }
-
-  private async handleRpcRequest(deviceId: string, req: RemoteRpcRequest): Promise<void> {
-    const payload = req.payload ?? {};
-    const respond = (ok: boolean, data?: unknown, errorCode?: string, errorMessage?: string) =>
-      this.sendEncryptedToDevice(deviceId, {
-        kind: 'rpc_response',
-        requestId: req.requestId,
-        ok,
-        ...(ok ? { data } : { errorCode, errorMessage }),
-      });
-
-    if (!ALLOWED_REMOTE_ACTIONS.has(req.action)) {
-      this.core.logger.warn('remote-security', 'Blocked forbidden remote RPC action', {
-        deviceId,
-        action: req.action,
-      });
-      await respond(
-        false,
-        undefined,
-        'FORBIDDEN_REMOTE_ACTION',
-        `Action "${req.action}" is prohibited over remote control.`
-      );
-      return;
-    }
-
-    try {
-      switch (req.action) {
-        case 'ping':
-          await respond(true, { pongAt: Date.now() });
-          return;
-        case 'get_snapshot':
-          await respond(true, await this.buildSanitizedSnapshot());
-          return;
-        case 'get_models': {
-          const accountId = String(payload.accountId ?? '');
-          const models = await this.core.getAccountModels(accountId);
-          await respond(true, { models });
-          return;
-        }
-        case 'list_tasks': {
-          const accountId = String(payload.accountId ?? '');
-          await respond(true, { tasks: this.core.tasks.listByAccount(accountId) });
-          return;
-        }
-        case 'list_messages': {
-          const taskId = String(payload.taskId ?? '');
-          const messages = this.core.listMessages(taskId).map((m) => ({
-            ...m,
-            content: redactSecrets(m.content),
-          }));
-          await respond(true, { messages });
-          return;
-        }
-        case 'list_queue': {
-          const accountId = String(payload.accountId ?? '');
-          await respond(true, { items: this.core.taskQueue.listByAccount(accountId) });
-          return;
-        }
-        case 'enqueue_task': {
-          const accountId = String(payload.accountId ?? '');
-          const prompt = String(payload.prompt ?? '');
-          const folderCheck = this.resolveAllowedFoldersForAccount(accountId, payload.folders);
-          if (!folderCheck.ok) {
-            await respond(
-              false,
-              undefined,
-              'FORBIDDEN_OUT_OF_ROOT',
-              `Folder is outside pre-attached workspace roots: ${folderCheck.rejectedPath}`
-            );
-            return;
-          }
-          const riskCheck = await this.verifyPromptSafety(deviceId, accountId, prompt);
-          if (!riskCheck.allowed) {
-            await respond(false, undefined, riskCheck.code, riskCheck.message);
-            return;
-          }
-          const item = this.core.taskQueue.enqueue({
-            accountId,
-            title: String(payload.title ?? (prompt.slice(0, 80) || 'Remote Queued Task')),
-            prompt,
-            model: String(payload.model ?? 'gemini-4-hydrogen'),
-            effort: (payload.effort as 'low' | 'medium' | 'high' | 'xhigh' | 'fixed') ?? 'medium',
-            folders: folderCheck.folders,
-          });
-          await respond(true, { item });
-          return;
-        }
-        case 'reorder_queue': {
-          const accountId = String(payload.accountId ?? '');
-          const orderedIds = Array.isArray(payload.orderedIds)
-            ? payload.orderedIds.map(String)
-            : [];
-          const items = this.core.taskQueue.reorder(accountId, orderedIds);
-          await respond(true, { items });
-          return;
-        }
-        case 'remove_queued_task': {
-          const accountId = String(payload.accountId ?? '');
-          const queueItemId = String(payload.queueItemId ?? '');
-          const items = this.core.taskQueue.remove(accountId, queueItemId);
-          await respond(true, { items });
-          return;
-        }
-        case 'stop_task': {
-          const taskId = String(payload.taskId ?? '');
-          await this.core.stopTask(taskId);
-          await respond(true, { stopped: true });
-          return;
-        }
-        case 'respond_approval': {
-          if (payload.skipApproval === true || payload.autoApproveAll === true) {
-            await respond(
-              false,
-              undefined,
-              'FORBIDDEN_REMOTE_ACTION',
-              'Remote approval skipping is prohibited.'
-            );
-            return;
-          }
-          const approvalId = String(payload.approvalId ?? '');
-          const approved = Boolean(payload.approved);
-          const editedCommand =
-            typeof payload.editedCommand === 'string' ? payload.editedCommand : undefined;
-          await this.core.respondToApproval(approvalId, approved, editedCommand);
-          await respond(true, { acknowledged: true });
-          return;
-        }
-        case 'get_diff': {
-          const taskId = String(payload.taskId ?? '');
-          const changeSet = await this.core.refreshTaskDiff(taskId);
-          await respond(true, { changeSet });
-          return;
-        }
-        case 'review_diff': {
-          const changeSetId = String(payload.changeSetId ?? '');
-          const decision = payload.decision as 'approved' | 'rejected' | 'changes_requested';
-          const comment = typeof payload.comment === 'string' ? payload.comment : undefined;
-          const changeSet = await this.core.reviewTaskDiff(changeSetId, decision, comment);
-          await respond(true, { changeSet });
-          return;
-        }
-        case 'send_prompt': {
-          const taskId = typeof payload.taskId === 'string' ? payload.taskId : null;
-          const prompt = String(payload.prompt ?? '');
-          const targetTask = taskId ? this.core.tasks.getById(taskId) : null;
-          const accountId = targetTask?.accountId ?? String(payload.accountId ?? '');
-
-          const folderCheck = this.resolveAllowedFoldersForAccount(accountId, payload.folders);
-          if (!folderCheck.ok) {
-            await respond(
-              false,
-              undefined,
-              'FORBIDDEN_OUT_OF_ROOT',
-              `Folder is outside pre-attached workspace roots: ${folderCheck.rejectedPath}`
-            );
-            return;
-          }
-
-          const riskCheck = await this.verifyPromptSafety(deviceId, accountId, prompt);
-          if (!riskCheck.allowed) {
-            await respond(false, undefined, riskCheck.code, riskCheck.message);
-            return;
-          }
-
-          if (taskId) {
-            if (!targetTask) {
-              await respond(false, undefined, 'TASK_NOT_FOUND', `Task not found: ${taskId}`);
-              return;
-            }
-            void this.core.sendPrompt(taskId, prompt).catch((err) => {
-              this.core.logger.warn('remote', 'Remote sendPrompt failed', {
-                taskId,
-                error: err instanceof Error ? err.message : String(err),
-              });
-            });
-            await respond(true, { taskId });
-            return;
-          }
-          const model = String(payload.model ?? 'gemini-4-hydrogen');
-          const effort =
-            (payload.effort as 'low' | 'medium' | 'high' | 'xhigh' | 'fixed') ?? 'medium';
-          const task = await this.core.createTask({
-            accountId,
-            title: prompt.slice(0, 80) || 'Remote Task',
-            model,
-            effort,
-            folders: folderCheck.folders,
-          });
-          void this.core.sendPrompt(task.id, prompt).catch((err) => {
-            this.core.logger.warn('remote', 'Remote sendPrompt failed', {
-              taskId: task.id,
-              error: err instanceof Error ? err.message : String(err),
-            });
-          });
-          await respond(true, { task });
-          return;
-        }
-        case 'register_push_subscription': {
-          const subscription = payload.subscription;
-          const json = subscription ? JSON.stringify(subscription) : null;
-          const updated = this.pairedDevices.savePushSubscription(deviceId, json);
-          await respond(true, { saved: Boolean(updated.pushSubscriptionJson) });
-          return;
-        }
-        default:
-          await respond(
-            false,
-            undefined,
-            'FORBIDDEN_REMOTE_ACTION',
-            `Prohibited action: ${req.action}`
-          );
-      }
-    } catch (err) {
-      await respond(
-        false,
-        undefined,
-        'RPC_EXECUTION_ERROR',
-        err instanceof Error ? err.message : String(err)
-      );
-    }
-  }
-
-  private sanitizeRemoteAppEvent(event: AppEvent): AppEvent {
-    switch (event.type) {
-      case 'task:updated':
-        return {
-          ...event,
-          task: {
-            ...event.task,
-            title: redactSecrets(event.task.title),
-          },
-        };
-      case 'account:project-added':
-        return {
-          ...event,
-          project: {
-            ...event.project,
-            displayName: redactSecrets(event.project.displayName),
-          },
-        };
-      case 'message:added':
-        return {
-          ...event,
-          message: { ...event.message, content: redactSecrets(event.message.content) },
-        };
-      case 'message:delta':
-        return {
-          ...event,
-          delta: redactSecrets(event.delta),
-        };
-      case 'messages:replaced':
-        return {
-          ...event,
-          messages: event.messages.map((m) => ({
-            ...m,
-            content: redactSecrets(m.content),
-          })),
-        };
-      case 'approval:requested':
-        return {
-          ...event,
-          approval: {
-            ...event.approval,
-            title: redactSecrets(event.approval.title),
-            commandOrPath: redactSecrets(event.approval.commandOrPath),
-          },
-        };
-      default:
-        return event;
-    }
-  }
-
-  private async buildSanitizedSnapshot(): Promise<Record<string, unknown>> {
-    const accounts = this.core.accounts.list().map((a) => ({
-      id: a.id,
-      label: a.label,
-      status: a.status,
-      updatedAt: a.updatedAt,
-    }));
-    const tasks = this.core.tasks.listAll().map((t) => ({
-      ...t,
-      title: redactSecrets(t.title),
-    }));
-    const pendingApprovals = this.core.approvals.listPending().map((a) => ({
-      ...a,
-      title: redactSecrets(a.title),
-      commandOrPath: redactSecrets(a.commandOrPath),
-    }));
-    return {
-      accounts,
-      tasks,
-      pendingApprovals,
-    };
   }
 
   private async maybeDispatchPush(event: AppEvent): Promise<void> {
@@ -959,46 +537,7 @@ export class RemoteBridge {
       .filter((d) => this.pairedDevices.isActive(d.id));
     if (activeDevices.length === 0) return;
 
-    let pushSpec: {
-      eventType: 'task_done' | 'approval_needed' | 'quota_hit';
-      title: string;
-      body: string;
-      accountId: string;
-      taskId: string;
-      dedupeKey: string;
-    } | null = null;
-
-    if (event.type === 'task:updated') {
-      if (event.task.state === 'done') {
-        pushSpec = {
-          eventType: 'task_done',
-          title: 'Task Completed',
-          body: 'A task finished on your Multi-Gravity desktop.',
-          accountId: event.task.accountId,
-          taskId: event.task.id,
-          dedupeKey: `task_done:${event.task.id}:${event.task.finishedAt ?? event.task.createdAt}`,
-        };
-      } else if (event.task.state === 'quota_hit') {
-        pushSpec = {
-          eventType: 'quota_hit',
-          title: 'Account Quota Reached',
-          body: 'An active account paused after hitting its model quota.',
-          accountId: event.task.accountId,
-          taskId: event.task.id,
-          dedupeKey: `quota_hit:${event.task.id}`,
-        };
-      }
-    } else if (event.type === 'approval:requested') {
-      pushSpec = {
-        eventType: 'approval_needed',
-        title: 'Approval Needed',
-        body: 'An agent action requires your approval in Multi-Gravity Remote.',
-        accountId: event.approval.accountId,
-        taskId: event.approval.taskId,
-        dedupeKey: `approval_needed:${event.approval.id}`,
-      };
-    }
-
+    const pushSpec = buildPushNotificationSpec(event);
     if (!pushSpec || this.dispatchedPushKeys.has(pushSpec.dedupeKey)) return;
     this.dispatchedPushKeys.add(pushSpec.dedupeKey);
     if (this.dispatchedPushKeys.size > 500) {
@@ -1030,7 +569,7 @@ export class RemoteBridge {
     const payload = {
       kind: 'event',
       event: event.type,
-      data: this.sanitizeRemoteAppEvent(event),
+      data: sanitizeRemoteAppEvent(event),
       emittedAt: Date.now(),
     };
 
