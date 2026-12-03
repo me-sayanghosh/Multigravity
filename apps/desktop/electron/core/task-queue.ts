@@ -2,7 +2,7 @@ import type { EnqueueTaskInput, QueuedTaskItem } from '@multigravity/shared';
 import type { AccountRepository, TaskQueueRepository } from '../db/repositories.js';
 import type { AppEventBus } from './event-bus.js';
 
-export interface QueueDispatchDelegate {
+interface QueueDispatchDelegate {
   createAndRunQueuedItem(item: QueuedTaskItem): Promise<void>;
 }
 

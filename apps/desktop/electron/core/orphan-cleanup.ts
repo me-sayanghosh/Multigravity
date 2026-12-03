@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export interface TrackedPidRecord {
+interface TrackedPidRecord {
   pid: number;
   accountId: string;
   taskId: string;

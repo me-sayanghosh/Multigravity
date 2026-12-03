@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { redactSecrets, redactUnknown } from '../engine/profile-manager.js';
 
-export type LogLevel = 'info' | 'warn' | 'error';
+type LogLevel = 'info' | 'warn' | 'error';
 
-export interface LogEntry {
+interface LogEntry {
   ts: string;
   level: LogLevel;
   scope: string;
@@ -12,7 +12,7 @@ export interface LogEntry {
   meta?: unknown;
 }
 
-export interface RedactedLoggerOptions {
+interface RedactedLoggerOptions {
   maxBytes?: number;
   maxFiles?: number;
 }
