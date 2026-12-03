@@ -10,7 +10,7 @@ import {
   type PromptAttachment,
 } from '@multigravity/shared';
 
-export function createMultiGravityBridge(): MultiGravityBridge {
+function createMultiGravityBridge(): MultiGravityBridge {
   return {
     ping: () => ipcRenderer.invoke(IPC_CHANNELS.PING),
     getBootState: () => ipcRenderer.invoke(IPC_CHANNELS.APP_BOOT_STATE),

@@ -119,12 +119,10 @@ app.whenReady().then(async () => {
 
   if (process.env['MG_SMOKE_BOOT'] === '1') {
     const loadDone = new Promise<void>((resolve) => {
+      // Safety timeout in case navigation finished before this listener attached
+      mainWindow!.webContents.once('did-finish-load', () => resolve());
       if (!mainWindow!.webContents.isLoadingMainFrame()) {
-        // Attach listener just in case navigation hasn't dispatched did-finish-load yet, with a safety fallback
-        mainWindow!.webContents.once('did-finish-load', () => resolve());
         setTimeout(resolve, 250);
-      } else {
-        mainWindow!.webContents.once('did-finish-load', () => resolve());
       }
     });
     const boot = await appCore.getBootState();
