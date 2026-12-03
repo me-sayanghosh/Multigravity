@@ -64,11 +64,11 @@ export function PairedDevicesSettings({
     <section className="mg-card" aria-label="Paired remote devices">
       <div className="mg-card-row">
         <div>
-          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <strong className="mg-inline-title">
             <Smartphone size={15} aria-hidden="true" />
             <span>Remote Mobile Access &amp; Paired Devices ({devices.length})</span>
           </strong>
-          <div className="mg-muted" style={{ fontSize: 12 }}>
+          <div className="mg-muted mg-text-sm">
             Outbound-only E2EE relay bridge. Mobile devices cannot add/remove accounts, pair new
             devices, skip approvals, or read outside attached folders.
           </div>
@@ -84,7 +84,7 @@ export function PairedDevicesSettings({
         </button>
       </div>
 
-      <div className="mg-inline-edit" style={{ marginTop: 10 }}>
+      <div className="mg-inline-edit mg-mt-3">
         <input
           type="text"
           aria-label="Relay WebSocket URL"
@@ -118,7 +118,7 @@ export function PairedDevicesSettings({
       </div>
 
       {onStartDirectRemote && (
-        <div className="mg-inline-edit" style={{ marginTop: 8 }}>
+        <div className="mg-inline-edit mg-mt-2">
           <input
             type="text"
             aria-label="Direct private or Tailscale IP"
@@ -163,17 +163,15 @@ export function PairedDevicesSettings({
         </div>
       )}
       {directError && (
-        <div className="mg-error-banner" role="alert" style={{ marginTop: 6 }}>
+        <div className="mg-error-banner mg-mt-1" role="alert">
           {directError}
         </div>
       )}
 
       {devices.length === 0 ? (
-        <div className="mg-rail-empty" style={{ marginTop: 10 }}>
-          No mobile devices paired yet.
-        </div>
+        <div className="mg-rail-empty mg-mt-3">No mobile devices paired yet.</div>
       ) : (
-        <div className="mg-account-list" style={{ marginTop: 10 }}>
+        <div className="mg-account-list mg-mt-3">
           {devices.map((dev) => {
             const ttlMs = dev.sessionTtlMs ?? 7 * 24 * 60 * 60 * 1000;
             const expired = !dev.revoked && dev.expiresAt !== undefined && now > dev.expiresAt;
@@ -208,7 +206,7 @@ export function PairedDevicesSettings({
                   ) : (
                     <div>
                       <div className="mg-card-title">{dev.label}</div>
-                      <div className="mg-muted" style={{ fontSize: 11 }}>
+                      <div className="mg-muted mg-text-xs">
                         Paired {new Date(dev.pairedAt).toLocaleDateString()}
                         {dev.lastSeen
                           ? ` • Last seen ${new Date(dev.lastSeen).toLocaleTimeString()}`
@@ -230,10 +228,8 @@ export function PairedDevicesSettings({
                   </span>
                 </div>
 
-                <div className="mg-card-actions" style={{ marginTop: 8 }}>
-                  <label
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
-                  >
+                <div className="mg-card-actions mg-mt-2">
+                  <label className="mg-inline-label">
                     <span>Session TTL</span>
                     <select
                       aria-label={`Session TTL for ${dev.label}`}

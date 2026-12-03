@@ -139,7 +139,7 @@ export function AccountsSettings({
             <Terminal size={16} aria-hidden="true" />
             <strong>Antigravity CLI (`agy`) is not installed</strong>
           </div>
-          <p style={{ margin: '6px 0' }}>
+          <p className="mg-cli-missing-copy">
             Install `agy` before signing in accounts, then relaunch Multi-Gravity:
           </p>
           <pre className="mg-code">
@@ -258,7 +258,7 @@ export function AccountsSettings({
                     </button>
                   </div>
                 </div>
-                <div className="mg-muted" style={{ fontSize: 12 }}>
+                <div className="mg-muted mg-text-sm">
                   Profile: <code>{acc.profileFolder}</code>
                 </div>
               </article>
@@ -269,7 +269,7 @@ export function AccountsSettings({
 
       {onUpdateSettings && (
         <section className="mg-card" aria-label="Power & runtime preferences">
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+          <label className="mg-check-row">
             <input
               type="checkbox"
               checked={settings.keepAwake}
@@ -279,11 +279,8 @@ export function AccountsSettings({
               Keep computer awake while tasks are running (<code>powerSaveBlocker</code>)
             </span>
           </label>
-          <div style={{ marginTop: 12 }}>
-            <label
-              htmlFor="mg-custom-agy-path"
-              style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}
-            >
+          <div className="mg-mt-3">
+            <label htmlFor="mg-custom-agy-path" className="mg-path-label">
               Custom <code>agy</code> binary path override (optional)
             </label>
             <div className="mg-inline-edit">
@@ -326,7 +323,7 @@ export function AccountsSettings({
           <div className="mg-card-row">
             <div>
               <strong>Application Updates</strong>
-              <div className="mg-muted" style={{ fontSize: 12 }} aria-live="polite">
+              <div className="mg-muted mg-text-sm" aria-live="polite">
                 {updateState?.status === 'checking'
                   ? 'Checking for updates...'
                   : updateState?.status === 'available'
@@ -377,9 +374,9 @@ export function AccountsSettings({
           {updateState?.status === 'downloading' && (
             <progress
               aria-label="Update download progress"
+              className="mg-progress-full"
               max={100}
               value={updateState.progressPercent ?? 0}
-              style={{ width: '100%' }}
             />
           )}
         </section>
@@ -390,11 +387,11 @@ export function AccountsSettings({
           <div className="mg-card-row">
             <div>
               <strong>Diagnostic Bundle</strong>
-              <div className="mg-muted" style={{ fontSize: 12 }}>
+              <div className="mg-muted mg-text-sm">
                 Exports redacted logs, engine version, and table counts (zero credentials or code).
               </div>
               {diagMessage && (
-                <div className="mg-muted" style={{ fontSize: 12, marginTop: 4 }} aria-live="polite">
+                <div className="mg-muted mg-text-sm mg-mt-1" aria-live="polite">
                   {diagMessage}
                 </div>
               )}

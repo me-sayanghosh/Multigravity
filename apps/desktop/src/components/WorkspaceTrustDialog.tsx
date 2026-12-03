@@ -48,31 +48,22 @@ export function WorkspaceTrustDialog({
           </button>
         </div>
 
-        <p id="mg-trust-desc" style={{ margin: '10px 0' }}>
+        <p id="mg-trust-desc" className="mg-trust-desc">
           Agents granted <strong>Editable</strong> access can modify files inside an isolated Git
           worktree for review before changes reach your main branch. Untrusted folders can be
           attached safely as <strong>Read-Only</strong>.
         </p>
 
-        <ul style={{ margin: '8px 0 12px 18px', padding: 0, fontSize: 12 }}>
+        <ul className="mg-trust-list">
           {candidates.map((c) => (
-            <li key={c.folderPath} style={{ marginBottom: 4 }}>
+            <li key={c.folderPath}>
               <code>{c.folderPath}</code>
               {c.scan ? ` (${c.scan.fileCount} files)` : ''}
             </li>
           ))}
         </ul>
 
-        <label
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            fontSize: 13,
-            marginBottom: 14,
-            cursor: 'pointer',
-          }}
-        >
+        <label className="mg-check-row mg-check-row--modal">
           <input
             type="checkbox"
             checked={remember}
@@ -81,7 +72,7 @@ export function WorkspaceTrustDialog({
           <span>Remember trust decision for these folder paths</span>
         </label>
 
-        <div className="mg-card-actions" style={{ justifyContent: 'flex-end' }}>
+        <div className="mg-card-actions mg-card-actions--end">
           <button type="button" className="mg-btn" onClick={onCancel}>
             Cancel
           </button>

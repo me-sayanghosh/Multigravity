@@ -37,11 +37,11 @@ export function WorkspacePresetsPanel({
     <section className="mg-card" aria-label="Saved workspace presets">
       <div className="mg-card-row">
         <div>
-          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <strong className="mg-inline-title">
             <Layers size={15} aria-hidden="true" />
             <span>Saved Workspace Presets ({presets.length})</span>
           </strong>
-          <div className="mg-muted" style={{ fontSize: 12 }}>
+          <div className="mg-muted mg-text-sm">
             Save active multi-account workspace folders, models, and effort settings to launch
             parallel workspaces in one click.
           </div>
@@ -77,7 +77,7 @@ export function WorkspacePresetsPanel({
               <div className="mg-card-row">
                 <div>
                   <div className="mg-card-title">{preset.name}</div>
-                  <div className="mg-muted" style={{ fontSize: 12 }}>
+                  <div className="mg-muted mg-text-sm">
                     {preset.slots.length} workspace slot{preset.slots.length === 1 ? '' : 's'}
                   </div>
                 </div>

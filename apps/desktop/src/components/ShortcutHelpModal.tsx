@@ -110,30 +110,26 @@ export function ShortcutHelpModal({ open, onClose }: ShortcutHelpModalProps) {
           </button>
         </div>
 
-        <table className="mg-diff-table" style={{ marginTop: 12 }}>
+        <table className="mg-diff-table mg-shortcut-table">
           <thead>
             <tr>
-              <th scope="col" style={{ textAlign: 'left', padding: '6px 8px' }}>
-                Shortcut
-              </th>
-              <th scope="col" style={{ textAlign: 'left', padding: '6px 8px' }}>
-                Action
-              </th>
+              <th scope="col">Shortcut</th>
+              <th scope="col">Action</th>
             </tr>
           </thead>
           <tbody>
             {KEYBOARD_SHORTCUTS.map((row) => (
               <tr key={row.keys}>
-                <td style={{ padding: '6px 8px' }}>
+                <td>
                   <code>{row.keys}</code>
                 </td>
-                <td style={{ padding: '6px 8px' }}>{row.description}</td>
+                <td>{row.description}</td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        <div className="mg-card-actions" style={{ justifyContent: 'flex-end', marginTop: 14 }}>
+        <div className="mg-card-actions mg-modal-actions">
           <button type="button" className="mg-btn mg-btn--primary" onClick={onClose}>
             Done
           </button>

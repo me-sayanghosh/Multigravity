@@ -430,7 +430,7 @@ export function App() {
           </div>
           <div className="mg-topbar-right">
             <StatusBadge status={engineHealth?.compatible ? 'done' : 'idle'} compact />
-            <span data-testid="ipc-status" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+            <span data-testid="ipc-status" className="mg-ipc-status">
               {booted
                 ? engineHealth?.installed
                   ? `agy ${engineHealth.version ?? 'unknown'}`
@@ -439,8 +439,7 @@ export function App() {
             </span>
             <button
               type="button"
-              className="mg-btn mg-btn--ghost"
-              style={{ padding: '4px 8px', fontSize: 12 }}
+              className="mg-btn mg-btn--ghost mg-btn--compact"
               aria-label="Keyboard shortcuts (Cmd+/)"
               onClick={() => setShortcutsOpen(true)}
             >
@@ -451,17 +450,7 @@ export function App() {
       }
     >
       {uiError && (
-        <div
-          className="mg-callout mg-callout--danger"
-          role="alert"
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 10,
-            marginBottom: 10,
-          }}
-        >
+        <div className="mg-callout mg-callout--danger mg-ui-error-banner" role="alert">
           <span>{uiError}</span>
           <button
             type="button"
@@ -775,8 +764,8 @@ export function App() {
         />
       ) : (
         <section>
-          <h1 style={{ marginTop: 0 }}>Welcome to {APP_NAME}</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>
+          <h1 className="mg-welcome-title">Welcome to {APP_NAME}</h1>
+          <p className="mg-welcome-subtitle">
             Add a Google AI Pro account from Accounts to start running parallel agent tasks.
           </p>
         </section>

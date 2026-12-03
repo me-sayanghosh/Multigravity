@@ -37,11 +37,7 @@ export function QrPairingModal({
       <div className="mg-modal">
         <div className="mg-modal-header">
           <h2 id="mg-qr-modal-title" className="mg-modal-title">
-            <QrCode
-              size={16}
-              aria-hidden="true"
-              style={{ verticalAlign: 'middle', marginRight: 6 }}
-            />
+            <QrCode size={16} aria-hidden="true" className="mg-icon-inline" />
             Pair Mobile PWA (E2EE)
           </h2>
           <button
@@ -54,22 +50,22 @@ export function QrPairingModal({
           </button>
         </div>
 
-        <p className="mg-muted" style={{ fontSize: 12, marginTop: 0 }}>
+        <p className="mg-muted mg-qr-lead">
           Scan with your mobile camera. Keys and single-use pairing secret stay in the URL{' '}
           <code>#fragment</code> and are never transmitted to the Relay server.
         </p>
 
         {pairing ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          <div className="mg-qr-box">
             <img
               src={pairing.qrDataUrl}
               alt="QR code for Multi-Gravity mobile E2EE pairing"
               width={220}
               height={220}
-              style={{ borderRadius: 8, background: '#fff', padding: 8 }}
+              className="mg-qr-img"
             />
-            <div className="mg-callout" style={{ width: '100%', fontSize: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+            <div className="mg-callout mg-qr-meta">
+              <div className="mg-qr-relay-row">
                 <ShieldCheck size={14} aria-hidden="true" />
                 <strong>Relay:</strong> <code>{pairing.relayUrl}</code>
               </div>
@@ -77,7 +73,7 @@ export function QrPairingModal({
                 <strong>Endpoint:</strong>{' '}
                 <code>{sanitizeQrUrlForDisplay(pairing.pairingUrl)}</code>
               </div>
-              <div className="mg-muted" style={{ marginTop: 4 }}>
+              <div className="mg-muted mg-mt-1">
                 Expires: {new Date(pairing.expiresAt).toLocaleTimeString()}
               </div>
             </div>
@@ -86,7 +82,7 @@ export function QrPairingModal({
           <div className="mg-rail-empty">Generating E2EE pairing keys...</div>
         )}
 
-        <div className="mg-card-actions" style={{ justifyContent: 'flex-end', marginTop: 14 }}>
+        <div className="mg-card-actions mg-modal-actions">
           <button
             type="button"
             className="mg-btn"

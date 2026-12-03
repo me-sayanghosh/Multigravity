@@ -54,12 +54,12 @@ export function TaskQueuePanel({
       <div className="mg-card-row">
         <div className="mg-callout-title">
           <ListOrdered size={14} aria-hidden="true" />
-          <strong style={{ fontSize: 13 }}>Queued Tasks ({items.length})</strong>
+          <strong className="mg-text-md">Queued Tasks ({items.length})</strong>
         </div>
       </div>
 
       {items.length === 0 ? (
-        <div className="mg-muted" style={{ fontSize: 12, marginTop: 4 }}>
+        <div className="mg-muted mg-text-sm mg-mt-1">
           No queued tasks. Queued prompts auto-dispatch FIFO when idle.
         </div>
       ) : (
@@ -70,7 +70,7 @@ export function TaskQueuePanel({
                 <span className="mg-queue-title">
                   {idx + 1}. {item.title}
                 </span>
-                <span className="mg-muted" style={{ fontSize: 11 }}>
+                <span className="mg-muted mg-text-xs">
                   {item.model} · {item.effort}
                 </span>
               </div>
@@ -108,7 +108,7 @@ export function TaskQueuePanel({
       )}
 
       {onEnqueue && !compact && (
-        <form className="mg-inline-edit" style={{ marginTop: 8 }} onSubmit={handleSubmit}>
+        <form className="mg-inline-edit mg-mt-2" onSubmit={handleSubmit}>
           <input
             type="text"
             className="mg-input"
