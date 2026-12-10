@@ -340,8 +340,8 @@ describe('account:removed cleans up activeTaskByAccount sentinel', () => {
     expect(useAppStore.getState().settings.permissionMode).toBe('auto');
   });
 
-  it('defaults activeScreen to home on startup and boot', () => {
-    expect(useAppStore.getState().activeScreen).toBe('home');
+  it('defaults activeScreen to task on startup and tracks Back/Forward screen history', () => {
+    expect(useAppStore.getState().activeScreen).toBe('task');
     useAppStore.getState().applyBootState({
       appName: 'Multi-Gravity',
       version: '0.1.0',
@@ -356,6 +356,17 @@ describe('account:removed cleans up activeTaskByAccount sentinel', () => {
       tasks: [],
       pendingApprovals: [],
     });
-    expect(useAppStore.getState().activeScreen).toBe('home');
+    expect(useAppStore.getState().activeScreen).toBe('task');
+
+    useAppStore.getState().setActiveScreen('history');
+    useAppStore.getState().setActiveScreen('scheduled');
+    expect(useAppStore.getState().activeScreen).toBe('scheduled');
+
+    useAppStore.getState().goBackScreen();
+    expect(useAppStore.getState().activeScreen).toBe('history');
+    useAppStore.getState().goBackScreen();
+    expect(useAppStore.getState().activeScreen).toBe('task');
+    useAppStore.getState().goForwardScreen();
+    expect(useAppStore.getState().activeScreen).toBe('history');
   });
 });
