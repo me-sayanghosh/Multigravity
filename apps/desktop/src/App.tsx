@@ -12,10 +12,14 @@ import {
 } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
+import { AntigravityAppStartup } from './components/AntigravityAppStartup';
+import { AntigravityHomeScreen } from './components/AntigravityHomeScreen';
 import { AppShell } from './components/AppShell';
+import { ConversationHistoryScreen } from './components/ConversationHistoryScreen';
 import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
 import { OverviewScreen } from './components/OverviewScreen';
+import { ScheduledTasksScreen } from './components/ScheduledTasksScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
@@ -364,6 +368,7 @@ export function App() {
 
   return (
     <AppShell
+      workspaceClassName={activeScreen === 'home' ? 'mg-workspace--home' : ''}
       railContent={
         <AccountRail
           accounts={accounts}
@@ -386,7 +391,36 @@ export function App() {
       topbarContent={
         <>
           <div className="mg-topbar-breadcrumb">
-            {activeScreen === 'accounts' ? (
+            {activeScreen === 'home' ? (
+              <strong>Home</strong>
+            ) : activeScreen === 'history' ? (
+        <ConversationHistoryScreen
+          accounts={accounts}
+          tasksByAccount={tasksByAccount}
+          onOpenTask={(accountId, taskId) => {
+            selectAccount(accountId);
+            selectTask(accountId, taskId);
+            setActiveScreen('task');
+          }}
+          onNewConversation={() => {
+            if (activeAccount) {
+              selectNewTask(activeAccount.id);
+            }
+            setActiveScreen('task');
+          }}
+        />
+      ) : activeScreen === 'scheduled' ? (
+        <ScheduledTasksScreen
+          onRunTaskNow={(prompt) => {
+            if (!activeAccount) {
+              setActiveScreen('accounts');
+              return;
+            }
+            setActiveScreen('task');
+            void handleCreateAndSend(prompt, DEFAULT_MODEL_ID, 'medium');
+          }}
+        />
+      ) : activeScreen === 'accounts' ? (
               <strong>Accounts &amp; Settings</strong>
             ) : activeScreen === 'overview' ? (
               <strong>Multi-Account Overview</strong>
@@ -462,7 +496,42 @@ export function App() {
           </button>
         </div>
       )}
-      {activeScreen === 'accounts' ? (
+      {activeScreen === 'home' ? (
+        <AntigravityHomeScreen
+          onOpenWebApp={() => setActiveScreen(activeAccount ? 'task' : 'accounts')}
+          onNavigateWorkspace={(screen) => setActiveScreen(screen)}
+          onOpenExternalUrl={(url) => {
+            void window.multigravity?.openExternalUrl?.(url);
+          }}
+        />
+      ) : activeScreen === 'history' ? (
+        <ConversationHistoryScreen
+          accounts={accounts}
+          tasksByAccount={tasksByAccount}
+          onOpenTask={(accountId, taskId) => {
+            selectAccount(accountId);
+            selectTask(accountId, taskId);
+            setActiveScreen('task');
+          }}
+          onNewConversation={() => {
+            if (activeAccount) {
+              selectNewTask(activeAccount.id);
+            }
+            setActiveScreen('task');
+          }}
+        />
+      ) : activeScreen === 'scheduled' ? (
+        <ScheduledTasksScreen
+          onRunTaskNow={(prompt) => {
+            if (!activeAccount) {
+              setActiveScreen('accounts');
+              return;
+            }
+            setActiveScreen('task');
+            void handleCreateAndSend(prompt, DEFAULT_MODEL_ID, 'medium');
+          }}
+        />
+      ) : activeScreen === 'accounts' ? (
         <AccountsSettings
           accounts={accounts}
           engineHealth={engineHealth}
@@ -763,12 +832,14 @@ export function App() {
           onStopTask={handleStopTask}
         />
       ) : (
-        <section>
-          <h1 className="mg-welcome-title">Welcome to {APP_NAME}</h1>
-          <p className="mg-welcome-subtitle">
-            Add a Google AI Pro account from Accounts to start running parallel agent tasks.
-          </p>
-        </section>
+        <AntigravityAppStartup
+          defaultPermissionMode={settings.permissionMode ?? 'default'}
+          onAddAccount={() => setActiveScreen('accounts')}
+          onUpdatePermissionMode={(mode) => handleUpdatePermissionMode(mode, null)}
+          onOpenExternalUrl={async (url) => {
+            await window.multigravity?.openExternalUrl?.(url);
+          }}
+        />
       )}
       <EngineCompatibilityModal
         engineHealth={engineHealth}

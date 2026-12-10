@@ -17,7 +17,15 @@ import {
   type UpdateStatePayload,
 } from '@multigravity/shared';
 
-export type ActiveScreen = 'task' | 'accounts' | 'overview' | 'diff' | 'editor';
+export type ActiveScreen =
+  | 'home'
+  | 'task'
+  | 'history'
+  | 'scheduled'
+  | 'accounts'
+  | 'overview'
+  | 'diff'
+  | 'editor';
 
 export interface MultiGravityState {
   booted: boolean;
@@ -39,6 +47,8 @@ export interface MultiGravityState {
   activeProjectByAccount: Record<string, string | null>;
   activeTaskByAccount: Record<string, string | null>;
   activeScreen: ActiveScreen;
+  screenHistory: ActiveScreen[];
+  screenHistoryIndex: number;
 
   applyBootState: (boot: BootStatePayload) => void;
   applyEventBatch: (events: readonly AppEvent[]) => void;
@@ -48,6 +58,8 @@ export interface MultiGravityState {
   selectNewTask: (accountId: string) => void;
   selectNewTaskInFolder: (accountId: string, folderPath: string | null) => void;
   setActiveScreen: (screen: ActiveScreen) => void;
+  goBackScreen: () => void;
+  goForwardScreen: () => void;
   setMessagesForTask: (taskId: string, messages: Message[]) => void;
   setModelsForAccount: (accountId: string, models: ModelDescriptor[]) => void;
   setChangeSetForTask: (taskId: string, changeSet: ChangeSet | null) => void;
@@ -79,6 +91,8 @@ const initialData = {
   activeProjectByAccount: {} as Record<string, string | null>,
   activeTaskByAccount: {} as Record<string, string | null>,
   activeScreen: 'task' as ActiveScreen,
+  screenHistory: ['task'] as ActiveScreen[],
+  screenHistoryIndex: 0,
 };
 
 function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGravityState> {
@@ -475,7 +489,37 @@ export const useAppStore = create<MultiGravityState>((set) => ({
       activeTaskByAccount: { ...state.activeTaskByAccount, [accountId]: null },
     })),
 
-  setActiveScreen: (screen) => set({ activeScreen: screen }),
+  setActiveScreen: (screen) =>
+    set((state) => {
+      if (state.activeScreen === screen) return state;
+      const truncated = state.screenHistory.slice(0, state.screenHistoryIndex + 1);
+      const nextHistory = [...truncated, screen];
+      return {
+        activeScreen: screen,
+        screenHistory: nextHistory,
+        screenHistoryIndex: nextHistory.length - 1,
+      };
+    }),
+
+  goBackScreen: () =>
+    set((state) => {
+      if (state.screenHistoryIndex <= 0) return state;
+      const nextIndex = state.screenHistoryIndex - 1;
+      return {
+        activeScreen: state.screenHistory[nextIndex] ?? state.activeScreen,
+        screenHistoryIndex: nextIndex,
+      };
+    }),
+
+  goForwardScreen: () =>
+    set((state) => {
+      if (state.screenHistoryIndex >= state.screenHistory.length - 1) return state;
+      const nextIndex = state.screenHistoryIndex + 1;
+      return {
+        activeScreen: state.screenHistory[nextIndex] ?? state.activeScreen,
+        screenHistoryIndex: nextIndex,
+      };
+    }),
 
   setMessagesForTask: (taskId, messages) =>
     set((state) => ({

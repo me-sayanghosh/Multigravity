@@ -1,11 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { PanelLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, PanelLeft } from 'lucide-react';
 import { APP_NAME } from '@multigravity/shared';
 
 interface AppShellProps {
   railHeaderAction?: ReactNode;
   railContent: ReactNode;
   topbarContent?: ReactNode;
+  workspaceClassName?: string;
+  canGoBack?: boolean;
+  canGoForward?: boolean;
+  onGoBack?: () => void;
+  onGoForward?: () => void;
   children: ReactNode;
 }
 
@@ -13,6 +18,11 @@ export function AppShell({
   railHeaderAction,
   railContent,
   topbarContent,
+  workspaceClassName = '',
+  canGoBack = false,
+  canGoForward = false,
+  onGoBack,
+  onGoForward,
   children,
 }: AppShellProps) {
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -33,6 +43,28 @@ export function AppShell({
             >
               <PanelLeft size={14} aria-hidden="true" />
             </button>
+            {onGoBack && (
+              <button
+                type="button"
+                className="mg-rail-mini-btn"
+                aria-label="Go back"
+                disabled={!canGoBack}
+                onClick={onGoBack}
+              >
+                <ArrowLeft size={13} aria-hidden="true" />
+              </button>
+            )}
+            {onGoForward && (
+              <button
+                type="button"
+                className="mg-rail-mini-btn"
+                aria-label="Go forward"
+                disabled={!canGoForward}
+                onClick={onGoForward}
+              >
+                <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
         {railContent}
@@ -52,7 +84,7 @@ export function AppShell({
           )}
           {topbarContent}
         </header>
-        <main className="mg-workspace">{children}</main>
+        <main className={`mg-workspace ${workspaceClassName}`.trim()}>{children}</main>
       </div>
     </div>
   );

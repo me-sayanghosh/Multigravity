@@ -201,4 +201,23 @@ describe('AccountRail', () => {
     expect(grouped[0]?.displayName).toBe('portfolio-2.0');
     expect(grouped[0]?.tasks.map((t) => t.id)).toEqual(['t-repo']);
   });
+
+  it('always displays Antigravity App sidebar actions even with zero accounts', () => {
+    const html = renderToStaticMarkup(
+      <AccountRail
+        accounts={[]}
+        tasksByAccount={{}}
+        activeAccountId={null}
+        activeScreen="task"
+        onSelectAccount={() => {}}
+        onNavigate={() => {}}
+      />
+    );
+
+    expect(html).toContain('New Conversation');
+    expect(html).toContain('Conversation History');
+    expect(html).toContain('Scheduled Tasks');
+    expect(html).toContain('Overview');
+    expect(html).toContain('No accounts connected yet.');
+  });
 });

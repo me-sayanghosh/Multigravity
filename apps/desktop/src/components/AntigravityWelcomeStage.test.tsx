@@ -1,0 +1,36 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { Account } from '@multigravity/shared';
+import { AntigravityWelcomeStage } from './AntigravityWelcomeStage';
+
+describe('AntigravityWelcomeStage', () => {
+  it('renders new-project selector and zero-account sign-in pill when no account is connected', () => {
+    const html = renderToStaticMarkup(
+      <AntigravityWelcomeStage account={null} draftFolders={[]} onAddAccount={() => {}} />
+    );
+
+    expect(html).toContain('new-project');
+    expect(html).toContain('Add Google AI Pro Account');
+  });
+
+  it('renders connected project folder name and active account pill', () => {
+    const account: Account = {
+      id: 'acc-1',
+      label: 'Work Pro',
+      profileFolder: '/tmp/work',
+      status: 'idle',
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    const html = renderToStaticMarkup(
+      <AntigravityWelcomeStage
+        account={account}
+        draftFolders={[{ folderPath: '/Users/dev/antigravity', mode: 'editable', ignorePatterns: [] }]}
+      />
+    );
+
+    expect(html).toContain('antigravity');
+    expect(html).toContain('Work Pro');
+    expect(html).not.toContain('Add Google AI Pro Account');
+  });
+});

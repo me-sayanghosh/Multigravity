@@ -339,4 +339,34 @@ describe('account:removed cleans up activeTaskByAccount sentinel', () => {
     expect(useAppStore.getState().tasksByAccount['acc-1']?.[0]?.permissionMode).toBe('turbo');
     expect(useAppStore.getState().settings.permissionMode).toBe('auto');
   });
+
+  it('defaults activeScreen to task on startup and tracks Back/Forward screen history', () => {
+    expect(useAppStore.getState().activeScreen).toBe('task');
+    useAppStore.getState().applyBootState({
+      appName: 'Multi-Gravity',
+      version: '0.1.0',
+      engineHealth: {
+        installed: true,
+        binaryPath: '/usr/local/bin/agy',
+        version: '1.5.19',
+        pinnedVersion: '1.5.19',
+        compatible: true,
+      },
+      accounts: [],
+      tasks: [],
+      pendingApprovals: [],
+    });
+    expect(useAppStore.getState().activeScreen).toBe('task');
+
+    useAppStore.getState().setActiveScreen('history');
+    useAppStore.getState().setActiveScreen('scheduled');
+    expect(useAppStore.getState().activeScreen).toBe('scheduled');
+
+    useAppStore.getState().goBackScreen();
+    expect(useAppStore.getState().activeScreen).toBe('history');
+    useAppStore.getState().goBackScreen();
+    expect(useAppStore.getState().activeScreen).toBe('task');
+    useAppStore.getState().goForwardScreen();
+    expect(useAppStore.getState().activeScreen).toBe('history');
+  });
 });

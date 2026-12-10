@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ChangeSet, Message, MessageRole, PromptAttachment } from '@multigravity/shared';
 import { formatRelativeTime } from '../lib/formatRelativeTime';
+import { SubagentActivityCard, type SubagentActivityItem } from './SubagentActivityCard';
 
 interface TextSegment {
   kind: 'text' | 'code';
@@ -526,6 +527,21 @@ export function MessageStream({
     return null;
   }, [visibleItems]);
 
+  const subagentItems = useMemo<SubagentActivityItem[]>(() => {
+    if (filtered.length > 200) return [];
+    const toolMsgs = filtered.filter((m) => m.role === 'tool');
+    if (toolMsgs.length < 2) return [];
+    return toolMsgs.slice(-4).map((m, idx) => {
+      const firstLine = m.content.split('\n')[0] ?? 'Tool step';
+      return {
+        id: m.id,
+        title: firstLine.slice(0, 64),
+        subtitle: `Step ${idx + 1} · ${formatRelativeTime(m.timestamp, true)}`,
+        status: 'done',
+      };
+    });
+  }, [filtered]);
+
   return (
     <div className="mg-stream-container">
       {messages.length > 0 && (
@@ -592,6 +608,12 @@ export function MessageStream({
               </div>
             )}
             <div className="mg-stream-inner">
+              {subagentItems.length > 0 && (
+                <SubagentActivityCard
+                  summaryLabel={`Explored ${subagentItems.length} steps`}
+                  items={subagentItems}
+                />
+              )}
               {win.topSpacerPx > 0 && (
                 <div style={{ height: win.topSpacerPx, flexShrink: 0 }} aria-hidden="true" />
               )}
