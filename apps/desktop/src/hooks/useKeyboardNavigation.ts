@@ -110,6 +110,12 @@ export function handleGlobalShortcut(
     return false;
   }
 
+  if (mod && event.shiftKey && event.key.toLowerCase() === 'h') {
+    event.preventDefault();
+    onNavigate('home');
+    return true;
+  }
+
   if (mod && event.shiftKey && event.key.toLowerCase() === 'o') {
     event.preventDefault();
     onNavigate('overview');

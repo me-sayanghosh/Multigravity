@@ -12,6 +12,7 @@ import {
 } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
+import { AntigravityHomeScreen } from './components/AntigravityHomeScreen';
 import { AppShell } from './components/AppShell';
 import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
@@ -364,6 +365,7 @@ export function App() {
 
   return (
     <AppShell
+      workspaceClassName={activeScreen === 'home' ? 'mg-workspace--home' : ''}
       railContent={
         <AccountRail
           accounts={accounts}
@@ -386,7 +388,9 @@ export function App() {
       topbarContent={
         <>
           <div className="mg-topbar-breadcrumb">
-            {activeScreen === 'accounts' ? (
+            {activeScreen === 'home' ? (
+              <strong>Home</strong>
+            ) : activeScreen === 'accounts' ? (
               <strong>Accounts &amp; Settings</strong>
             ) : activeScreen === 'overview' ? (
               <strong>Multi-Account Overview</strong>
@@ -462,7 +466,15 @@ export function App() {
           </button>
         </div>
       )}
-      {activeScreen === 'accounts' ? (
+      {activeScreen === 'home' ? (
+        <AntigravityHomeScreen
+          onOpenWebApp={() => setActiveScreen(activeAccount ? 'task' : 'accounts')}
+          onNavigateWorkspace={(screen) => setActiveScreen(screen)}
+          onOpenExternalUrl={(url) => {
+            void window.multigravity?.openExternalUrl?.(url);
+          }}
+        />
+      ) : activeScreen === 'accounts' ? (
         <AccountsSettings
           accounts={accounts}
           engineHealth={engineHealth}

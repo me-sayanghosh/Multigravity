@@ -6,6 +6,7 @@ interface AppShellProps {
   railHeaderAction?: ReactNode;
   railContent: ReactNode;
   topbarContent?: ReactNode;
+  workspaceClassName?: string;
   children: ReactNode;
 }
 
@@ -13,6 +14,7 @@ export function AppShell({
   railHeaderAction,
   railContent,
   topbarContent,
+  workspaceClassName = '',
   children,
 }: AppShellProps) {
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -52,7 +54,7 @@ export function AppShell({
           )}
           {topbarContent}
         </header>
-        <main className="mg-workspace">{children}</main>
+        <main className={`mg-workspace ${workspaceClassName}`.trim()}>{children}</main>
       </div>
     </div>
   );
