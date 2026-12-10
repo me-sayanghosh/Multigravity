@@ -569,10 +569,15 @@ a:focus-visible,
   cursor: pointer;
 }
 
-.mg-rail-mini-btn:hover,
+.mg-rail-mini-btn:hover:not(:disabled),
 .mg-rail-mini-btn--active {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+.mg-rail-mini-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .mg-rail-search {
