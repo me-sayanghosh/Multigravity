@@ -2,8 +2,10 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Clock,
   Folder,
   FolderPlus,
+  History,
   Home,
   LayoutGrid,
   ListFilter,
@@ -188,32 +190,40 @@ export function AccountRail({
 
   return (
     <div className="mg-rail-body">
-      {activeAccountId && (onNewTaskInFolder || onNewTask) && (
-        <button
-          type="button"
-          className="mg-rail-new-btn"
-          onClick={() => {
+      <button
+        type="button"
+        className="mg-rail-new-btn"
+        onClick={() => {
+          if (activeAccountId) {
             if (onNewTaskInFolder) {
               onNewTaskInFolder(activeAccountId, activeProjectByAccount[activeAccountId] ?? null);
             } else {
               onNewTask?.(activeAccountId);
             }
-            onNavigate('task');
-          }}
-        >
-          <Plus size={14} aria-hidden="true" />
-          <span>New Conversation</span>
-        </button>
-      )}
+          }
+          onNavigate('task');
+        }}
+      >
+        <Plus size={14} aria-hidden="true" />
+        <span>New Conversation</span>
+      </button>
 
       <div className="mg-rail-top-nav">
         <button
           type="button"
-          className={`mg-nav-btn ${activeScreen === 'home' ? 'mg-nav-btn--active' : ''}`}
-          onClick={() => onNavigate('home')}
+          className={`mg-nav-btn ${activeScreen === 'history' ? 'mg-nav-btn--active' : ''}`}
+          onClick={() => onNavigate('history')}
         >
-          <Home size={14} aria-hidden="true" />
-          <span>Home</span>
+          <History size={14} aria-hidden="true" />
+          <span>Conversation History</span>
+        </button>
+        <button
+          type="button"
+          className={`mg-nav-btn ${activeScreen === 'scheduled' ? 'mg-nav-btn--active' : ''}`}
+          onClick={() => onNavigate('scheduled')}
+        >
+          <Clock size={14} aria-hidden="true" />
+          <span>Scheduled Tasks</span>
         </button>
         <button
           type="button"
@@ -222,6 +232,14 @@ export function AccountRail({
         >
           <LayoutGrid size={14} aria-hidden="true" />
           <span>Overview</span>
+        </button>
+        <button
+          type="button"
+          className={`mg-nav-btn ${activeScreen === 'home' ? 'mg-nav-btn--active' : ''}`}
+          onClick={() => onNavigate('home')}
+        >
+          <Home size={14} aria-hidden="true" />
+          <span>Home</span>
         </button>
       </div>
 
