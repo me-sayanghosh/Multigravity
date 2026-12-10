@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Play, Plus, Search, Trash2 } from 'lucide-react';
+
+const STORAGE_KEY = 'multigravity.scheduledTasks.v1';
 
 export interface ScheduledTaskItem {
   id: string;
@@ -7,6 +9,34 @@ export interface ScheduledTaskItem {
   prompt: string;
   cadence: string;
   enabled: boolean;
+}
+
+export function loadScheduledTasks(fallback: readonly ScheduledTaskItem[]): ScheduledTaskItem[] {
+  if (typeof window === 'undefined') return [...fallback];
+  try {
+    const raw = window.localStorage?.getItem(STORAGE_KEY);
+    if (!raw) return [...fallback];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as ScheduledTaskItem[]) : [...fallback];
+  } catch {
+    return [...fallback];
+  }
+}
+
+export function createScheduledTaskItem(
+  title: string,
+  prompt: string,
+  cadence: string
+): ScheduledTaskItem {
+  const cleanTitle = title.trim();
+  const cleanPrompt = prompt.trim() || cleanTitle;
+  return {
+    id: `sched-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    title: cleanTitle,
+    prompt: cleanPrompt,
+    cadence: cadence.trim() || 'Daily around 9:00 AM',
+    enabled: true,
+  };
 }
 
 export const DEFAULT_SCHEDULED_TASKS: readonly ScheduledTaskItem[] = [
@@ -70,9 +100,22 @@ export function ScheduledTasksScreen({
   initialTasks,
 }: ScheduledTasksScreenProps) {
   const [tasks, setTasks] = useState<ScheduledTaskItem[]>(
-    () => initialTasks ?? [...DEFAULT_SCHEDULED_TASKS]
+    () => initialTasks ?? loadScheduledTasks(DEFAULT_SCHEDULED_TASKS)
   );
   const [query, setQuery] = useState('');
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newPrompt, setNewPrompt] = useState('');
+  const [newCadence, setNewCadence] = useState('Daily around 9:00 AM');
+
+  useEffect(() => {
+    if (initialTasks || typeof window === 'undefined') return;
+    try {
+      window.localStorage?.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch {
+      // Ignore storage quota errors in sandboxed/private views
+    }
+  }, [tasks, initialTasks]);
 
   const visibleTasks = useMemo(() => filterScheduledTasks(tasks, query), [tasks, query]);
 
@@ -86,6 +129,15 @@ export function ScheduledTasksScreen({
     setTasks((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const handleCreate = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    setTasks((prev) => [createScheduledTaskItem(newTitle, newPrompt, newCadence), ...prev]);
+    setNewTitle('');
+    setNewPrompt('');
+    setComposerOpen(false);
+  };
+
   return (
     <section className="mg-panel mg-scheduled-panel" aria-label="Scheduled Tasks">
       <div className="mg-ag-section-header">
@@ -93,24 +145,62 @@ export function ScheduledTasksScreen({
         <button
           type="button"
           className="mg-btn mg-btn--secondary"
-          onClick={() => {
-            const nextId = `sched-${Date.now()}`;
-            setTasks((prev) => [
-              {
-                id: nextId,
-                title: 'Run daily repository health check',
-                prompt: 'Run tests, typecheck, and lint across active folders.',
-                cadence: 'Daily around 9:00 AM',
-                enabled: true,
-              },
-              ...prev,
-            ]);
-          }}
+          aria-expanded={composerOpen}
+          onClick={() => setComposerOpen((prev) => !prev)}
         >
           <Plus size={14} aria-hidden="true" />
           <span>New</span>
         </button>
       </div>
+
+      {composerOpen && (
+        <form className="mg-card mg-scheduled-form" onSubmit={handleCreate}>
+          <input
+            type="text"
+            aria-label="Scheduled task title"
+            className="mg-input"
+            placeholder="Task title (e.g. Check CI status for open PRs)"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            required
+          />
+          <textarea
+            rows={2}
+            aria-label="Scheduled task prompt"
+            className="mg-input"
+            placeholder="Prompt for agent execution..."
+            value={newPrompt}
+            onChange={(e) => setNewPrompt(e.target.value)}
+          />
+          <div className="mg-scheduled-form-footer">
+            <select
+              aria-label="Schedule cadence"
+              className="mg-select"
+              value={newCadence}
+              onChange={(e) => setNewCadence(e.target.value)}
+            >
+              <option value="Hourly">Hourly</option>
+              <option value="Daily around 8:00 AM">Daily around 8:00 AM</option>
+              <option value="Daily around 9:00 AM">Daily around 9:00 AM</option>
+              <option value="Weekly on Monday around 9:00 AM">
+                Weekly on Monday around 9:00 AM
+              </option>
+            </select>
+            <div className="mg-card-actions">
+              <button
+                type="button"
+                className="mg-btn mg-btn--ghost"
+                onClick={() => setComposerOpen(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="mg-btn mg-btn--primary" disabled={!newTitle.trim()}>
+                Create schedule
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
 
       <div className="mg-history-search-wrap">
         <Search size={14} className="mg-history-search-icon" aria-hidden="true" />
