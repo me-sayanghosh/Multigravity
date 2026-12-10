@@ -90,3 +90,72 @@ export function AntigravityCliVisual() {
     </div>
   );
 }
+
+export function AntigravityIdeVisual() {
+  return (
+    <div className="ag-visual-card ag-visual-card--ide">
+      <div className="ag-ide-window">
+        <div className="ag-ide-tabs">
+          <span className="ag-ide-tab">Implementation plan</span>
+          <span className="ag-ide-tab ag-ide-tab--active">LoginButton.tsx</span>
+        </div>
+        <div className="ag-ide-split">
+          <div className="ag-ide-plan-pane">
+            <div className="ag-ide-plan-heading">Agent Plan</div>
+            <div className="ag-ide-plan-step">1. Add passkey auth button state</div>
+            <div className="ag-ide-plan-step">2. Wire ARIA status announcements</div>
+            <div className="ag-ide-plan-step">3. Verify Playwright keyboard flow</div>
+          </div>
+          <div className="ag-ide-code-pane">
+            <div className="ag-ide-code-line">
+              <span className="ag-tok-kw">export function</span>{' '}
+              <span className="ag-tok-fn">LoginButton</span>() {'{'}
+            </div>
+            <div className="ag-ide-code-line">
+              {'  '}
+              <span className="ag-tok-kw">return</span> &lt;<span className="ag-tok-tag">button</span>{' '}
+              onClick={'{'}handleAuth
+            </div>
+            <div className="ag-ide-intellisense">
+              <div className="ag-ide-suggest ag-ide-suggest--active">handleAuthPasskey</div>
+              <div className="ag-ide-suggest">handleAuthRedirect</div>
+              <div className="ag-ide-suggest">handleAuthRefresh</div>
+            </div>
+            <div className="ag-ide-code-line">{'}'}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AntigravitySdkVisual() {
+  return (
+    <div className="ag-visual-card ag-visual-card--sdk">
+      <div className="ag-sdk-orbit-ring" aria-hidden="true" />
+      <div className="ag-sdk-center">
+        <div className="ag-sdk-wordmark">Antigravity SDK</div>
+        <pre className="ag-sdk-snippet">
+          <code>
+            from antigravity import Agent, Harness{'\n'}
+            agent = Agent(model=&quot;gemini-4-neon&quot;, harness=Harness.local()){'\n'}
+            agent.run(&quot;Audit and optimize test suite&quot;)
+          </code>
+        </pre>
+      </div>
+    </div>
+  );
+}
+
+export function FeatureSurfaceVisual({ surface }: { surface: 'app' | 'cli' | 'ide' | 'sdk' }) {
+  switch (surface) {
+    case 'app':
+      return <AntigravityAppVisual />;
+    case 'cli':
+      return <AntigravityCliVisual />;
+    case 'ide':
+      return <AntigravityIdeVisual />;
+    case 'sdk':
+      return <AntigravitySdkVisual />;
+  }
+}
