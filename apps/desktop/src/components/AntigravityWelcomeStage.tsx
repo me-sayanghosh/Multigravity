@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronDown, Folder, FolderPlus } from 'lucide-react';
+import { ChevronDown, Folder, FolderPlus, UserPlus } from 'lucide-react';
 import { getFolderDisplayName, type Account } from '@multigravity/shared';
 import { useDismissablePopover } from '../hooks/useDismissablePopover';
 import type { DraftFolderAttachment } from './AttachmentPreviewStrip';
@@ -15,6 +15,7 @@ export function AntigravityWelcomeStage({
   account,
   draftFolders = [],
   onPickFolders,
+  onAddAccount,
 }: AntigravityWelcomeStageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -76,11 +77,22 @@ export function AntigravityWelcomeStage({
           )}
         </div>
 
-        {account && (
+        {account ? (
           <span className="mg-ag-account-pill" title={`Active account: ${account.label}`}>
             <span className="mg-ag-account-dot" aria-hidden="true" />
             <span>{account.label}</span>
           </span>
+        ) : (
+          onAddAccount && (
+            <button
+              type="button"
+              className="mg-ag-signin-pill"
+              onClick={onAddAccount}
+            >
+              <UserPlus size={13} aria-hidden="true" />
+              <span>Add Google AI Pro Account</span>
+            </button>
+          )
         )}
       </div>
     </div>
