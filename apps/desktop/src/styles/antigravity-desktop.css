@@ -604,3 +604,53 @@
   font-size: 11.5px;
   color: var(--text-muted);
 }
+
+/* Responsive Sizing & Focus Parity */
+.mg-ag-project-btn:focus-visible,
+.mg-worktree-trigger:focus-visible,
+.mg-worktree-option:focus-visible,
+.mg-history-row-btn:focus-visible,
+.mg-switch:focus-visible,
+.mg-subagent-summary-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 760px) {
+  .mg-ag-centered-stage {
+    padding: 16px 4px 28px;
+  }
+
+  .mg-ag-stage-aura {
+    left: -16px;
+    right: -16px;
+    height: 190px;
+  }
+
+  .mg-worktree-drawer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mg-scheduled-row,
+  .mg-history-row-btn {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mg-history-row-right,
+  .mg-scheduled-actions {
+    align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-ag-centered-stage,
+  .mg-ag-stage-aura,
+  .mg-ag-project-menu,
+  .mg-worktree-popover,
+  .mg-ag-onboarding-banner,
+  .mg-subagent-pill-card {
+    animation: none !important;
+  }
+}
