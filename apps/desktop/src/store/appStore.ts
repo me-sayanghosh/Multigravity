@@ -17,7 +17,7 @@ import {
   type UpdateStatePayload,
 } from '@multigravity/shared';
 
-export type ActiveScreen = 'task' | 'accounts' | 'overview' | 'diff' | 'editor';
+export type ActiveScreen = 'home' | 'task' | 'accounts' | 'overview' | 'diff' | 'editor';
 
 export interface MultiGravityState {
   booted: boolean;
@@ -78,7 +78,7 @@ const initialData = {
   activeAccountId: null as string | null,
   activeProjectByAccount: {} as Record<string, string | null>,
   activeTaskByAccount: {} as Record<string, string | null>,
-  activeScreen: 'task' as ActiveScreen,
+  activeScreen: 'home' as ActiveScreen,
 };
 
 function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGravityState> {
