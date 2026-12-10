@@ -149,6 +149,18 @@ export function handleGlobalShortcut(
     return true;
   }
 
+  if (mod && event.shiftKey && event.key.toLowerCase() === 'y') {
+    event.preventDefault();
+    onNavigate('history');
+    return true;
+  }
+
+  if (mod && event.shiftKey && event.key.toLowerCase() === 't') {
+    event.preventDefault();
+    onNavigate('scheduled');
+    return true;
+  }
+
   if (mod && event.shiftKey && event.key.toLowerCase() === 'o') {
     event.preventDefault();
     onNavigate('overview');

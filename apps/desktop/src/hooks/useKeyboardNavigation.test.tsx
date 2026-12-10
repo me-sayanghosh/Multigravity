@@ -335,4 +335,41 @@ describe('useKeyboardNavigation & AccountRail keyboard navigation', () => {
     ).toBe(true);
     expect(onGoForward).toHaveBeenCalledTimes(1);
   });
+
+  it('navigates to Conversation History and Scheduled Tasks via shortcuts', () => {
+    const onNavigate = vi.fn();
+    const preventDefault = vi.fn();
+
+    expect(
+      handleGlobalShortcut(
+        { key: 'Y', metaKey: true, shiftKey: true, preventDefault },
+        {
+          accounts,
+          activeAccountId: 'acc-1',
+          activeTaskId: 't1',
+          activeScreen: 'task',
+          pendingApprovals: [],
+          onSelectAccount: vi.fn(),
+          onNavigate,
+        }
+      )
+    ).toBe(true);
+    expect(onNavigate).toHaveBeenCalledWith('history');
+
+    expect(
+      handleGlobalShortcut(
+        { key: 'T', metaKey: true, shiftKey: true, preventDefault },
+        {
+          accounts,
+          activeAccountId: 'acc-1',
+          activeTaskId: 't1',
+          activeScreen: 'task',
+          pendingApprovals: [],
+          onSelectAccount: vi.fn(),
+          onNavigate,
+        }
+      )
+    ).toBe(true);
+    expect(onNavigate).toHaveBeenCalledWith('scheduled');
+  });
 });
