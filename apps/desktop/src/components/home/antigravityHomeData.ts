@@ -266,3 +266,103 @@ export const MEGA_MENUS: Record<'products' | 'use-cases' | 'resources', MegaMenu
     ],
   },
 };
+
+export const FEATURE_ITEMS: readonly FeatureItem[] = [
+  {
+    id: 'app',
+    title: 'Antigravity App',
+    description:
+      'Your command center to manage multiple local agents in parallel. Group conversations into Projects, operate across multiple workspaces, and automate routine tasks with scheduled messages.',
+    href: 'https://antigravity.google/product/antigravity-2/',
+  },
+  {
+    id: 'cli',
+    title: 'Antigravity CLI',
+    description:
+      'The lightweight, fast, terminal-first surface to work with Antigravity agents. Run autonomous coding agents, execute shell commands directly, and manage background subagents all from your keyboard.',
+    href: 'https://antigravity.google/product/antigravity-cli/',
+  },
+  {
+    id: 'ide',
+    title: 'Antigravity IDE',
+    description:
+      'The fully-featured, agentic IDE. Complete with the agent manager, artifacts, and a deep understanding of your codebase.',
+    href: 'https://antigravity.google/product/antigravity-ide/',
+  },
+  {
+    id: 'sdk',
+    title: 'Antigravity SDK',
+    description:
+      "Prototype custom agents leveraging Antigravity's harness with minimal code. Simple Python scripts to iterate on agentic applications, automate software engineering tasks, and run evaluations on top of the Antigravity agent harness.",
+    href: 'https://antigravity.google/product/antigravity-sdk/',
+    showCtas: true,
+  },
+];
+
+export const FEATURE_CTAS = {
+  exploreProduct: 'Explore product',
+  getStarted: 'Get started',
+} as const;
+
+export const USE_CASES_COPY = {
+  headingLine1: 'Built for developers',
+  headingLine2: 'for the agent-first era',
+  intro:
+    "Google Antigravity is built for user trust, whether you're a professional developer working in a large enterprise codebase, a hobbyist vibe-coding in their spare time, or anyone in between.",
+  watchCaseLabel: 'Watch case',
+  viewCaseLabel: 'View case',
+  readDocsLabel: 'Read docs',
+} as const;
+
+export const USE_CASE_ITEMS: readonly UseCaseItem[] = [
+  {
+    id: 'fullstack',
+    title: 'Full stack developer',
+    description:
+      'Build production-ready applications with confidence with thoroughly designed artifacts and comprehensive verification tests.',
+    watchLabel: 'Watch case',
+    viewCaseHref: 'https://antigravity.google/use-cases/fullstack/',
+    readDocsHref: 'https://antigravity.google/docs/overview/',
+    videoTitle: 'Full stack developer',
+  },
+  {
+    id: 'enterprise',
+    title: 'Enterprise developer',
+    description: 'Google Antigravity empowers the next era of enterprise builders.',
+    watchLabel: 'Watch case',
+    viewCaseHref: 'https://antigravity.google/use-cases/enterprise-architecture/',
+    readDocsHref: 'https://antigravity.google/docs/enterprise/',
+    videoTitle: 'Enterprise developer',
+  },
+  {
+    id: 'frontend',
+    title: 'Frontend developer',
+    description:
+      'Streamline UX development by leveraging browser-in-the-loop agents to automate repetitive tasks.',
+    watchLabel: 'Watch case',
+    viewCaseHref: 'https://antigravity.google/use-cases/frontend/',
+    readDocsHref: 'https://antigravity.google/docs/overview/',
+    videoTitle: 'Frontend developer',
+  },
+];
+
+export const SOLUTION_BANNERS: readonly SolutionBannerItem[] = [
+  {
+    id: 'developers',
+    badge: 'Available at no charge',
+    title: 'For developers',
+    subtitle: 'Achieve new heights',
+    ctaLabel: 'Download',
+    ctaVariant: 'primary',
+    href: 'https://antigravity.google/download/',
+  },
+  {
+    id: 'organizations',
+    badge: 'Now available',
+    title: 'For organizations',
+    subtitle: 'Level up your entire team',
+    ctaLabel: 'Read more',
+    ctaVariant: 'secondary',
+    href: 'https://antigravity.google/docs/enterprise/',
+  },
+];
