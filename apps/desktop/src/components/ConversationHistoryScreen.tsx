@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Folder, History, Plus, Search } from 'lucide-react';
-import { getFolderDisplayName, type Account, type AccountStatus, type Task } from '@multigravity/shared';
+import {
+  getFolderDisplayName,
+  type Account,
+  type AccountStatus,
+  type Task,
+} from '@multigravity/shared';
 import { formatRelativeTime } from '../lib/formatRelativeTime';
 import { StatusBadge } from './StatusBadge';
 

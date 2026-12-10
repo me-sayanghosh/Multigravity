@@ -24,7 +24,11 @@ describe('ScheduledTasksScreen', () => {
     expect(filterScheduledTasks(DEFAULT_SCHEDULED_TASKS, 'frontend')).toHaveLength(1);
     expect(filterScheduledTasks(DEFAULT_SCHEDULED_TASKS, '')).toHaveLength(5);
 
-    const created = createScheduledTaskItem('Audit dependencies', '', 'Weekly on Monday around 9:00 AM');
+    const created = createScheduledTaskItem(
+      'Audit dependencies',
+      '',
+      'Weekly on Monday around 9:00 AM'
+    );
     expect(created.title).toBe('Audit dependencies');
     expect(created.prompt).toBe('Audit dependencies');
     expect(created.enabled).toBe(true);

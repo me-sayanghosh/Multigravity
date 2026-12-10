@@ -95,10 +95,7 @@ interface ScheduledTasksScreenProps {
   initialTasks?: ScheduledTaskItem[];
 }
 
-export function ScheduledTasksScreen({
-  onRunTaskNow,
-  initialTasks,
-}: ScheduledTasksScreenProps) {
+export function ScheduledTasksScreen({ onRunTaskNow, initialTasks }: ScheduledTasksScreenProps) {
   const [tasks, setTasks] = useState<ScheduledTaskItem[]>(
     () => initialTasks ?? loadScheduledTasks(DEFAULT_SCHEDULED_TASKS)
   );

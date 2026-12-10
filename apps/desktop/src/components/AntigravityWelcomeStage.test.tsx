@@ -25,7 +25,9 @@ describe('AntigravityWelcomeStage', () => {
     const html = renderToStaticMarkup(
       <AntigravityWelcomeStage
         account={account}
-        draftFolders={[{ folderPath: '/Users/dev/antigravity', mode: 'editable', ignorePatterns: [] }]}
+        draftFolders={[
+          { folderPath: '/Users/dev/antigravity', mode: 'editable', ignorePatterns: [] },
+        ]}
       />
     );
 

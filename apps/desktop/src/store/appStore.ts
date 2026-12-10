@@ -18,13 +18,7 @@ import {
 } from '@multigravity/shared';
 
 export type ActiveScreen =
-  | 'task'
-  | 'history'
-  | 'scheduled'
-  | 'accounts'
-  | 'overview'
-  | 'diff'
-  | 'editor';
+  'task' | 'history' | 'scheduled' | 'accounts' | 'overview' | 'diff' | 'editor';
 
 export interface MultiGravityState {
   booted: boolean;

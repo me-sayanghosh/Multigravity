@@ -31,7 +31,9 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
         'placeholder',
         'Ask anything, @ to mention, / for actions'
       );
-      await expect(startup.getByRole('button', { name: /Project folder: new-project/i })).toBeVisible();
+      await expect(
+        startup.getByRole('button', { name: /Project folder: new-project/i })
+      ).toBeVisible();
 
       // 2. Worktree mode popover switches between New Worktree and Local
       await startup.getByRole('button', { name: /Execution target: New Worktree/i }).click();

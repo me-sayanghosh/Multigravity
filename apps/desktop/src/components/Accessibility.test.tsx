@@ -444,7 +444,12 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
     expect(startupHtml).toContain('aria-label="Antigravity Workspace"');
 
     const historyHtml = renderToStaticMarkup(
-      <ConversationHistoryScreen accounts={[]} tasksByAccount={{}} onOpenTask={() => {}} onNewConversation={() => {}} />
+      <ConversationHistoryScreen
+        accounts={[]}
+        tasksByAccount={{}}
+        onOpenTask={() => {}}
+        onNewConversation={() => {}}
+      />
     );
     expect(historyHtml).toContain('aria-label="Conversation History"');
     expect(historyHtml).toContain('aria-label="Search conversations"');

@@ -484,179 +484,179 @@ export function TaskView({
           />
         )}
         <div className="mg-composer-dock">
-        {showQueue && (queuedItems.length > 0 || onEnqueueTask) && (
-          <TaskQueuePanel
-            accountLabel={account.label}
-            items={queuedItems}
-            onEnqueue={
-              onEnqueueTask
-                ? (prompt) =>
-                    onEnqueueTask(
-                      prompt,
-                      activeTask?.model ?? selectedModel,
-                      activeTask?.effort ?? selectedEffort
-                    )
-                : undefined
-            }
-            onReorder={(orderedIds) => onReorderQueue?.(orderedIds)}
-            onRemove={(itemId) => onRemoveQueued?.(itemId)}
-          />
-        )}
+          {showQueue && (queuedItems.length > 0 || onEnqueueTask) && (
+            <TaskQueuePanel
+              accountLabel={account.label}
+              items={queuedItems}
+              onEnqueue={
+                onEnqueueTask
+                  ? (prompt) =>
+                      onEnqueueTask(
+                        prompt,
+                        activeTask?.model ?? selectedModel,
+                        activeTask?.effort ?? selectedEffort
+                      )
+                  : undefined
+              }
+              onReorder={(orderedIds) => onReorderQueue?.(orderedIds)}
+              onRemove={(itemId) => onRemoveQueued?.(itemId)}
+            />
+          )}
 
-        <form
-          className={`mg-composer ${draggingFiles ? 'mg-composer--dragging' : ''}`}
-          onSubmit={handleSubmit}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-        >
-          {(filteredFiles.length > 0 || filteredSlash.length > 0) && (
-            <div className="mg-mention-popover" role="listbox" aria-label="Composer suggestions">
-              {filteredFiles.map((file) => (
-                <button
-                  key={file.id}
-                  type="button"
-                  role="option"
-                  aria-selected="false"
-                  className="mg-mention-item"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    applyMentionSuggestion(file);
+          <form
+            className={`mg-composer ${draggingFiles ? 'mg-composer--dragging' : ''}`}
+            onSubmit={handleSubmit}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            {(filteredFiles.length > 0 || filteredSlash.length > 0) && (
+              <div className="mg-mention-popover" role="listbox" aria-label="Composer suggestions">
+                {filteredFiles.map((file) => (
+                  <button
+                    key={file.id}
+                    type="button"
+                    role="option"
+                    aria-selected="false"
+                    className="mg-mention-item"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      applyMentionSuggestion(file);
+                    }}
+                  >
+                    <span className="mg-mention-primary">@{file.relativePath}</span>
+                  </button>
+                ))}
+                {filteredSlash.map((item) => (
+                  <button
+                    key={item.command}
+                    type="button"
+                    role="option"
+                    aria-selected="false"
+                    className="mg-mention-item"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      applySlashCommand(item.command);
+                    }}
+                  >
+                    <span className="mg-mention-primary">{item.command}</span>
+                    <span className="mg-mention-secondary">{item.description}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {draggingFiles && (
+              <div className="mg-composer-drop-banner" role="status">
+                Drop screenshots, files, or folders to attach
+              </div>
+            )}
+            <AttachmentPreviewStrip
+              folders={draftFolders}
+              attachments={draftAttachments}
+              locked={Boolean(activeTask)}
+              onToggleMode={(fp) => onToggleFolderMode?.(fp)}
+              onUpdateIgnorePatterns={(fp, patterns) => onUpdateFolderIgnore?.(fp, patterns)}
+              onRemoveFolder={(fp) => onRemoveFolder?.(fp)}
+              onRemoveAttachment={(id) => onRemoveAttachment?.(id)}
+            />
+            <textarea
+              ref={textareaRef}
+              aria-label="Prompt input"
+              className="mg-textarea"
+              rows={2}
+              placeholder={
+                !activeTask && draftFolders[0]
+                  ? `Ask about ${getFolderDisplayName(draftFolders[0].folderPath)} on ${account.label}, @ to mention, / for actions`
+                  : 'Ask anything, @ to mention, / for actions'
+              }
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setDismissedAutocomplete(false);
+              }}
+              onPaste={handlePaste}
+              onKeyDown={handleKeyDown}
+            />
+            <div className="mg-composer-bottom">
+              <div className="mg-composer-controls">
+                <ComposerPlusMenu
+                  foldersLocked={Boolean(activeTask)}
+                  queuedCount={queuedItems.length}
+                  onPickFiles={onPickFiles}
+                  onPickFolders={onPickFolders}
+                  onInsertMention={() => {
+                    setDraft((prev) => (prev && !/\s$/.test(prev) ? `${prev} @` : `${prev}@`));
+                    setDismissedAutocomplete(false);
+                    textareaRef.current?.focus();
                   }}
-                >
-                  <span className="mg-mention-primary">@{file.relativePath}</span>
-                </button>
-              ))}
-              {filteredSlash.map((item) => (
-                <button
-                  key={item.command}
-                  type="button"
-                  role="option"
-                  aria-selected="false"
-                  className="mg-mention-item"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    applySlashCommand(item.command);
+                  onInsertSlash={() => {
+                    setDraft('/');
+                    setDismissedAutocomplete(false);
+                    textareaRef.current?.focus();
                   }}
+                  onToggleQueue={onEnqueueTask ? () => setQueueOpen((prev) => !prev) : undefined}
+                />
+                <ModelAndEffortPicker
+                  models={models}
+                  selectedModelId={activeTask?.model ?? selectedModel}
+                  selectedEffort={activeTask?.effort ?? selectedEffort}
+                  refreshing={refreshingModels}
+                  onRefreshModels={onRefreshModels}
+                  onViewUsage={() => setUsageExpanded((prev) => !prev)}
+                  onOpenExternalUrl={onOpenExternalUrl}
+                  onChange={(modelId, effort) => {
+                    setSelectedModel(modelId);
+                    setSelectedEffort(effort);
+                    if (activeTask && onUpdateTaskModelAndEffort) {
+                      void onUpdateTaskModelAndEffort(activeTask.id, modelId, effort);
+                    }
+                  }}
+                />
+              </div>
+              <div className="mg-composer-actions">
+                <TokenMeter
+                  effort={activeTask?.effort ?? selectedEffort}
+                  usage={taskUsage}
+                  accountTotalFallback={accountTotalTokens}
+                  expanded={usageExpanded}
+                  onExpandedChange={setUsageExpanded}
+                  hideTrigger
+                />
+                <LocalPermissionsPicker
+                  mode={activeTask?.permissionMode ?? draftPermissionMode}
+                  onChange={(nextMode) => {
+                    setDraftPermissionMode(nextMode);
+                    void onUpdatePermissionMode?.(nextMode, activeTask?.id ?? null);
+                  }}
+                />
+                <VoiceDictationButton
+                  onTranscript={(spoken) => {
+                    setDraft((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken));
+                    textareaRef.current?.focus();
+                  }}
+                />
+                <button
+                  type="submit"
+                  aria-label={submitting ? 'Sending...' : 'Send'}
+                  className={`mg-send-circle ${
+                    draft.trim().length > 0 || draftAttachments.length > 0
+                      ? 'mg-send-circle--ready'
+                      : ''
+                  }`}
+                  disabled={(!draft.trim() && draftAttachments.length === 0) || submitting}
                 >
-                  <span className="mg-mention-primary">{item.command}</span>
-                  <span className="mg-mention-secondary">{item.description}</span>
+                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
-              ))}
+              </div>
             </div>
-          )}
-          {draggingFiles && (
-            <div className="mg-composer-drop-banner" role="status">
-              Drop screenshots, files, or folders to attach
-            </div>
-          )}
-          <AttachmentPreviewStrip
-            folders={draftFolders}
-            attachments={draftAttachments}
+          </form>
+          <WorktreeModePicker
+            mode={executionMode}
+            branchName="main"
             locked={Boolean(activeTask)}
-            onToggleMode={(fp) => onToggleFolderMode?.(fp)}
-            onUpdateIgnorePatterns={(fp, patterns) => onUpdateFolderIgnore?.(fp, patterns)}
-            onRemoveFolder={(fp) => onRemoveFolder?.(fp)}
-            onRemoveAttachment={(id) => onRemoveAttachment?.(id)}
+            onChangeMode={setExecutionMode}
           />
-          <textarea
-            ref={textareaRef}
-            aria-label="Prompt input"
-            className="mg-textarea"
-            rows={2}
-            placeholder={
-              !activeTask && draftFolders[0]
-                ? `Ask about ${getFolderDisplayName(draftFolders[0].folderPath)} on ${account.label}, @ to mention, / for actions`
-                : 'Ask anything, @ to mention, / for actions'
-            }
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              setDismissedAutocomplete(false);
-            }}
-            onPaste={handlePaste}
-            onKeyDown={handleKeyDown}
-          />
-          <div className="mg-composer-bottom">
-            <div className="mg-composer-controls">
-              <ComposerPlusMenu
-                foldersLocked={Boolean(activeTask)}
-                queuedCount={queuedItems.length}
-                onPickFiles={onPickFiles}
-                onPickFolders={onPickFolders}
-                onInsertMention={() => {
-                  setDraft((prev) => (prev && !/\s$/.test(prev) ? `${prev} @` : `${prev}@`));
-                  setDismissedAutocomplete(false);
-                  textareaRef.current?.focus();
-                }}
-                onInsertSlash={() => {
-                  setDraft('/');
-                  setDismissedAutocomplete(false);
-                  textareaRef.current?.focus();
-                }}
-                onToggleQueue={onEnqueueTask ? () => setQueueOpen((prev) => !prev) : undefined}
-              />
-              <ModelAndEffortPicker
-                models={models}
-                selectedModelId={activeTask?.model ?? selectedModel}
-                selectedEffort={activeTask?.effort ?? selectedEffort}
-                refreshing={refreshingModels}
-                onRefreshModels={onRefreshModels}
-                onViewUsage={() => setUsageExpanded((prev) => !prev)}
-                onOpenExternalUrl={onOpenExternalUrl}
-                onChange={(modelId, effort) => {
-                  setSelectedModel(modelId);
-                  setSelectedEffort(effort);
-                  if (activeTask && onUpdateTaskModelAndEffort) {
-                    void onUpdateTaskModelAndEffort(activeTask.id, modelId, effort);
-                  }
-                }}
-              />
-            </div>
-            <div className="mg-composer-actions">
-              <TokenMeter
-                effort={activeTask?.effort ?? selectedEffort}
-                usage={taskUsage}
-                accountTotalFallback={accountTotalTokens}
-                expanded={usageExpanded}
-                onExpandedChange={setUsageExpanded}
-                hideTrigger
-              />
-              <LocalPermissionsPicker
-                mode={activeTask?.permissionMode ?? draftPermissionMode}
-                onChange={(nextMode) => {
-                  setDraftPermissionMode(nextMode);
-                  void onUpdatePermissionMode?.(nextMode, activeTask?.id ?? null);
-                }}
-              />
-              <VoiceDictationButton
-                onTranscript={(spoken) => {
-                  setDraft((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken));
-                  textareaRef.current?.focus();
-                }}
-              />
-              <button
-                type="submit"
-                aria-label={submitting ? 'Sending...' : 'Send'}
-                className={`mg-send-circle ${
-                  draft.trim().length > 0 || draftAttachments.length > 0
-                    ? 'mg-send-circle--ready'
-                    : ''
-                }`}
-                disabled={(!draft.trim() && draftAttachments.length === 0) || submitting}
-              >
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </form>
-        <WorktreeModePicker
-          mode={executionMode}
-          branchName="main"
-          locked={Boolean(activeTask)}
-          onChangeMode={setExecutionMode}
-        />
-      </div>
+        </div>
       </div>
     </section>
   );
