@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { useState, type KeyboardEvent } from 'react';
+import { ChevronLeft, ChevronRight, Code2, Layers, Play, ShieldCheck } from 'lucide-react';
 import { USE_CASES_COPY, USE_CASE_ITEMS, type UseCaseItem } from './antigravityHomeData';
 import { TypedHeadline } from './TypedHeadline';
 
@@ -10,6 +10,24 @@ export function computeUseCaseSlideIndex(
 ): number {
   if (total <= 0) return 0;
   return Math.max(0, Math.min(total - 1, current + delta));
+}
+
+function UseCaseBackdropArt({ id }: { id: string }) {
+  return (
+    <div className="ag-use-case-art" aria-hidden="true">
+      <div className="ag-use-case-art-grid" />
+      <div className="ag-use-case-art-badge">
+        {id === 'enterprise' ? (
+          <ShieldCheck size={16} />
+        ) : id === 'frontend' ? (
+          <Layers size={16} />
+        ) : (
+          <Code2 size={16} />
+        )}
+        <span>{id.toUpperCase()}</span>
+      </div>
+    </div>
+  );
 }
 
 interface UseCasesSectionProps {
@@ -24,10 +42,21 @@ export function UseCasesSection({
   const [activeIndex, setActiveIndex] = useState(0);
   const current = USE_CASE_ITEMS[activeIndex] ?? USE_CASE_ITEMS[0]!;
 
+  const handleStageKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveIndex((i) => computeUseCaseSlideIndex(i, 1, USE_CASE_ITEMS.length));
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveIndex((i) => computeUseCaseSlideIndex(i, -1, USE_CASE_ITEMS.length));
+    }
+  };
+
   return (
     <section
       className="ag-use-cases-section"
       aria-label="Developer use cases"
+      onKeyDown={handleStageKeyDown}
     >
       <div className="ag-container">
         <div className="ag-use-cases-header">
@@ -52,6 +81,7 @@ export function UseCasesSection({
               }
             }}
           >
+            <UseCaseBackdropArt id={current.id} />
             <div className="ag-use-case-scrim" aria-hidden="true" />
             <div className="ag-use-case-overlay">
               <span className="ag-use-case-overlay-title">
