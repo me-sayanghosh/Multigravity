@@ -366,3 +366,202 @@ export const SOLUTION_BANNERS: readonly SolutionBannerItem[] = [
     href: 'https://antigravity.google/docs/enterprise/',
   },
 ];
+
+export const LATEST_BLOGS_COPY = {
+  heading: 'Latest blogs',
+  viewBlogLabel: 'View blog',
+  viewBlogHref: 'https://antigravity.google/blog/',
+  readBlogLabel: 'Read blog',
+} as const;
+
+export const BLOG_ARTICLES: readonly BlogArticleItem[] = [
+  {
+    id: 'nano-banana-3',
+    href: 'https://antigravity.google/blog/nano-banana-3/',
+    title: 'Nano Banana 3 in Google Antigravity',
+    date: 'Dec 8, 2026',
+    tags: ['Model'],
+    summary:
+      'Generate, iterate on, and embed studio-grade imagery directly inside Antigravity agent workflows with Nano Banana 3.',
+    accentFrom: '#fbbc04',
+    accentTo: '#3279f9',
+  },
+  {
+    id: 'autonomous-codebase-optimization',
+    href: 'https://antigravity.google/blog/autonomous-codebase-optimization-with-teamwork/',
+    title: 'Autonomous codebase optimization with Antigravity and Gemini',
+    date: 'Dec 3, 2026',
+    tags: ['Research', 'Product'],
+    summary:
+      'How multi-agent teamwork plans, benchmarks, and verifies large-scale performance and architecture improvements.',
+    accentFrom: '#3279f9',
+    accentTo: '#34a853',
+  },
+  {
+    id: 'leveling-up-game-dev',
+    href: 'https://antigravity.google/blog/leveling-up-game-development-for-a-good-cause/',
+    title: 'Leveling up game development for a good cause',
+    date: 'Nov 24, 2026',
+    tags: ['Use cases'],
+    summary:
+      'Builders shipping playable worlds faster by pairing autonomous test loops with rapid asset iteration.',
+    accentFrom: '#ea4335',
+    accentTo: '#fbbc04',
+  },
+  {
+    id: 'mcp-apps-in-antigravity',
+    href: 'https://antigravity.google/blog/mcp-apps-in-antigravity/',
+    title: 'Bringing MCP Apps to Antigravity',
+    date: 'Nov 24, 2026',
+    tags: ['Product'],
+    summary:
+      'Interactive Model Context Protocol tool surfaces rendered directly inside agent conversations and side panes.',
+    accentFrom: '#4285f4',
+    accentTo: '#a142f4',
+  },
+  {
+    id: 'plugin-ecosystem-momentum',
+    href: 'https://antigravity.google/blog/plugin-ecosystem-momentum/',
+    title: 'Expanding the Antigravity plugin ecosystem',
+    date: 'Nov 23, 2026',
+    tags: ['Product'],
+    summary:
+      'Discover, install, and share namespaced bundles of skills, subagents, hooks, and MCP servers across teams.',
+    accentFrom: '#34a853',
+    accentTo: '#4285f4',
+  },
+  {
+    id: 'gemini-4-neon',
+    href: 'https://antigravity.google/blog/gemini-4-neon-in-google-antigravity/',
+    title: 'Gemini 4 Neon in Google Antigravity',
+    date: 'Nov 18, 2026',
+    tags: ['Model'],
+    summary:
+      'Introducing Gemini 4 Neon and Orchestrator in Google Antigravity for high-speed autonomous coding and reasoning.',
+    accentFrom: '#7c4dff',
+    accentTo: '#00bcd4',
+  },
+  {
+    id: 'gemini-4-hydrogen',
+    href: 'https://antigravity.google/blog/gemini-4-hydrogen-in-google-antigravity/',
+    title: 'Gemini 4 Hydrogen and Orchestrator',
+    date: 'Nov 12, 2026',
+    tags: ['Model'],
+    summary:
+      'Co-optimized long-horizon planning and parallel tool execution powered by Gemini 4 Hydrogen.',
+    accentFrom: '#1a73e8',
+    accentTo: '#4fc3f7',
+  },
+  {
+    id: 'gemini-4-carbon',
+    href: 'https://antigravity.google/blog/gemini-4-carbon-in-google-antigravity/',
+    title: 'Gemini 4 Carbon and /swarm',
+    date: 'Nov 10, 2026',
+    tags: ['Model'],
+    summary:
+      'Coordinate multi-agent /swarm teams across shared message boards with Gemini 4 Carbon.',
+    accentFrom: '#212226',
+    accentTo: '#4285f4',
+  },
+  {
+    id: 'knowledge-work',
+    href: 'https://antigravity.google/blog/antigravity-for-knowledge-work/',
+    title: 'Google Antigravity for Knowledge Work',
+    date: 'Nov 9, 2026',
+    tags: ['Product'],
+    summary:
+      'Bringing agentic orchestration beyond code into research, documentation, specifications, and everyday operations.',
+    accentFrom: '#ea4335',
+    accentTo: '#4285f4',
+  },
+];
+
+export const NEWSLETTER_COPY = {
+  heading: 'Stay in sync with Google Antigravity',
+  subtitle: 'Get the latest product updates, releases, and feature drops.',
+  surfaceGroupLabel: 'Product surfaces',
+  emailPlaceholder: 'Email address',
+  submitLabel: 'Subscribe',
+  legalPrefix: "I accept Google's",
+  termsLabel: 'Terms',
+  termsHref: 'https://policies.google.com/terms',
+  privacyLabel: 'Privacy Policy',
+  privacyHref: 'https://policies.google.com/privacy',
+  legalSuffix: '. Unsubscribe anytime.',
+  confirmedHeading: 'Subscription confirmed',
+  confirmedBody: 'You are subscribed to Google Antigravity updates.',
+  unsubscribeLabel: 'Unsubscribe from all',
+} as const;
+
+export const NEWSLETTER_TOPICS: readonly NewsletterTopic[] = [
+  { id: 'all', label: 'All updates' },
+  { id: 'app', label: 'Antigravity App' },
+  { id: 'cli', label: 'Antigravity CLI' },
+  { id: 'ide', label: 'IDE extensions' },
+  { id: 'sdk', label: 'Antigravity SDK' },
+];
+
+export const DOWNLOAD_SECTION_COPY = {
+  heading: 'Download Google Antigravity',
+  appleSiliconLabel: 'Download for Apple Silicon',
+  intelLabel: 'Download for Intel',
+  desktopNoticeTitle: 'Download on Desktop',
+  desktopNoticeSub: 'Available on macOS, Windows, Linux, and Googlebook',
+  sendLinkLabel: 'Send link to desktop',
+  copiedLinkLabel: 'Link copied to clipboard!',
+} as const;
+
+export const DOWNLOAD_SURVEY_COPY = {
+  title: 'Your download has started',
+  prompt: 'How did you hear about us?',
+  subtitle: 'Pick one. It helps us reach more people like you.',
+  skipLabel: 'Skip',
+  thanksLabel: 'Thanks for letting us know!',
+  options: [
+    'Search engine',
+    'AI assistant',
+    'YouTube',
+    'X (Twitter)',
+    'LinkedIn',
+    'Reddit',
+    'Hacker News',
+    'Friend or colleague',
+    'News or blog',
+    'Event or conference',
+    'Another Google product',
+    'Other',
+  ] as const,
+} as const;
+
+export const FOOTER_COPY = {
+  tagline: 'Experience liftoff',
+  productColumnTitle: 'Product',
+  productLinks: [
+    { label: 'Product', href: 'https://antigravity.google/product/' },
+    { label: 'Download', href: 'https://antigravity.google/download/' },
+    { label: 'Antigravity App', href: 'https://antigravity.google/product/antigravity-2/' },
+    { label: 'Antigravity extensions', href: 'https://antigravity.google/docs/ide/extensions/' },
+    { label: 'Antigravity CLI', href: 'https://antigravity.google/product/antigravity-cli/' },
+    { label: 'Antigravity IDE', href: 'https://antigravity.google/product/antigravity-ide/' },
+    { label: 'Antigravity SDK', href: 'https://antigravity.google/product/antigravity-sdk/' },
+  ],
+  resourcesColumnTitle: 'Resources',
+  resourcesLinks: [
+    { label: 'Docs', href: 'https://antigravity.google/docs/overview/' },
+    { label: 'Learn', href: 'https://antigravity.google/docs/learn/' },
+    { label: 'Changelog', href: 'https://antigravity.google/docs/changelog/' },
+    { label: 'Releases', href: 'https://antigravity.google/releases/' },
+    { label: 'Blog', href: 'https://antigravity.google/blog/' },
+    { label: 'Newsletter', href: '#newsletter' },
+    { label: 'Pricing', href: 'https://antigravity.google/pricing/' },
+    { label: 'Use cases', href: 'https://antigravity.google/use-cases/' },
+    { label: 'Press', href: 'https://antigravity.google/press/' },
+  ],
+  legalLinks: [
+    { label: 'About Google', href: 'https://about.google/' },
+    { label: 'Google products', href: 'https://about.google/products/' },
+    { label: 'Privacy', href: 'https://policies.google.com/privacy' },
+    { label: 'Terms', href: 'https://policies.google.com/terms' },
+  ],
+  manageCookiesLabel: 'Manage cookies',
+} as const;
