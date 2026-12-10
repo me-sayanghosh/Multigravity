@@ -105,11 +105,7 @@ export function DownloadSurveyModal({
             <span>antigravity.google/download</span>
             <ArrowUpRight size={14} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            className="ag-btn ag-btn--primary ag-btn--sm"
-            onClick={onClose}
-          >
+          <button type="button" className="ag-btn ag-btn--primary ag-btn--sm" onClick={onClose}>
             <span>{selectedSource ? 'Done' : DOWNLOAD_SURVEY_COPY.skipLabel}</span>
           </button>
         </div>

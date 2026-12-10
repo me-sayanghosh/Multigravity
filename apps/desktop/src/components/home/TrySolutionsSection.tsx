@@ -7,10 +7,7 @@ interface TrySolutionsSectionProps {
   onOpenExternalUrl: (url: string) => void;
 }
 
-export function TrySolutionsSection({
-  onDownload,
-  onOpenExternalUrl,
-}: TrySolutionsSectionProps) {
+export function TrySolutionsSection({ onDownload, onOpenExternalUrl }: TrySolutionsSectionProps) {
   const [hoveredId, setHoveredId] = useState<'developers' | 'organizations' | null>(null);
 
   return (

@@ -3,11 +3,7 @@ import { ChevronLeft, ChevronRight, Code2, Layers, Play, ShieldCheck } from 'luc
 import { USE_CASES_COPY, USE_CASE_ITEMS, type UseCaseItem } from './antigravityHomeData';
 import { TypedHeadline } from './TypedHeadline';
 
-export function computeUseCaseSlideIndex(
-  current: number,
-  delta: -1 | 1,
-  total: number
-): number {
+export function computeUseCaseSlideIndex(current: number, delta: -1 | 1, total: number): number {
   if (total <= 0) return 0;
   return Math.max(0, Math.min(total - 1, current + delta));
 }
@@ -35,10 +31,7 @@ interface UseCasesSectionProps {
   onOpenExternalUrl: (url: string) => void;
 }
 
-export function UseCasesSection({
-  onWatchCase,
-  onOpenExternalUrl,
-}: UseCasesSectionProps) {
+export function UseCasesSection({ onWatchCase, onOpenExternalUrl }: UseCasesSectionProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const current = USE_CASE_ITEMS[activeIndex] ?? USE_CASE_ITEMS[0]!;
 

@@ -44,11 +44,7 @@ export function NewsletterSection({ onOpenExternalUrl }: NewsletterSectionProps)
   };
 
   return (
-    <section
-      id="newsletter"
-      className="ag-newsletter-section"
-      aria-label={NEWSLETTER_COPY.heading}
-    >
+    <section id="newsletter" className="ag-newsletter-section" aria-label={NEWSLETTER_COPY.heading}>
       <div className="ag-container">
         <div className="ag-newsletter-card">
           <h2 className="ag-newsletter-heading">{NEWSLETTER_COPY.heading}</h2>
@@ -68,9 +64,7 @@ export function NewsletterSection({ onOpenExternalUrl }: NewsletterSectionProps)
                   role="checkbox"
                   aria-checked={active}
                   className={`ag-topic-pill ${active ? 'ag-topic-pill--active' : ''}`}
-                  onClick={() =>
-                    setSelectedTopics((prev) => toggleNewsletterTopic(prev, topic.id))
-                  }
+                  onClick={() => setSelectedTopics((prev) => toggleNewsletterTopic(prev, topic.id))}
                 >
                   {active ? <Check size={14} aria-hidden="true" /> : renderTopicIcon(topic.id)}
                   <span>{topic.label}</span>

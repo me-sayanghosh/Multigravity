@@ -67,12 +67,8 @@ export function DownloadSection({ onSelectArch }: DownloadSectionProps) {
             </div>
 
             <div className="ag-download-mobile-notice">
-              <p className="ag-download-mobile-title">
-                {DOWNLOAD_SECTION_COPY.desktopNoticeTitle}
-              </p>
-              <p className="ag-download-mobile-sub">
-                {DOWNLOAD_SECTION_COPY.desktopNoticeSub}
-              </p>
+              <p className="ag-download-mobile-title">{DOWNLOAD_SECTION_COPY.desktopNoticeTitle}</p>
+              <p className="ag-download-mobile-sub">{DOWNLOAD_SECTION_COPY.desktopNoticeSub}</p>
               <button
                 type="button"
                 className="ag-btn ag-btn--inverse-secondary ag-btn--sm"

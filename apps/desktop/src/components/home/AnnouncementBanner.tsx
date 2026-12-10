@@ -8,11 +8,7 @@ interface AnnouncementBannerProps {
   onReadPost: () => void;
 }
 
-export function AnnouncementBanner({
-  visible,
-  onDismiss,
-  onReadPost,
-}: AnnouncementBannerProps) {
+export function AnnouncementBanner({ visible, onDismiss, onReadPost }: AnnouncementBannerProps) {
   if (!visible) return null;
 
   return (

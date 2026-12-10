@@ -20,10 +20,7 @@ import {
   MEGA_MENUS,
   type NavDropdownLink,
 } from './antigravityHomeData';
-import {
-  AntigravityWordmarkLockup,
-  getAntigravityLogoSvgString,
-} from './AntigravityMarks';
+import { AntigravityWordmarkLockup, getAntigravityLogoSvgString } from './AntigravityMarks';
 
 function renderSurfaceIcon(iconKey?: NavDropdownLink['iconKey']) {
   switch (iconKey) {
@@ -329,11 +326,7 @@ export function HomeHeader({
       )}
 
       {activeMenu && (
-        <div
-          className="ag-mega-menu"
-          role="region"
-          aria-label={`${activeMenu.label} menu`}
-        >
+        <div className="ag-mega-menu" role="region" aria-label={`${activeMenu.label} menu`}>
           <div className="ag-mega-menu-inner">
             <div className="ag-mega-intro">
               <p className="ag-mega-heading">{activeMenu.heading}</p>
@@ -364,15 +357,15 @@ export function HomeHeader({
               <ul className="ag-mega-list">
                 {activeMenu.items.map((link) => (
                   <li key={link.label}>
-                      <button
-                        type="button"
-                        className="ag-mega-item-btn"
-                        onClick={() => handleMegaLink(link)}
-                      >
-                        {renderSurfaceIcon(link.iconKey)}
-                        <span>{link.label}</span>
-                        {link.external && <ArrowUpRight size={14} aria-hidden="true" />}
-                      </button>
+                    <button
+                      type="button"
+                      className="ag-mega-item-btn"
+                      onClick={() => handleMegaLink(link)}
+                    >
+                      {renderSurfaceIcon(link.iconKey)}
+                      <span>{link.label}</span>
+                      {link.external && <ArrowUpRight size={14} aria-hidden="true" />}
+                    </button>
                   </li>
                 ))}
               </ul>

@@ -90,7 +90,12 @@ export const ANNOUNCEMENT_COPY = {
 export const HEADER_NAV_LINKS = [
   { id: 'products', label: 'Products', hasDropdown: true },
   { id: 'use-cases', label: 'Use cases', hasDropdown: true },
-  { id: 'pricing', label: 'Pricing', hasDropdown: false, href: 'https://antigravity.google/pricing/' },
+  {
+    id: 'pricing',
+    label: 'Pricing',
+    hasDropdown: false,
+    href: 'https://antigravity.google/pricing/',
+  },
   {
     id: 'enterprise',
     label: 'Enterprise',
@@ -134,7 +139,13 @@ export const MEGA_MENUS: Record<'products' | 'use-cases' | 'resources', MegaMenu
     id: 'products',
     label: 'Products',
     heading: 'Explore our next generation products',
-    actions: [{ label: 'See overview', href: 'https://antigravity.google/product/', targetScreen: 'overview' }],
+    actions: [
+      {
+        label: 'See overview',
+        href: 'https://antigravity.google/product/',
+        targetScreen: 'overview',
+      },
+    ],
     items: [
       {
         label: 'Antigravity App',
@@ -173,7 +184,11 @@ export const MEGA_MENUS: Record<'products' | 'use-cases' | 'resources', MegaMenu
     label: 'Use cases',
     heading: 'Built for every builder',
     actions: [
-      { label: 'See overview', href: 'https://antigravity.google/use-cases/', targetScreen: 'overview' },
+      {
+        label: 'See overview',
+        href: 'https://antigravity.google/use-cases/',
+        targetScreen: 'overview',
+      },
       { label: 'Quickstart docs', href: 'https://antigravity.google/docs/overview/' },
     ],
     sections: [
@@ -181,8 +196,14 @@ export const MEGA_MENUS: Record<'products' | 'use-cases' | 'resources', MegaMenu
         title: 'Developer use cases',
         columns: [
           [
-            { label: 'Frontend development', href: 'https://antigravity.google/use-cases/frontend/' },
-            { label: 'Full-stack development', href: 'https://antigravity.google/use-cases/fullstack/' },
+            {
+              label: 'Frontend development',
+              href: 'https://antigravity.google/use-cases/frontend/',
+            },
+            {
+              label: 'Full-stack development',
+              href: 'https://antigravity.google/use-cases/fullstack/',
+            },
             {
               label: 'Legacy and codebase migrations',
               href: 'https://antigravity.google/use-cases/migrations/',
@@ -209,7 +230,10 @@ export const MEGA_MENUS: Record<'products' | 'use-cases' | 'resources', MegaMenu
               label: 'Developer onboarding and architecture',
               href: 'https://antigravity.google/use-cases/onboarding/',
             },
-            { label: 'Full-stack prototyping', href: 'https://antigravity.google/use-cases/prototyping/' },
+            {
+              label: 'Full-stack prototyping',
+              href: 'https://antigravity.google/use-cases/prototyping/',
+            },
             {
               label: 'Enterprise architecture and strategy',
               href: 'https://antigravity.google/use-cases/enterprise-architecture/',

@@ -1,10 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  BLOG_ARTICLES,
-  LATEST_BLOGS_COPY,
-  type BlogArticleItem,
-} from './antigravityHomeData';
+import { BLOG_ARTICLES, LATEST_BLOGS_COPY, type BlogArticleItem } from './antigravityHomeData';
 import { AntigravityArchMark } from './AntigravityMarks';
 
 export function computeBlogOffset(current: number, delta: -1 | 1, maxOffset: number): number {
@@ -16,10 +12,7 @@ interface LatestBlogsSectionProps {
   onViewAllBlogs: () => void;
 }
 
-export function LatestBlogsSection({
-  onSelectBlog,
-  onViewAllBlogs,
-}: LatestBlogsSectionProps) {
+export function LatestBlogsSection({ onSelectBlog, onViewAllBlogs }: LatestBlogsSectionProps) {
   const [offsetIndex, setOffsetIndex] = useState(0);
   const visibleCount = 4;
   const maxOffset = Math.max(0, BLOG_ARTICLES.length - visibleCount);
@@ -29,11 +22,7 @@ export function LatestBlogsSection({
       <div className="ag-container">
         <div className="ag-blogs-header">
           <h2 className="ag-blogs-heading">{LATEST_BLOGS_COPY.heading}</h2>
-          <button
-            type="button"
-            className="ag-btn ag-btn--secondary"
-            onClick={onViewAllBlogs}
-          >
+          <button type="button" className="ag-btn ag-btn--secondary" onClick={onViewAllBlogs}>
             <span>{LATEST_BLOGS_COPY.viewBlogLabel}</span>
           </button>
         </div>

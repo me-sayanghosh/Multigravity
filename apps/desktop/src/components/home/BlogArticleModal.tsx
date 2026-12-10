@@ -9,11 +9,7 @@ interface BlogArticleModalProps {
   onOpenExternalUrl: (url: string) => void;
 }
 
-export function BlogArticleModal({
-  article,
-  onClose,
-  onOpenExternalUrl,
-}: BlogArticleModalProps) {
+export function BlogArticleModal({ article, onClose, onOpenExternalUrl }: BlogArticleModalProps) {
   useEffect(() => {
     if (!article) return;
     const onKeyDown = (ev: KeyboardEvent) => {

@@ -84,10 +84,7 @@ export function AntigravityHomeScreen({
         />
       </div>
 
-      <HeroSection
-        onOpenWebApp={onOpenWebApp}
-        onDownload={() => setDownloadArch('default')}
-      />
+      <HeroSection onOpenWebApp={onOpenWebApp} onDownload={() => setDownloadArch('default')} />
 
       <IntroVideoSection
         onPlayIntro={() =>

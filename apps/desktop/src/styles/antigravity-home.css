@@ -2414,11 +2414,15 @@
 .ag-home-root input:focus-visible,
 .ag-home-root [tabindex]:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #3279f9;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px #3279f9;
 }
 
 .ag-download-card button:focus-visible,
 .ag-intro-video-card:focus-visible,
 .ag-use-case-media:focus-visible {
-  box-shadow: 0 0 0 2px #000000, 0 0 0 4px #60a5fa;
+  box-shadow:
+    0 0 0 2px #000000,
+    0 0 0 4px #60a5fa;
 }

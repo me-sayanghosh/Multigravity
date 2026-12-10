@@ -113,8 +113,8 @@ export function AntigravityIdeVisual() {
             </div>
             <div className="ag-ide-code-line">
               {'  '}
-              <span className="ag-tok-kw">return</span> &lt;<span className="ag-tok-tag">button</span>{' '}
-              onClick={'{'}handleAuth
+              <span className="ag-tok-kw">return</span> &lt;
+              <span className="ag-tok-tag">button</span> onClick={'{'}handleAuth
             </div>
             <div className="ag-ide-intellisense">
               <div className="ag-ide-suggest ag-ide-suggest--active">handleAuthPasskey</div>

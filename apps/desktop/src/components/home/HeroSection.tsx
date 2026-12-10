@@ -11,11 +11,7 @@ interface HeroSectionProps {
 
 export function HeroSection({ onOpenWebApp, onDownload }: HeroSectionProps) {
   return (
-    <section
-      id="ag-hero"
-      className="ag-welcome-wrapper"
-      aria-label={HERO_COPY.brandLabel}
-    >
+    <section id="ag-hero" className="ag-welcome-wrapper" aria-label={HERO_COPY.brandLabel}>
       <div className="ag-hero-particles-bg">
         <AntigravityParticleField
           theme="light"

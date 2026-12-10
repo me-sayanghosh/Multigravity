@@ -8,11 +8,7 @@ interface HomeFooterProps {
   onDownload: () => void;
 }
 
-export function HomeFooter({
-  onOpenExternalUrl,
-  onScrollToSection,
-  onDownload,
-}: HomeFooterProps) {
+export function HomeFooter({ onOpenExternalUrl, onScrollToSection, onDownload }: HomeFooterProps) {
   const [cookiesNotice, setCookiesNotice] = useState(false);
 
   const handleNavLink = (href: string, label: string) => {

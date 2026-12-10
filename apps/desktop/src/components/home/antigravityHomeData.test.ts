@@ -24,9 +24,7 @@ describe('antigravityHomeData verbatim copy', () => {
       'Google Antigravity is our agentic development platform, allowing anyone to build in the agent-first era.'
     );
     expect(ANNOUNCEMENT_COPY.badge).toBe('New');
-    expect(ANNOUNCEMENT_COPY.text).toBe(
-      'Gemini 4 Neon and Orchestrator now in Google Antigravity'
-    );
+    expect(ANNOUNCEMENT_COPY.text).toBe('Gemini 4 Neon and Orchestrator now in Google Antigravity');
     expect(HEADER_NAV_LINKS.map((l) => l.label)).toEqual([
       'Products',
       'Use cases',
