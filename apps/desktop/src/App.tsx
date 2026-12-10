@@ -54,12 +54,16 @@ export function App() {
   const activeProjectByAccount = useAppStore((s) => s.activeProjectByAccount);
   const activeTaskByAccount = useAppStore((s) => s.activeTaskByAccount);
   const activeScreen = useAppStore((s) => s.activeScreen);
+  const screenHistory = useAppStore((s) => s.screenHistory);
+  const screenHistoryIndex = useAppStore((s) => s.screenHistoryIndex);
   const selectAccount = useAppStore((s) => s.selectAccount);
   const selectFolder = useAppStore((s) => s.selectFolder);
   const selectTask = useAppStore((s) => s.selectTask);
   const selectNewTask = useAppStore((s) => s.selectNewTask);
   const selectNewTaskInFolder = useAppStore((s) => s.selectNewTaskInFolder);
   const setActiveScreen = useAppStore((s) => s.setActiveScreen);
+  const goBackScreen = useAppStore((s) => s.goBackScreen);
+  const goForwardScreen = useAppStore((s) => s.goForwardScreen);
   const setMessagesForTask = useAppStore((s) => s.setMessagesForTask);
   const setModelsForAccount = useAppStore((s) => s.setModelsForAccount);
   const setChangeSetForTask = useAppStore((s) => s.setChangeSetForTask);
@@ -369,6 +373,10 @@ export function App() {
   return (
     <AppShell
       workspaceClassName={activeScreen === 'home' ? 'mg-workspace--home' : ''}
+      canGoBack={screenHistoryIndex > 0}
+      canGoForward={screenHistoryIndex < screenHistory.length - 1}
+      onGoBack={goBackScreen}
+      onGoForward={goForwardScreen}
       railContent={
         <AccountRail
           accounts={accounts}
@@ -394,33 +402,10 @@ export function App() {
             {activeScreen === 'home' ? (
               <strong>Home</strong>
             ) : activeScreen === 'history' ? (
-        <ConversationHistoryScreen
-          accounts={accounts}
-          tasksByAccount={tasksByAccount}
-          onOpenTask={(accountId, taskId) => {
-            selectAccount(accountId);
-            selectTask(accountId, taskId);
-            setActiveScreen('task');
-          }}
-          onNewConversation={() => {
-            if (activeAccount) {
-              selectNewTask(activeAccount.id);
-            }
-            setActiveScreen('task');
-          }}
-        />
-      ) : activeScreen === 'scheduled' ? (
-        <ScheduledTasksScreen
-          onRunTaskNow={(prompt) => {
-            if (!activeAccount) {
-              setActiveScreen('accounts');
-              return;
-            }
-            setActiveScreen('task');
-            void handleCreateAndSend(prompt, DEFAULT_MODEL_ID, 'medium');
-          }}
-        />
-      ) : activeScreen === 'accounts' ? (
+              <strong>Conversation History</strong>
+            ) : activeScreen === 'scheduled' ? (
+              <strong>Scheduled Tasks</strong>
+            ) : activeScreen === 'accounts' ? (
               <strong>Accounts &amp; Settings</strong>
             ) : activeScreen === 'overview' ? (
               <strong>Multi-Account Overview</strong>
