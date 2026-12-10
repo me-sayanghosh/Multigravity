@@ -1,0 +1,167 @@
+/* Google Antigravity Home Page Design Tokens & Base Styles */
+
+.ag-home-root {
+  --ag-grey-0: #ffffff;
+  --ag-grey-10: #f8f9fc;
+  --ag-grey-15: #f0f1f5;
+  --ag-grey-20: #eff2f7;
+  --ag-grey-50: #e6eaf0;
+  --ag-grey-100: #e1e6ec;
+  --ag-grey-200: #cdd4dc;
+  --ag-grey-300: #b2bbc5;
+  --ag-grey-400: #b7bfd9;
+  --ag-grey-600: rgba(170, 177, 204, 0.3);
+  --ag-grey-800: #45474d;
+  --ag-grey-900: #2f3034;
+  --ag-grey-1000: #212226;
+  --ag-grey-1100: #18191d;
+  --ag-grey-1200: #121317;
+  --ag-blue-600: #3279f9;
+  --ag-google-blue: #4285f4;
+  --ag-google-red: #ea4335;
+  --ag-google-yellow: #fbbc04;
+  --ag-google-green: #34a853;
+
+  --ag-surface: var(--ag-grey-0);
+  --ag-on-surface: var(--ag-grey-1200);
+  --ag-on-surface-variant: var(--ag-grey-800);
+  --ag-surface-container: var(--ag-grey-10);
+  --ag-surface-container-high: var(--ag-grey-20);
+  --ag-inverse-surface: var(--ag-grey-1200);
+  --ag-inverse-on-surface: var(--ag-grey-10);
+  --ag-outline: rgba(33, 34, 38, 0.12);
+  --ag-outline-variant: rgba(33, 34, 38, 0.08);
+  --ag-secondary-button: rgba(183, 191, 217, 0.14);
+  --ag-secondary-button-hover: var(--ag-grey-15);
+  --ag-nav-button: rgba(183, 191, 217, 0.09);
+  --ag-nav-button-hover: rgba(183, 191, 217, 0.22);
+
+  --ag-font-sans:
+    'Google Sans Flex', 'Google Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text',
+    sans-serif;
+  --ag-font-mono: 'Google Sans Code', var(--font-mono);
+
+  --ag-radius-pill: 9999px;
+  --ag-radius-md: 16px;
+  --ag-radius-lg: 24px;
+  --ag-radius-xl: 32px;
+  --ag-page-margin: clamp(20px, 5vw, 72px);
+  --ag-max-width: 1360px;
+
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  background: var(--ag-surface);
+  color: var(--ag-on-surface);
+  font-family: var(--ag-font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ag-container {
+  width: 100%;
+  max-width: var(--ag-max-width);
+  margin-inline: auto;
+  padding-inline: var(--ag-page-margin);
+}
+
+.ag-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--ag-radius-pill);
+  border: 1px solid transparent;
+  padding: 12px 24px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.ag-btn:active {
+  transform: scale(0.98);
+}
+
+.ag-btn--primary {
+  background: var(--ag-on-surface);
+  color: var(--ag-surface);
+}
+
+.ag-btn--primary:hover {
+  background: var(--ag-grey-900);
+}
+
+.ag-btn--secondary {
+  background: var(--ag-grey-15);
+  color: var(--ag-on-surface);
+}
+
+.ag-btn--secondary:hover {
+  background: var(--ag-grey-50);
+}
+
+.ag-btn--outlined {
+  background: var(--ag-surface);
+  color: var(--ag-on-surface);
+  border-color: var(--ag-outline);
+}
+
+.ag-btn--outlined:hover {
+  background: var(--ag-grey-10);
+  border-color: rgba(33, 34, 38, 0.24);
+}
+
+.ag-btn--inverse {
+  background: var(--ag-grey-0);
+  color: var(--ag-grey-1200);
+}
+
+.ag-btn--inverse:hover {
+  background: var(--ag-grey-50);
+}
+
+.ag-btn--inverse-secondary {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ag-grey-0);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.ag-btn--inverse-secondary:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ag-btn--sm {
+  padding: 8px 16px;
+  font-size: 13.5px;
+}
+
+.ag-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-home-root *,
+  .ag-home-root *::before,
+  .ag-home-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
