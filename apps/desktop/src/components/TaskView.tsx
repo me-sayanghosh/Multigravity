@@ -34,6 +34,7 @@ import {
   filesToPromptAttachments,
 } from '../lib/composerAttachments';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
+import { AntigravityWelcomeStage } from './AntigravityWelcomeStage';
 import { AttachmentPreviewStrip, type DraftFolderAttachment } from './AttachmentPreviewStrip';
 import { ComposerPlusMenu } from './ComposerPlusMenu';
 import { LocalPermissionsPicker } from './LocalPermissionsPicker';
@@ -182,6 +183,7 @@ export function TaskView({
   const activeTask = activeTaskId ? (tasks.find((t) => t.id === activeTaskId) ?? null) : null;
   const isRunning = activeTask?.state === 'running' || activeTask?.state === 'waiting_approval';
   const showQueue = queuedItems.length > 0 || queueOpen;
+  const isCenteredNewConversation = !activeTask && messages.length === 0;
 
   useEffect(() => {
     const firstAvailable = models.find((m) => m.available);
@@ -334,7 +336,10 @@ export function TaskView({
   };
 
   return (
-    <section className="mg-task-view" aria-label={`Workspace for ${account.label}`}>
+    <section
+      className={`mg-task-view ${isCenteredNewConversation ? 'mg-task-view--centered' : ''}`}
+      aria-label={`Workspace for ${account.label}`}
+    >
       <div className="mg-task-header">
         <div className="mg-task-header-left">
           <h1 className="mg-task-title">{account.label}</h1>
@@ -459,14 +464,24 @@ export function TaskView({
         </div>
       )}
 
-      <MessageStream
-        accountLabel={account.label}
-        messages={messages}
-        changeSet={changeSet}
-        onReviewDiff={activeTask && onOpenDiff ? () => onOpenDiff(activeTask.id) : undefined}
-      />
+      {!isCenteredNewConversation && (
+        <MessageStream
+          accountLabel={account.label}
+          messages={messages}
+          changeSet={changeSet}
+          onReviewDiff={activeTask && onOpenDiff ? () => onOpenDiff(activeTask.id) : undefined}
+        />
+      )}
 
-      <div className="mg-composer-dock">
+      <div className={isCenteredNewConversation ? 'mg-ag-centered-stage' : 'mg-ag-bottom-stage'}>
+        {isCenteredNewConversation && (
+          <AntigravityWelcomeStage
+            account={account}
+            draftFolders={draftFolders}
+            onPickFolders={onPickFolders}
+          />
+        )}
+        <div className="mg-composer-dock">
         {showQueue && (queuedItems.length > 0 || onEnqueueTask) && (
           <TaskQueuePanel
             accountLabel={account.label}
@@ -633,6 +648,7 @@ export function TaskView({
             </div>
           </div>
         </form>
+      </div>
       </div>
     </section>
   );
