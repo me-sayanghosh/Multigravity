@@ -98,7 +98,33 @@ export function FeatureExplorerSection({
                   </div>
                 </div>
                 <div className="ag-feature-media-col">
-                  <FeatureSurfaceVisual surface={item.id} />
+                  <div
+                    className="ag-feature-media-interactive"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Inspect ${item.title}`}
+                    onClick={() => {
+                      setActiveId(item.id);
+                      if (item.id === 'app') {
+                        onGetStarted();
+                      } else {
+                        onExploreProduct(item);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveId(item.id);
+                        if (item.id === 'app') {
+                          onGetStarted();
+                        } else {
+                          onExploreProduct(item);
+                        }
+                      }
+                    }}
+                  >
+                    <FeatureSurfaceVisual surface={item.id} />
+                  </div>
                 </div>
               </div>
             );
