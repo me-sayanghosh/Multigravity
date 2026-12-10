@@ -12,6 +12,7 @@ import {
 } from '@multigravity/shared';
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
+import { AntigravityAppStartup } from './components/AntigravityAppStartup';
 import { AntigravityHomeScreen } from './components/AntigravityHomeScreen';
 import { AppShell } from './components/AppShell';
 import { DiffReview } from './components/DiffReview';
@@ -775,12 +776,14 @@ export function App() {
           onStopTask={handleStopTask}
         />
       ) : (
-        <section>
-          <h1 className="mg-welcome-title">Welcome to {APP_NAME}</h1>
-          <p className="mg-welcome-subtitle">
-            Add a Google AI Pro account from Accounts to start running parallel agent tasks.
-          </p>
-        </section>
+        <AntigravityAppStartup
+          defaultPermissionMode={settings.permissionMode ?? 'default'}
+          onAddAccount={() => setActiveScreen('accounts')}
+          onUpdatePermissionMode={(mode) => handleUpdatePermissionMode(mode, null)}
+          onOpenExternalUrl={async (url) => {
+            await window.multigravity?.openExternalUrl?.(url);
+          }}
+        />
       )}
       <EngineCompatibilityModal
         engineHealth={engineHealth}
