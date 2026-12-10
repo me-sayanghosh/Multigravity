@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Folder,
   FolderPlus,
+  Home,
   LayoutGrid,
   ListFilter,
   MessageSquare,
@@ -206,6 +207,14 @@ export function AccountRail({
       )}
 
       <div className="mg-rail-top-nav">
+        <button
+          type="button"
+          className={`mg-nav-btn ${activeScreen === 'home' ? 'mg-nav-btn--active' : ''}`}
+          onClick={() => onNavigate('home')}
+        >
+          <Home size={14} aria-hidden="true" />
+          <span>Home</span>
+        </button>
         <button
           type="button"
           className={`mg-nav-btn ${activeScreen === 'overview' ? 'mg-nav-btn--active' : ''}`}
