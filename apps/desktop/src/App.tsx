@@ -13,7 +13,6 @@ import {
 import { AccountRail } from './components/AccountRail';
 import { AccountsSettings } from './components/AccountsSettings';
 import { AntigravityAppStartup } from './components/AntigravityAppStartup';
-import { AntigravityHomeScreen } from './components/AntigravityHomeScreen';
 import { AppShell } from './components/AppShell';
 import { ConversationHistoryScreen } from './components/ConversationHistoryScreen';
 import { DiffReview } from './components/DiffReview';
@@ -380,7 +379,6 @@ export function App() {
 
   return (
     <AppShell
-      workspaceClassName={activeScreen === 'home' ? 'mg-workspace--home' : ''}
       canGoBack={screenHistoryIndex > 0}
       canGoForward={screenHistoryIndex < screenHistory.length - 1}
       onGoBack={goBackScreen}
@@ -407,9 +405,7 @@ export function App() {
       topbarContent={
         <>
           <div className="mg-topbar-breadcrumb">
-            {activeScreen === 'home' ? (
-              <strong>Home</strong>
-            ) : activeScreen === 'history' ? (
+            {activeScreen === 'history' ? (
               <strong>Conversation History</strong>
             ) : activeScreen === 'scheduled' ? (
               <strong>Scheduled Tasks</strong>
@@ -489,15 +485,7 @@ export function App() {
           </button>
         </div>
       )}
-      {activeScreen === 'home' ? (
-        <AntigravityHomeScreen
-          onOpenWebApp={() => setActiveScreen(activeAccount ? 'task' : 'accounts')}
-          onNavigateWorkspace={(screen) => setActiveScreen(screen)}
-          onOpenExternalUrl={(url) => {
-            void window.multigravity?.openExternalUrl?.(url);
-          }}
-        />
-      ) : activeScreen === 'history' ? (
+      {activeScreen === 'history' ? (
         <ConversationHistoryScreen
           accounts={accounts}
           tasksByAccount={tasksByAccount}

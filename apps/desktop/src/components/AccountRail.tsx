@@ -6,7 +6,6 @@ import {
   Folder,
   FolderPlus,
   History,
-  Home,
   LayoutGrid,
   ListFilter,
   MessageSquare,
@@ -232,14 +231,6 @@ export function AccountRail({
         >
           <LayoutGrid size={14} aria-hidden="true" />
           <span>Overview</span>
-        </button>
-        <button
-          type="button"
-          className={`mg-nav-btn ${activeScreen === 'home' ? 'mg-nav-btn--active' : ''}`}
-          onClick={() => onNavigate('home')}
-        >
-          <Home size={14} aria-hidden="true" />
-          <span>Home</span>
         </button>
       </div>
 

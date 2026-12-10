@@ -18,7 +18,6 @@ import {
 } from '@multigravity/shared';
 
 export type ActiveScreen =
-  | 'home'
   | 'task'
   | 'history'
   | 'scheduled'

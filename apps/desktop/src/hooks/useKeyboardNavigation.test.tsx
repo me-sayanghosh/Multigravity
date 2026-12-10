@@ -258,26 +258,6 @@ describe('useKeyboardNavigation & AccountRail keyboard navigation', () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
-  it('navigates to home screen via Cmd+Shift+H', () => {
-    const onNavigate = vi.fn();
-    const preventDefault = vi.fn();
-    const handled = handleGlobalShortcut(
-      { key: 'H', metaKey: true, shiftKey: true, preventDefault },
-      {
-        accounts,
-        activeAccountId: 'acc-1',
-        activeTaskId: 't1',
-        activeScreen: 'task',
-        pendingApprovals: [],
-        onSelectAccount: vi.fn(),
-        onNavigate,
-      }
-    );
-    expect(handled).toBe(true);
-    expect(preventDefault).toHaveBeenCalledTimes(1);
-    expect(onNavigate).toHaveBeenCalledWith('home');
-  });
-
   it('triggers New Conversation and Back/Forward history shortcuts', () => {
     const onNewConversation = vi.fn();
     const onGoBack = vi.fn();
