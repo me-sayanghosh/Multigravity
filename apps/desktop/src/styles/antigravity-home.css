@@ -2408,3 +2408,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Focus-visible parity for light and dark Antigravity home surfaces */
+.ag-home-root button:focus-visible,
+.ag-home-root input:focus-visible,
+.ag-home-root [tabindex]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #3279f9;
+}
+
+.ag-download-card button:focus-visible,
+.ag-intro-video-card:focus-visible,
+.ag-use-case-media:focus-visible {
+  box-shadow: 0 0 0 2px #000000, 0 0 0 4px #60a5fa;
+}
