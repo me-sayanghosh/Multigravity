@@ -30,6 +30,9 @@ export interface KeyboardNavigationOptions {
   pendingApprovals: ApprovalRequestPayload[];
   onSelectAccount: (accountId: string) => void;
   onNavigate: (screen: ActiveScreen) => void;
+  onNewConversation?: () => void;
+  onGoBack?: () => void;
+  onGoForward?: () => void;
   onOpenDiff?: (taskId: string) => void;
   onToggleShortcutsHelp?: () => void;
   onCloseShortcutsHelp?: () => void;
@@ -51,6 +54,9 @@ export function handleGlobalShortcut(
     pendingApprovals,
     onSelectAccount,
     onNavigate,
+    onNewConversation,
+    onGoBack,
+    onGoForward,
     onOpenDiff,
     onToggleShortcutsHelp,
     onCloseShortcutsHelp,
@@ -105,6 +111,33 @@ export function handleGlobalShortcut(
       event.preventDefault();
       onSelectAccount(targetAccount.id);
       onNavigate('task');
+      return true;
+    }
+    return false;
+  }
+
+  if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'n') {
+    if (onNewConversation) {
+      event.preventDefault();
+      onNewConversation();
+      return true;
+    }
+    return false;
+  }
+
+  if (event.altKey && !mod && !event.shiftKey && event.key === 'ArrowLeft') {
+    if (onGoBack) {
+      event.preventDefault();
+      onGoBack();
+      return true;
+    }
+    return false;
+  }
+
+  if (event.altKey && !mod && !event.shiftKey && event.key === 'ArrowRight') {
+    if (onGoForward) {
+      event.preventDefault();
+      onGoForward();
       return true;
     }
     return false;
@@ -174,6 +207,9 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
     pendingApprovals,
     onSelectAccount,
     onNavigate,
+    onNewConversation,
+    onGoBack,
+    onGoForward,
     onOpenDiff,
     onToggleShortcutsHelp,
     onCloseShortcutsHelp,
@@ -193,6 +229,9 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
         pendingApprovals,
         onSelectAccount,
         onNavigate,
+        onNewConversation,
+        onGoBack,
+        onGoForward,
         onOpenDiff,
         onToggleShortcutsHelp,
         onCloseShortcutsHelp,
@@ -213,6 +252,9 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
     pendingApprovals,
     onSelectAccount,
     onNavigate,
+    onNewConversation,
+    onGoBack,
+    onGoForward,
     onOpenDiff,
     onToggleShortcutsHelp,
     onCloseShortcutsHelp,

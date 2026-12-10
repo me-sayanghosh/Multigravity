@@ -357,6 +357,14 @@ export function App() {
     pendingApprovals: activeApprovals,
     onSelectAccount: selectAccount,
     onNavigate: setActiveScreen,
+    onNewConversation: () => {
+      if (activeAccount) {
+        selectNewTask(activeAccount.id);
+      }
+      setActiveScreen('task');
+    },
+    onGoBack: goBackScreen,
+    onGoForward: goForwardScreen,
     onOpenDiff: (taskId) => void handleOpenDiff(taskId),
     onToggleShortcutsHelp: () => setShortcutsOpen((prev) => !prev),
     onCloseShortcutsHelp: () => setShortcutsOpen(false),

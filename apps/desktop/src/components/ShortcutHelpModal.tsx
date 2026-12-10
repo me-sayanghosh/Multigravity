@@ -9,6 +9,8 @@ export interface ShortcutRow {
 export const KEYBOARD_SHORTCUTS: readonly ShortcutRow[] = [
   { keys: '⌘/Ctrl + 1..6', description: 'Switch to account 1 through 6' },
   { keys: '↑ / ↓ / Home / End', description: 'Navigate accounts in the sidebar rail' },
+  { keys: '⌘/Ctrl + N', description: 'Start a New Conversation' },
+  { keys: 'Alt + ← / →', description: 'Go Back or Forward between views' },
   { keys: '⌘/Ctrl + Shift + H', description: 'Open Antigravity Home' },
   { keys: '⌘/Ctrl + Shift + O', description: 'Open Multi-Account Overview' },
   { keys: '⌘/Ctrl + ,', description: 'Open Accounts & Settings' },

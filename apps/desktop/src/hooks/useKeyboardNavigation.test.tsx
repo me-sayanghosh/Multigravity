@@ -277,4 +277,62 @@ describe('useKeyboardNavigation & AccountRail keyboard navigation', () => {
     expect(preventDefault).toHaveBeenCalledTimes(1);
     expect(onNavigate).toHaveBeenCalledWith('home');
   });
+
+  it('triggers New Conversation and Back/Forward history shortcuts', () => {
+    const onNewConversation = vi.fn();
+    const onGoBack = vi.fn();
+    const onGoForward = vi.fn();
+    const preventDefault = vi.fn();
+
+    expect(
+      handleGlobalShortcut(
+        { key: 'n', metaKey: true, preventDefault },
+        {
+          accounts,
+          activeAccountId: 'acc-1',
+          activeTaskId: 't1',
+          activeScreen: 'history',
+          pendingApprovals: [],
+          onSelectAccount: vi.fn(),
+          onNavigate: vi.fn(),
+          onNewConversation,
+        }
+      )
+    ).toBe(true);
+    expect(onNewConversation).toHaveBeenCalledTimes(1);
+
+    expect(
+      handleGlobalShortcut(
+        { key: 'ArrowLeft', altKey: true, preventDefault },
+        {
+          accounts,
+          activeAccountId: 'acc-1',
+          activeTaskId: 't1',
+          activeScreen: 'history',
+          pendingApprovals: [],
+          onSelectAccount: vi.fn(),
+          onNavigate: vi.fn(),
+          onGoBack,
+        }
+      )
+    ).toBe(true);
+    expect(onGoBack).toHaveBeenCalledTimes(1);
+
+    expect(
+      handleGlobalShortcut(
+        { key: 'ArrowRight', altKey: true, preventDefault },
+        {
+          accounts,
+          activeAccountId: 'acc-1',
+          activeTaskId: 't1',
+          activeScreen: 'task',
+          pendingApprovals: [],
+          onSelectAccount: vi.fn(),
+          onNavigate: vi.fn(),
+          onGoForward,
+        }
+      )
+    ).toBe(true);
+    expect(onGoForward).toHaveBeenCalledTimes(1);
+  });
 });
