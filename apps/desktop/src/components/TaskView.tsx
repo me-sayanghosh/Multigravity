@@ -44,6 +44,7 @@ import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
 import { TokenMeter } from './TokenMeter';
 import { VoiceDictationButton } from './VoiceDictationButton';
+import { WorktreeModePicker, type WorkspaceExecutionMode } from './WorktreeModePicker';
 
 interface TaskViewProps {
   account: Account;
@@ -168,6 +169,7 @@ export function TaskView({
   const [selectedEffort, setSelectedEffort] = useState<EffortLevel>('medium');
   const [draftPermissionMode, setDraftPermissionMode] =
     useState<LocalPermissionMode>(defaultPermissionMode);
+  const [executionMode, setExecutionMode] = useState<WorkspaceExecutionMode>('worktree');
   const [submitting, setSubmitting] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
@@ -648,6 +650,12 @@ export function TaskView({
             </div>
           </div>
         </form>
+        <WorktreeModePicker
+          mode={executionMode}
+          branchName="main"
+          locked={Boolean(activeTask)}
+          onChangeMode={setExecutionMode}
+        />
       </div>
       </div>
     </section>

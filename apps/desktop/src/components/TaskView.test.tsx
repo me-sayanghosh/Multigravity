@@ -103,5 +103,7 @@ describe('TaskView', () => {
     expect(draftHtml).toContain('New Task (Draft)');
     expect(draftHtml).toContain('New task');
     expect(draftHtml).toContain('Ask about portfolio-2.0 on Work Pro');
+    expect(draftHtml).toContain('mg-task-view--centered');
+    expect(draftHtml).toContain('Execution target: New Worktree');
   });
 });
