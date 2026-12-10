@@ -15,10 +15,12 @@ import {
 } from '@multigravity/shared';
 import { AccountRail } from './AccountRail';
 import { AccountsSettings } from './AccountsSettings';
+import { AntigravityAppStartup } from './AntigravityAppStartup';
 import { AppShell } from './AppShell';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 import { AttachmentPreviewStrip } from './AttachmentPreviewStrip';
 import { ComposerPlusMenu } from './ComposerPlusMenu';
+import { ConversationHistoryScreen } from './ConversationHistoryScreen';
 import { DiffReview } from './DiffReview';
 import { EngineCompatibilityModal } from './EngineCompatibilityModal';
 import { LocalPermissionsPicker } from './LocalPermissionsPicker';
@@ -26,6 +28,7 @@ import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { OverviewScreen } from './OverviewScreen';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
 import { QrPairingModal } from './QrPairingModal';
+import { ScheduledTasksScreen } from './ScheduledTasksScreen';
 import { ShortcutHelpModal } from './ShortcutHelpModal';
 import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
@@ -33,6 +36,7 @@ import { VoiceDictationButton } from './VoiceDictationButton';
 import { WorkspaceCodeEditor } from './WorkspaceCodeEditor';
 import { WorkspacePresetsPanel } from './WorkspacePresetsPanel';
 import { WorkspaceTrustDialog } from './WorkspaceTrustDialog';
+import { WorktreeModePicker } from './WorktreeModePicker';
 
 describe('Accessibility & Non-Color-Only Status Enforcement', () => {
   it('enforces icon + text + role="status" + aria-live + aria-label on every StatusBadge', () => {
@@ -429,5 +433,24 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
 
     const voiceHtml = renderToStaticMarkup(<VoiceDictationButton onTranscript={() => {}} />);
     expect(voiceHtml).toContain('aria-label="Voice input"');
+
+    const worktreeHtml = renderToStaticMarkup(
+      <WorktreeModePicker mode="worktree" defaultOpen onChangeMode={() => {}} />
+    );
+    expect(worktreeHtml).toContain('aria-label="Execution target: New Worktree"');
+    expect(worktreeHtml).toContain('role="menuitemradio"');
+
+    const startupHtml = renderToStaticMarkup(<AntigravityAppStartup onAddAccount={() => {}} />);
+    expect(startupHtml).toContain('aria-label="Antigravity Workspace"');
+
+    const historyHtml = renderToStaticMarkup(
+      <ConversationHistoryScreen accounts={[]} tasksByAccount={{}} onOpenTask={() => {}} onNewConversation={() => {}} />
+    );
+    expect(historyHtml).toContain('aria-label="Conversation History"');
+    expect(historyHtml).toContain('aria-label="Search conversations"');
+
+    const schedHtml = renderToStaticMarkup(<ScheduledTasksScreen />);
+    expect(schedHtml).toContain('aria-label="Scheduled Tasks"');
+    expect(schedHtml).toContain('role="switch"');
   });
 });
