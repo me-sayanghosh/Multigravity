@@ -105,8 +105,12 @@ export function AntigravityParticleField({
     const ringPos = { x: 0, y: 0 };
     const targetCursor = { x: 0, y: 0 };
     let pointerActive = false;
+    let isVisible = true;
     let rafId: number | null = null;
     const startTime = performance.now();
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const syncSize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -208,22 +212,69 @@ export function AntigravityParticleField({
         ctx.translate(px, py);
         ctx.rotate(angle);
         ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.roundRect(-len * 0.5, -thickness * 0.5, len, thickness, thickness * 0.5);
-        ctx.fill();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.beginPath();
+          ctx.roundRect(-len * 0.5, -thickness * 0.5, len, thickness, thickness * 0.5);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-len * 0.5, -thickness * 0.5, len, thickness);
+        }
         ctx.restore();
       }
 
-      rafId = requestAnimationFrame(drawFrame);
+      if (!prefersReducedMotion && isVisible && !document.hidden) {
+        rafId = requestAnimationFrame(drawFrame);
+      } else {
+        rafId = null;
+      }
     };
 
-    rafId = requestAnimationFrame(drawFrame);
+    const startLoop = () => {
+      if (rafId === null && isVisible && !document.hidden) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries.some((e) => e.isIntersecting);
+              if (isVisible && !prefersReducedMotion) startLoop();
+              else if (!isVisible) stopLoop();
+            },
+            { rootMargin: '100px 0px' }
+          )
+        : null;
+    observer?.observe(container);
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => syncSize()) : null;
+    resizeObserver?.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else if (isVisible && !prefersReducedMotion) startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    drawFrame(startTime);
 
     return () => {
       window.removeEventListener('resize', syncSize);
       window.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('pointerleave', handlePointerLeave);
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      observer?.disconnect();
+      resizeObserver?.disconnect();
+      stopLoop();
     };
   }, [theme, density, ringWidth, ringWidth2, ringDisplacement, particlesScale]);
 
