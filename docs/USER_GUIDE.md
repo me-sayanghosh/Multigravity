@@ -3,8 +3,9 @@
 ## 1. Prerequisites & First Launch
 
 1. Ensure the Google Antigravity CLI (`agy`, supported `>=1.5.19 <2.0.0`) is installed (`~/.local/bin/agy` or on `PATH`). If installed in a non-standard location, open **Accounts & Settings** (`⌘/Ctrl + ,`) and set **Custom `agy` binary path override**.
-2. Launch Multi-Gravity Desktop. If no accounts exist yet, click **Add & Sign In** in **Accounts & Settings** and give the slot a label (for example `Work Pro` or `Personal`).
-3. Multi-Gravity assigns each account an isolated `0700` profile folder and opens Google OAuth via `agy`'s own interactive sign-in flow. Up to **6 parallel accounts** can stay signed in simultaneously.
+2. Launch Multi-Gravity Desktop. On startup, the centered **Antigravity Workspace** (`new-project`, `Ask anything, @ to mention, / for actions`, and the `Local` / `New Worktree` drawer) opens immediately alongside **New Conversation**, **Conversation History**, **Scheduled Tasks**, and **Overview** in the sidebar.
+3. If no accounts exist yet, click **Add Google AI Pro Account** (or open **Accounts & Settings** with `⌘/Ctrl + ,`), click **Add & Sign In**, and give the slot a label (for example `Work Pro` or `Personal`).
+4. Multi-Gravity assigns each account an isolated `0700` profile folder and opens Google OAuth via `agy`'s own interactive sign-in flow. Up to **6 parallel accounts** can stay signed in simultaneously.
 
 ## 2. Managing Parallel Tasks & Folders
 
@@ -40,6 +41,8 @@
 | -------------------- | ------------------------------------------------- |
 | `⌘/Ctrl + 1..6`      | Switch to account 1 through 6                     |
 | `↑ / ↓ / Home / End` | Navigate accounts in sidebar rail                 |
+| `⌘/Ctrl + N`         | Start a New Conversation                          |
+| `Alt + ← / →`        | Go Back or Forward between views                  |
 | `⌘/Ctrl + Shift + O` | Open Multi-Account Overview                       |
 | `⌘/Ctrl + ,`         | Open Accounts & Settings                          |
 | `⌘/Ctrl + D`         | Review Diff for active task                       |
