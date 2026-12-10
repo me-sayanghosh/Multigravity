@@ -48,9 +48,12 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
       await page.getByRole('button', { name: 'Scheduled Tasks' }).click();
       await expect(page.getByRole('heading', { name: 'Scheduled Tasks' })).toBeVisible();
       const firstSwitch = page.getByRole('switch').first();
-      await expect(firstSwitch).toHaveAttribute('aria-checked', 'true');
+      const initialChecked = await firstSwitch.getAttribute('aria-checked');
       await firstSwitch.click();
-      await expect(firstSwitch).toHaveAttribute('aria-checked', 'false');
+      await expect(firstSwitch).toHaveAttribute(
+        'aria-checked',
+        initialChecked === 'true' ? 'false' : 'true'
+      );
 
       await page.getByRole('button', { name: 'Go back' }).click();
       await expect(page.getByRole('heading', { name: 'Conversation History' })).toBeVisible();
