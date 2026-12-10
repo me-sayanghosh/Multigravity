@@ -188,11 +188,6 @@ a:focus-visible,
   flex-direction: column;
 }
 
-.mg-workspace--home {
-  padding: 0;
-  overflow: hidden;
-}
-
 .mg-badge {
   display: inline-flex;
   align-items: center;
