@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+} from 'lucide-react';
 import {
   APP_NAME,
   getErrorMessage,
@@ -60,13 +68,21 @@ function GoogleGIcon() {
 
 export function WelcomeSignInScreen({
   engineHealth,
+  customAgyPath = null,
   onSignIn,
   onCancelSignIn,
+  onRecheckEngine,
+  onSaveCustomAgyPath,
+  onOpenExternalUrl,
 }: WelcomeSignInScreenProps) {
   const [troubleOpen, setTroubleOpen] = useState(false);
   const [pendingMethod, setPendingMethod] = useState<AccountAuthMethod | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [customPathDraft, setCustomPathDraft] = useState(customAgyPath ?? '');
+  const [checkingCli, setCheckingCli] = useState(false);
+  const [copiedCmd, setCopiedCmd] = useState(false);
   const cliMissing = engineHealth !== null && !engineHealth.installed;
+  const installCmd = 'curl -fsSL https://antigravity.google/cli/install.sh | bash';
 
   const handleStartSignIn = async (method: AccountAuthMethod) => {
     if (pendingMethod !== null) return;
@@ -94,6 +110,40 @@ export function WelcomeSignInScreen({
       await onCancelSignIn?.();
     } finally {
       setPendingMethod(null);
+    }
+  };
+
+  const handleRecheck = async () => {
+    if (checkingCli) return;
+    setCheckingCli(true);
+    try {
+      await onRecheckEngine?.();
+    } finally {
+      setCheckingCli(false);
+    }
+  };
+
+  const handleSavePath = async () => {
+    if (checkingCli) return;
+    setCheckingCli(true);
+    setErrorMessage(null);
+    try {
+      await onSaveCustomAgyPath?.(customPathDraft.trim() || null);
+      await onRecheckEngine?.();
+    } catch (err) {
+      setErrorMessage(getErrorMessage(err));
+    } finally {
+      setCheckingCli(false);
+    }
+  };
+
+  const handleCopyInstallCmd = async () => {
+    try {
+      await navigator.clipboard?.writeText(installCmd);
+      setCopiedCmd(true);
+      setTimeout(() => setCopiedCmd(false), 1800);
+    } catch {
+      // Clipboard API may be unavailable in headless environments
     }
   };
 
@@ -170,11 +220,112 @@ export function WelcomeSignInScreen({
         <button
           type="button"
           className="mg-welcome-trouble-btn"
-          aria-expanded={troubleOpen || cliMissing}
+          aria-expanded={troubleOpen}
           onClick={() => setTroubleOpen((prev) => !prev)}
         >
           Having trouble signing in?
         </button>
+
+        {troubleOpen && (
+          <section
+            className="mg-welcome-trouble-panel"
+            aria-label="Sign-in troubleshooting"
+            data-testid="welcome-trouble-panel"
+          >
+            <div className="mg-welcome-trouble-header">
+              <span>Sign-In Troubleshooting</span>
+              {engineHealth?.installed ? (
+                <span className="mg-welcome-cli-badge mg-welcome-cli-badge--ready">
+                  <CheckCircle2 size={11} aria-hidden="true" />
+                  <span>agy {engineHealth.version ?? 'ready'}</span>
+                </span>
+              ) : (
+                <span className="mg-welcome-cli-badge mg-welcome-cli-badge--missing">
+                  <AlertTriangle size={11} aria-hidden="true" />
+                  <span>{cliMissing ? 'CLI missing' : 'Checking CLI…'}</span>
+                </span>
+              )}
+            </div>
+
+            <p className="mg-welcome-trouble-copy">
+              Clicking Continue with Google opens your default browser to authenticate through
+              Google&apos;s OAuth flow inside an isolated profile folder.
+            </p>
+
+            {cliMissing && (
+              <>
+                <pre className="mg-welcome-code-box">
+                  {`# macOS / Linux\n${installCmd}\n\n# Windows PowerShell\nirm https://antigravity.google/cli/install.ps1 | iex`}
+                </pre>
+                <div>
+                  <button
+                    type="button"
+                    className="mg-welcome-mini-btn"
+                    onClick={() => void handleCopyInstallCmd()}
+                  >
+                    {copiedCmd ? (
+                      <>
+                        <Check size={12} aria-hidden="true" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={12} aria-hidden="true" />
+                        <span>Copy macOS/Linux Install Command</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {onSaveCustomAgyPath && (
+              <div className="mg-welcome-path-row">
+                <input
+                  type="text"
+                  className="mg-welcome-input"
+                  aria-label="Custom agy binary path"
+                  placeholder="Optional custom agy path (e.g. /opt/homebrew/bin/agy)"
+                  value={customPathDraft}
+                  onChange={(e) => setCustomPathDraft(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="mg-welcome-mini-btn"
+                  disabled={checkingCli}
+                  onClick={() => void handleSavePath()}
+                >
+                  Save Path
+                </button>
+              </div>
+            )}
+
+            <div className="mg-welcome-trouble-actions">
+              {onRecheckEngine && (
+                <button
+                  type="button"
+                  className="mg-welcome-mini-btn"
+                  disabled={checkingCli}
+                  onClick={() => void handleRecheck()}
+                >
+                  <RefreshCw size={12} aria-hidden="true" />
+                  <span>{checkingCli ? 'Checking…' : 'Re-check CLI'}</span>
+                </button>
+              )}
+
+              {onOpenExternalUrl && (
+                <button
+                  type="button"
+                  className="mg-welcome-mini-btn"
+                  onClick={() => void onOpenExternalUrl('https://antigravity.google')}
+                >
+                  <ExternalLink size={12} aria-hidden="true" />
+                  <span>Antigravity Help</span>
+                </button>
+              )}
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );
