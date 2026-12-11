@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { QrCode } from 'lucide-react';
+import { ChevronRight, QrCode } from 'lucide-react';
 import {
   APP_NAME,
   type AppSettings,
@@ -9,6 +9,7 @@ import {
   type RemotePairingPayload,
   type UpdateStatePayload,
 } from '@multigravity/shared';
+import { PairedDevicesSettings } from '../PairedDevicesSettings';
 import {
   SettingsActionButton,
   SettingsGroup,
@@ -44,14 +45,37 @@ export interface ApplicationSectionProps {
 export function ApplicationSection({
   settings,
   appVersion,
+  engineHealth,
+  updateState,
+  pairedDevices,
+  remoteStatus,
   onUpdateSettings,
   onOpenNotificationPreferences,
+  onCheckForUpdates,
+  onDownloadUpdate,
+  onInstallUpdate,
+  onExportDiagnostics,
   onCreatePairing,
+  onConnectRelay,
+  onDisconnectRelay,
+  onStartDirectRemote,
+  onStopDirectRemote,
+  onRenamePairedDevice,
+  onUpdatePairedDeviceTtl,
+  onRevokePairedDevice,
+  onOpenAccounts,
 }: ApplicationSectionProps) {
   const remoteEnabled = Boolean(settings.remoteControlEnabled);
   const [deviceNameDraft, setDeviceNameDraft] = useState(settings.deviceName ?? '');
   const [pairing, setPairing] = useState<RemotePairingPayload | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [customPathDraft, setCustomPathDraft] = useState(settings.customAgyPath ?? '');
+  const [diagNotice, setDiagNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCustomPathDraft(settings.customAgyPath ?? '');
+  }, [settings.customAgyPath]);
 
   useEffect(() => {
     setDeviceNameDraft(settings.deviceName ?? '');
@@ -204,6 +228,132 @@ export function ApplicationSection({
           }
         />
       </SettingsGroup>
+
+      <div>
+        <button
+          type="button"
+          className="mgs-subtle-link-btn"
+          aria-expanded={advancedOpen}
+          onClick={() => setAdvancedOpen((prev) => !prev)}
+        >
+          <span>Advanced Settings</span>
+          <ChevronRight
+            size={14}
+            style={{
+              transform: advancedOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+              transition: 'transform 140ms ease',
+            }}
+            aria-hidden="true"
+          />
+        </button>
+
+        {advancedOpen && (
+          <div
+            className="mgs-section-stack"
+            style={{ marginTop: 14 }}
+            data-testid="mgs-advanced-drawer"
+          >
+            <SettingsGroup title="Engine & Diagnostics">
+              <SettingsRow
+                title="Custom agy CLI path"
+                description={
+                  engineHealth?.installed
+                    ? `Detected version ${engineHealth.version ?? 'unknown'}`
+                    : 'agy binary not found in PATH'
+                }
+                control={
+                  <div className="mgs-shortcut-pair">
+                    <input
+                      type="text"
+                      aria-label="Custom agy CLI path"
+                      className="mgs-device-pill-input"
+                      style={{ width: 200 }}
+                      placeholder="Auto-detect"
+                      value={customPathDraft}
+                      onChange={(e) => setCustomPathDraft(e.target.value)}
+                    />
+                    <SettingsActionButton
+                      label="Save"
+                      onClick={() =>
+                        void onUpdateSettings({ customAgyPath: customPathDraft.trim() || null })
+                      }
+                    />
+                  </div>
+                }
+              />
+
+              <SettingsRow
+                title="Application updates"
+                description={
+                  updateState?.status === 'available'
+                    ? `Update ${updateState.availableVersion} is ready.`
+                    : `Status: ${updateState?.status ?? 'idle'}`
+                }
+                control={
+                  <div className="mgs-shortcut-pair">
+                    <SettingsActionButton
+                      label="Check for Updates"
+                      onClick={() => void onCheckForUpdates()}
+                    />
+                    {updateState?.status === 'available' && (
+                      <SettingsActionButton
+                        label="Download"
+                        onClick={() => void onDownloadUpdate()}
+                      />
+                    )}
+                    {updateState?.status === 'downloaded' && (
+                      <SettingsActionButton
+                        label="Restart & Install"
+                        onClick={() => void onInstallUpdate()}
+                      />
+                    )}
+                  </div>
+                }
+              />
+
+              <SettingsRow
+                title="Diagnostics bundle"
+                description={diagNotice ?? 'Export redacted runtime logs and DB health summary.'}
+                control={
+                  <SettingsActionButton
+                    label="Export Diagnostics"
+                    onClick={() => {
+                      void Promise.resolve(onExportDiagnostics()).then((saved) => {
+                        setDiagNotice(
+                          saved ? `Saved to ${saved}` : 'Diagnostics export dismissed.'
+                        );
+                      });
+                    }}
+                  />
+                }
+              />
+
+              {onOpenAccounts && (
+                <SettingsRow
+                  title="Connected Google Accounts"
+                  description="Add, rename, re-authenticate, or remove accounts."
+                  control={
+                    <SettingsActionButton label="Manage Accounts" onClick={onOpenAccounts} />
+                  }
+                />
+              )}
+            </SettingsGroup>
+
+            <PairedDevicesSettings
+              devices={pairedDevices}
+              remoteStatus={remoteStatus}
+              onCreatePairing={onCreatePairing}
+              onConnectRelay={onConnectRelay}
+              onDisconnectRelay={onDisconnectRelay}
+              onStartDirectRemote={onStartDirectRemote}
+              onStopDirectRemote={onStopDirectRemote}
+              onRenameDevice={onRenamePairedDevice}
+              onUpdateTtl={onUpdatePairedDeviceTtl}
+              onRevokeDevice={onRevokePairedDevice}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
