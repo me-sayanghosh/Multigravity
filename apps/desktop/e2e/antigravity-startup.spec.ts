@@ -26,10 +26,14 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
       // 1. Fresh launch with 0 accounts starts on full-screen Welcome Sign-In screen (no sidebar rail)
       const welcome = page.getByTestId('welcome-signin-screen');
       await expect(welcome).toBeVisible();
-      await expect(welcome.getByRole('heading', { name: /Welcome to Multi-Gravity!/i })).toBeVisible();
+      await expect(
+        welcome.getByRole('heading', { name: /Welcome to Multi-Gravity!/i })
+      ).toBeVisible();
       await expect(welcome.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
       await expect(welcome.getByRole('button', { name: 'Use Business Account' })).toBeVisible();
-      await expect(welcome.getByRole('button', { name: 'Having trouble signing in?' })).toBeVisible();
+      await expect(
+        welcome.getByRole('button', { name: 'Having trouble signing in?' })
+      ).toBeVisible();
       await expect(page.getByLabel('Account rail')).toHaveCount(0);
 
       // 2. Clicking Continue with Google authenticates and enters centered workspace
@@ -40,7 +44,9 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
         'placeholder',
         'Ask anything, @ to mention, / for actions'
       );
-      await expect(page.getByRole('button', { name: /Project folder: new-project/i })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: /Project folder: new-project/i })
+      ).toBeVisible();
 
       // 3. Worktree mode popover switches between New Worktree and Local
       await page.getByRole('button', { name: /Execution target: New Worktree/i }).click();

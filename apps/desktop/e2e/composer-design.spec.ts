@@ -25,7 +25,10 @@ test.describe('Antigravity Composer Design & Capabilities E2E', () => {
 
     try {
       const page = await app.firstWindow();
-      await page.getByTestId('welcome-signin-screen').getByRole('button', { name: 'Continue with Google' }).click();
+      await page
+        .getByTestId('welcome-signin-screen')
+        .getByRole('button', { name: 'Continue with Google' })
+        .click();
       await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
 
       // Rename initial account to Designer Pro

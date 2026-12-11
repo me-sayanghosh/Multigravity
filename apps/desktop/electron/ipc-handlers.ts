@@ -241,20 +241,15 @@ export function registerAppIpcHandlers(
     return getRemoteStatusPayload(core);
   });
   ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
-  ipc.handle(
-    IPC_CHANNELS.ACCOUNTS_ADD,
-    (_e, label?: string, options?: AddAccountOptions) =>
-      withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_ADD, () => {
-        if (
-          options?.authMethod !== undefined &&
-          !isAccountAuthMethod(options.authMethod)
-        ) {
-          throw new Error(`Invalid account auth method: ${String(options.authMethod)}`);
-        }
-        const validatedLabel =
-          label === undefined || label === null ? undefined : assertNonEmptyString(label, 'label');
-        return core.addAccount(validatedLabel, options);
-      })
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label?: string, options?: AddAccountOptions) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_ADD, () => {
+      if (options?.authMethod !== undefined && !isAccountAuthMethod(options.authMethod)) {
+        throw new Error(`Invalid account auth method: ${String(options.authMethod)}`);
+      }
+      const validatedLabel =
+        label === undefined || label === null ? undefined : assertNonEmptyString(label, 'label');
+      return core.addAccount(validatedLabel, options);
+    })
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH, () =>
     withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH, () => core.cancelAccountAuth())

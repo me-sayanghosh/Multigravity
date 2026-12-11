@@ -37,7 +37,10 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
       const page = await app.firstWindow();
 
       // FR1: Complete first-run Welcome sign-in via browser OAuth mock, then add a 2nd account
-      await page.getByTestId('welcome-signin-screen').getByRole('button', { name: 'Continue with Google' }).click();
+      await page
+        .getByTestId('welcome-signin-screen')
+        .getByRole('button', { name: 'Continue with Google' })
+        .click();
       await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
       await expect(page.locator('.mg-rail-summary')).toContainText('1/6 accounts');
 

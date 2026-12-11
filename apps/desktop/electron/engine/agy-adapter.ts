@@ -504,8 +504,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
             clientInfo: { name: 'multi-gravity', version: '0.1.0' },
           });
           const authResult = (await sendRpc('authenticate', { methodId })) as
-            | { email?: unknown; account?: { email?: unknown } }
-            | undefined;
+            { email?: unknown; account?: { email?: unknown } } | undefined;
           const rawEmail =
             typeof authResult?.email === 'string'
               ? authResult.email

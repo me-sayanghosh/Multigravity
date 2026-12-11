@@ -47,7 +47,10 @@ test.describe('Antigravity Parity E2E Workflows', () => {
 
     try {
       const page = await app.firstWindow();
-      await page.getByTestId('welcome-signin-screen').getByRole('button', { name: 'Continue with Google' }).click();
+      await page
+        .getByTestId('welcome-signin-screen')
+        .getByRole('button', { name: 'Continue with Google' })
+        .click();
       await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
 
       // Onboard Work Pro & Personal accounts
@@ -171,7 +174,10 @@ test.describe('Antigravity Parity E2E Workflows', () => {
 
     try {
       const page = await app.firstWindow();
-      await page.getByTestId('welcome-signin-screen').getByRole('button', { name: 'Continue with Google' }).click();
+      await page
+        .getByTestId('welcome-signin-screen')
+        .getByRole('button', { name: 'Continue with Google' })
+        .click();
       await page.getByRole('button', { name: 'Accounts' }).click();
       await page.getByRole('button', { name: 'Rename' }).first().click();
       await page.getByLabel('Rename mock@example.com').fill('Account One');

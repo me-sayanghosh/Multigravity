@@ -381,11 +381,7 @@ export function App() {
 
   if (!booted) {
     return (
-      <main
-        className="mg-boot-splash"
-        data-testid="boot-splash"
-        aria-label={`Loading ${APP_NAME}`}
-      >
+      <main className="mg-boot-splash" data-testid="boot-splash" aria-label={`Loading ${APP_NAME}`}>
         <div className="mg-welcome-aurora" aria-hidden="true" />
       </main>
     );
