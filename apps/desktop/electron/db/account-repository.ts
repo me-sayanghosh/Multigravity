@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   getFolderDisplayName,
+  isAccountAuthMethod,
   MAX_ACCOUNTS,
   type Account,
+  type AccountAuthMethod,
   type AccountProject,
   type AccountStatus,
   type WorkspaceRootMode,
@@ -17,16 +19,20 @@ interface AccountRow {
   label: string;
   profile_folder: string;
   status: AccountStatus;
+  auth_method?: string | null;
   created_at: number;
   updated_at: number;
 }
 
 function mapAccount(row: AccountRow): Account {
+  const authMethod: AccountAuthMethod =
+    row.auth_method && isAccountAuthMethod(row.auth_method) ? row.auth_method : 'oauth-personal';
   return {
     id: row.id,
     label: row.label,
     profileFolder: row.profile_folder,
     status: row.status,
+    authMethod,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -46,7 +52,12 @@ export class AccountRepository {
     return row ? mapAccount(row) : null;
   }
 
-  create(input: { id?: string; label: string; profileFolder: string }): Account {
+  create(input: {
+    id?: string;
+    label: string;
+    profileFolder: string;
+    authMethod?: AccountAuthMethod;
+  }): Account {
     const countRow = this.db.prepare('SELECT COUNT(*) AS count FROM accounts').get() as {
       count: number;
     };
@@ -68,11 +79,15 @@ export class AccountRepository {
 
     const now = Date.now();
     const id = input.id ?? randomUUID();
+    const authMethod: AccountAuthMethod =
+      input.authMethod && isAccountAuthMethod(input.authMethod)
+        ? input.authMethod
+        : 'oauth-personal';
     this.db
       .prepare(
-        'INSERT INTO accounts (id, label, profile_folder, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+        'INSERT INTO accounts (id, label, profile_folder, status, auth_method, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
       )
-      .run(id, trimmedLabel, input.profileFolder, 'idle', now, now);
+      .run(id, trimmedLabel, input.profileFolder, 'idle', authMethod, now, now);
 
     return this.getById(id)!;
   }

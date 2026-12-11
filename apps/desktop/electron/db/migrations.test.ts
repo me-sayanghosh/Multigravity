@@ -8,6 +8,7 @@ import {
   MIGRATION_005_WORKSPACE_PRESETS,
   MIGRATION_006_ACCOUNT_PROJECTS,
   MIGRATION_007_TASK_PERMISSION_MODE,
+  MIGRATION_008_ACCOUNT_AUTH_METHOD,
 } from './migrations.js';
 import { openSqliteDatabase } from './sqlite.js';
 
@@ -16,7 +17,7 @@ describe('001_initial_entities migration', () => {
     const conn = openSqliteDatabase(':memory:');
     try {
       const applied = conn.runMigrations(ALL_MIGRATIONS);
-      expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7]);
+      expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 
       const tables = conn.db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -113,8 +114,14 @@ describe('001_initial_entities migration', () => {
       const upgraded = conn.runMigrations([
         MIGRATION_006_ACCOUNT_PROJECTS,
         MIGRATION_007_TASK_PERMISSION_MODE,
+        MIGRATION_008_ACCOUNT_AUTH_METHOD,
       ]);
-      expect(upgraded).toEqual([6, 7]);
+      expect(upgraded).toEqual([6, 7, 8]);
+
+      const accountRow = conn.db
+        .prepare('SELECT auth_method FROM accounts WHERE id = ?')
+        .get('a1') as { auth_method: string };
+      expect(accountRow.auth_method).toBe('oauth-personal');
 
       const taskRow = conn.db
         .prepare('SELECT project_folder, permission_mode FROM tasks WHERE id = ?')

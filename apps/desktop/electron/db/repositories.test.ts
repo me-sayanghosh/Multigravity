@@ -24,10 +24,14 @@ describe('SQLite repositories', () => {
         id: `acc-${i}`,
         label: `Account ${i}`,
         profileFolder: `/tmp/profiles/acc-${i}`,
+        authMethod: i % 2 === 0 ? 'oauth-business' : 'oauth-personal',
       });
     }
 
-    expect(accounts.list()).toHaveLength(MAX_ACCOUNTS);
+    const list = accounts.list();
+    expect(list).toHaveLength(MAX_ACCOUNTS);
+    expect(list[0]?.authMethod).toBe('oauth-personal');
+    expect(list[1]?.authMethod).toBe('oauth-business');
     expect(() =>
       accounts.create({
         id: 'acc-7',

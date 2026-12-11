@@ -209,6 +209,14 @@ export const MIGRATION_007_TASK_PERMISSION_MODE: Migration = {
   `,
 };
 
+export const MIGRATION_008_ACCOUNT_AUTH_METHOD: Migration = {
+  version: 8,
+  name: '008_account_auth_method',
+  sql: `
+    ALTER TABLE accounts ADD COLUMN auth_method TEXT NOT NULL DEFAULT 'oauth-personal';
+  `,
+};
+
 export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_001_INITIAL,
   MIGRATION_002_APP_SETTINGS,
@@ -217,4 +225,5 @@ export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_005_WORKSPACE_PRESETS,
   MIGRATION_006_ACCOUNT_PROJECTS,
   MIGRATION_007_TASK_PERMISSION_MODE,
+  MIGRATION_008_ACCOUNT_AUTH_METHOD,
 ];
