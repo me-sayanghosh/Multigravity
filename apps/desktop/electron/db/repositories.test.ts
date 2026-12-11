@@ -8,6 +8,7 @@ import {
   AccountProjectRepository,
   AccountRepository,
   MessageRepository,
+  SettingsRepository,
   TaskRepository,
   deriveFolderDisplayName,
 } from './repositories.js';
@@ -150,6 +151,54 @@ describe('SQLite repositories', () => {
     tasks.clearProjectFolder(acc1.id, p1.folderPath);
     expect(projects.listByAccount(acc1.id)).toHaveLength(0);
     expect(tasks.getById(scopedTask.id)?.projectFolder).toBeNull();
+    conn.close();
+  });
+
+  it('persists, migrates partial records, and deep-merges AppSettings cleanly', () => {
+    const conn = openSqliteDatabase(':memory:');
+    conn.runMigrations(ALL_MIGRATIONS);
+
+    const settingsRepo = new SettingsRepository(conn.db);
+    const initial = settingsRepo.getSettings();
+    expect(initial.interfaceLayout).toBe('engineering');
+    expect(initial.keepInMenuBar).toBe(true);
+    expect(initial.notificationsEnabled).toBe(true);
+    expect(initial.appearance?.darkTheme.accent).toBe('#3B82F6');
+
+    const step1 = settingsRepo.updateSettings({
+      interfaceLayout: 'knowledge',
+      voiceMode: { voice: 'Aoede', microphoneId: 'default', volume: 150 },
+      appearance: {
+        ...initial.appearance!,
+        theme: 'light',
+        lightTheme: {
+          preset: 'Warm Paper',
+          background: '#faf8f5',
+          foreground: '#18181b',
+          accent: 'invalid',
+        },
+      },
+    });
+    expect(step1.interfaceLayout).toBe('knowledge');
+    expect(step1.voiceMode?.volume).toBe(100);
+    expect(step1.appearance?.theme).toBe('light');
+    expect(step1.appearance?.lightTheme.background).toBe('#FAF8F5');
+    expect(step1.appearance?.lightTheme.accent).toBe('#2F75C3');
+    // Unchanged nested fields stay intact
+    expect(step1.appearance?.darkTheme.background).toBe('#070708');
+
+    const step2 = settingsRepo.updateSettings({
+      notificationsEnabled: false,
+      notificationSoundEnabled: true,
+      notificationVolume: 65,
+      shortcuts: { new_conversation: ['Cmd+N'] },
+    });
+    expect(step2.notificationsEnabled).toBe(false);
+    expect(step2.notificationSoundEnabled).toBe(true);
+    expect(step2.notificationVolume).toBe(65);
+    expect(step2.shortcuts).toEqual({ new_conversation: ['Cmd+N'] });
+    expect(step2.interfaceLayout).toBe('knowledge');
+
     conn.close();
   });
 });
