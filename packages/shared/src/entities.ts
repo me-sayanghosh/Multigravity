@@ -109,6 +109,181 @@ export function isLocalPermissionMode(value: string): value is LocalPermissionMo
   return (LOCAL_PERMISSION_MODES as readonly string[]).includes(value);
 }
 
+export const INTERFACE_LAYOUTS = ['knowledge', 'engineering'] as const;
+export type InterfaceLayout = (typeof INTERFACE_LAYOUTS)[number];
+
+export const QUEUED_MESSAGE_BEHAVIORS = ['queue', 'send_immediately'] as const;
+export type QueuedMessageBehavior = (typeof QUEUED_MESSAGE_BEHAVIORS)[number];
+
+export const SEND_MESSAGE_KEYS = ['enter', 'cmd_enter'] as const;
+export type SendMessageKey = (typeof SEND_MESSAGE_KEYS)[number];
+
+export const CONVERSATION_STEP_DETAILS = ['default', 'verbose'] as const;
+export type ConversationStepDetail = (typeof CONVERSATION_STEP_DETAILS)[number];
+
+export const APPEARANCE_THEME_MODES = ['system', 'light', 'dark'] as const;
+export type AppearanceThemeMode = (typeof APPEARANCE_THEME_MODES)[number];
+
+export const APPEARANCE_CONTRAST_MODES = ['default', 'strong'] as const;
+export type AppearanceContrastMode = (typeof APPEARANCE_CONTRAST_MODES)[number];
+
+export interface ToolPermissionsConfig {
+  fileRead: boolean;
+  fileWrite: boolean;
+  terminal: boolean;
+  mcpTools: boolean;
+  browserControl: boolean;
+}
+
+export const DEFAULT_TOOL_PERMISSIONS: ToolPermissionsConfig = {
+  fileRead: true,
+  fileWrite: true,
+  terminal: true,
+  mcpTools: true,
+  browserControl: true,
+};
+
+export interface NetworkAccessRulesConfig {
+  mode: 'allow_all' | 'allowlist' | 'denylist';
+  allowedDomains: string[];
+  deniedDomains: string[];
+}
+
+export const DEFAULT_NETWORK_ACCESS_RULES: NetworkAccessRulesConfig = {
+  mode: 'allow_all',
+  allowedDomains: [],
+  deniedDomains: [],
+};
+
+export interface VoiceModeSettings {
+  voice: string;
+  microphoneId: string;
+  volume: number;
+}
+
+export const AVAILABLE_VOICES = ['Fola', 'Aoede', 'Charon', 'Fenrir', 'Kore', 'Puck'] as const;
+
+export const DEFAULT_VOICE_SETTINGS: VoiceModeSettings = {
+  voice: 'Fola',
+  microphoneId: 'default',
+  volume: 100,
+};
+
+export interface ThemePaletteSettings {
+  preset: string;
+  background: string;
+  foreground: string;
+  accent: string;
+}
+
+export const LIGHT_THEME_PRESETS: Record<string, Omit<ThemePaletteSettings, 'preset'>> = {
+  'Default Light': { background: '#FFFFFF', foreground: '#0A0A0C', accent: '#2F75C3' },
+  'Warm Paper': { background: '#FAF8F5', foreground: '#18181B', accent: '#2563EB' },
+  'Crisp Slate': { background: '#F8FAFC', foreground: '#0F172A', accent: '#0284C7' },
+};
+
+export const DARK_THEME_PRESETS: Record<string, Omit<ThemePaletteSettings, 'preset'>> = {
+  'Default Dark': { background: '#070708', foreground: '#FFFFFF', accent: '#3B82F6' },
+  'Midnight Blue': { background: '#090D16', foreground: '#F1F5F9', accent: '#60A5FA' },
+  'Pure OLED': { background: '#000000', foreground: '#F4F4F5', accent: '#2F75C3' },
+};
+
+export interface AppearanceSettings {
+  conversationSteps: ConversationStepDetail;
+  theme: AppearanceThemeMode;
+  contrast: AppearanceContrastMode;
+  font: string;
+  fontSize: number;
+  seasonalTouches: boolean;
+  lightTheme: ThemePaletteSettings;
+  darkTheme: ThemePaletteSettings;
+}
+
+export const AVAILABLE_APPEARANCE_FONTS = [
+  'Google Sans',
+  'Inter',
+  'SF Pro Text',
+  'System UI',
+  'JetBrains Mono',
+] as const;
+
+export const AVAILABLE_APPEARANCE_FONT_SIZES = [12, 13, 14, 15, 16] as const;
+
+export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
+  conversationSteps: 'default',
+  theme: 'dark',
+  contrast: 'default',
+  font: 'Google Sans',
+  fontSize: 14,
+  seasonalTouches: false,
+  lightTheme: {
+    preset: 'Default Light',
+    ...LIGHT_THEME_PRESETS['Default Light']!,
+  },
+  darkTheme: {
+    preset: 'Default Dark',
+    ...DARK_THEME_PRESETS['Default Dark']!,
+  },
+};
+
+export interface BrowserSettings {
+  defaultBrowser: 'system' | 'builtin';
+  confirmExternalLinks: boolean;
+  restoreFocusOnOAuth: boolean;
+}
+
+export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
+  defaultBrowser: 'system',
+  confirmExternalLinks: false,
+  restoreFocusOnOAuth: true,
+};
+
+export type ShortcutOverridesMap = Record<string, string[]>;
+
+export function isInterfaceLayout(value: unknown): value is InterfaceLayout {
+  return typeof value === 'string' && (INTERFACE_LAYOUTS as readonly string[]).includes(value);
+}
+
+export function isQueuedMessageBehavior(value: unknown): value is QueuedMessageBehavior {
+  return (
+    typeof value === 'string' && (QUEUED_MESSAGE_BEHAVIORS as readonly string[]).includes(value)
+  );
+}
+
+export function isSendMessageKey(value: unknown): value is SendMessageKey {
+  return typeof value === 'string' && (SEND_MESSAGE_KEYS as readonly string[]).includes(value);
+}
+
+export function isConversationStepDetail(value: unknown): value is ConversationStepDetail {
+  return (
+    typeof value === 'string' && (CONVERSATION_STEP_DETAILS as readonly string[]).includes(value)
+  );
+}
+
+export function isAppearanceThemeMode(value: unknown): value is AppearanceThemeMode {
+  return typeof value === 'string' && (APPEARANCE_THEME_MODES as readonly string[]).includes(value);
+}
+
+export function isAppearanceContrastMode(value: unknown): value is AppearanceContrastMode {
+  return (
+    typeof value === 'string' && (APPEARANCE_CONTRAST_MODES as readonly string[]).includes(value)
+  );
+}
+
+export function clampVolumePercent(value: unknown, fallback = 100): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+export function normalizeHexColor(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  if (/^#[0-9A-Fa-f]{6}$/.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
+  return fallback;
+}
+
 export const ACCOUNT_AUTH_METHODS = ['oauth-personal', 'oauth-business'] as const;
 
 export type AccountAuthMethod = (typeof ACCOUNT_AUTH_METHODS)[number];
