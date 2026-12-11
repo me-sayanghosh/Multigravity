@@ -214,4 +214,71 @@ rl.on('line', (line) => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('forwards oauth-personal / oauth-business methodId, extracts email, redacts auth errors, and supports abort', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-acp-auth-bin-'));
+    const profileDir = path.join(tmp, 'profile');
+    const fakeAgyPath = path.join(tmp, 'fake-agy-auth.mjs');
+
+    fs.writeFileSync(
+      fakeAgyPath,
+      `#!/usr/bin/env node
+import readline from 'node:readline';
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', (line) => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1 } }) + '\\n');
+  } else if (msg.method === 'authenticate') {
+    const methodId = msg.params?.methodId;
+    if (process.env.FAKE_AUTH_FAIL === '1') {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: msg.id,
+        error: { code: -32000, message: 'Failed with Bearer ya29.secretToken123456' }
+      }) + '\\n');
+    } else if (process.env.FAKE_AUTH_HANG === '1') {
+      // keep process open until aborted
+    } else {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: { email: methodId === 'oauth-business' ? 'corp@acme.com' : 'user@gmail.com' }
+      }) + '\\n');
+    }
+  }
+});
+`,
+      { mode: 0o755 }
+    );
+
+    try {
+      const adapter = new AgyCliAdapter(fakeAgyPath);
+      const resBiz = await adapter.authenticateInteractive(profileDir, {
+        methodId: 'oauth-business',
+      });
+      expect(resBiz).toEqual({ authenticated: true, email: 'corp@acme.com' });
+
+      process.env['FAKE_AUTH_FAIL'] = '1';
+      const resFail = await adapter.authenticateInteractive(profileDir, {
+        methodId: 'oauth-personal',
+      });
+      expect(resFail.authenticated).toBe(false);
+      expect(resFail.error).toContain('[REDACTED]');
+      expect(resFail.error).not.toContain('ya29.secretToken123456');
+      delete process.env['FAKE_AUTH_FAIL'];
+
+      process.env['FAKE_AUTH_HANG'] = '1';
+      const ac = new AbortController();
+      const pending = adapter.authenticateInteractive(profileDir, { signal: ac.signal });
+      setTimeout(() => ac.abort(), 50);
+      const resCancel = await pending;
+      expect(resCancel).toEqual({ authenticated: false, error: 'Sign-in was cancelled.' });
+      delete process.env['FAKE_AUTH_HANG'];
+    } finally {
+      delete process.env['FAKE_AUTH_FAIL'];
+      delete process.env['FAKE_AUTH_HANG'];
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

@@ -9,17 +9,21 @@ import {
   getErrorMessage,
   inferAttachmentKindAndMime,
   parseAgyModelsList,
+  type AccountAuthMethod,
   type EffortLevel,
   type EngineHealthStatus,
   type ModelDescriptor,
   type PromptAttachment,
 } from '@multigravity/shared';
 import type {
+  AuthInteractiveOptions,
+  AuthInteractiveResult,
   EngineEvent,
   EngineSessionHandle,
   EngineSessionOptions,
   IAgentEngineAdapter,
 } from './adapter.js';
+import { redactSecrets } from './profile-manager.js';
 import { parseAcpNotification, parseAcpPermissionParams } from './stream-parser.js';
 
 export const PINNED_ENGINE_VERSION = '1.5.19';
@@ -428,8 +432,15 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
   }
 
   async authenticateInteractive(
-    profileFolder: string
-  ): Promise<{ authenticated: boolean; email?: string }> {
+    profileFolder: string,
+    options?: AuthInteractiveOptions
+  ): Promise<AuthInteractiveResult> {
+    const methodId: AccountAuthMethod = options?.methodId ?? 'oauth-personal';
+    const signal = options?.signal;
+    if (signal?.aborted) {
+      return { authenticated: false, error: 'Sign-in was cancelled.' };
+    }
+
     const bin = this.resolveBinaryOrThrow();
     fs.mkdirSync(profileFolder, { recursive: true, mode: 0o700 });
     return new Promise((resolve, reject) => {
@@ -440,7 +451,47 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       });
 
       const { sendRpc, rejectAllPending } = createAcpJsonRpcClient(child);
-      child.on('error', reject);
+      let settled = false;
+      let stderrOutput = '';
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderrOutput += chunk.toString();
+      });
+
+      const finish = (result: AuthInteractiveResult) => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener('abort', onAbort);
+        rejectAllPending(new Error('Auth session closed'));
+        if (!child.killed) {
+          child.kill('SIGTERM');
+        }
+        resolve(result);
+      };
+
+      const onAbort = () => {
+        finish({ authenticated: false, error: 'Sign-in was cancelled.' });
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+
+      child.on('error', (err) => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener('abort', onAbort);
+        rejectAllPending(new Error('Auth session failed'));
+        reject(err);
+      });
+
+      child.on('close', (code) => {
+        if (!settled && code !== 0) {
+          const detail = stderrOutput.trim();
+          finish({
+            authenticated: false,
+            error: detail
+              ? redactSecrets(detail)
+              : `Sign-in process exited unexpectedly (code ${String(code ?? 'unknown')}).`,
+          });
+        }
+      });
 
       void (async () => {
         try {
@@ -452,13 +503,29 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
             },
             clientInfo: { name: 'multi-gravity', version: '0.1.0' },
           });
-          await sendRpc('authenticate', { methodId: 'oauth-personal' });
-          resolve({ authenticated: true });
-        } catch {
-          resolve({ authenticated: false });
-        } finally {
-          rejectAllPending(new Error('Auth session closed'));
-          child.kill('SIGTERM');
+          const authResult = (await sendRpc('authenticate', { methodId })) as
+            | { email?: unknown; account?: { email?: unknown } }
+            | undefined;
+          const rawEmail =
+            typeof authResult?.email === 'string'
+              ? authResult.email
+              : typeof authResult?.account?.email === 'string'
+                ? authResult.account.email
+                : undefined;
+          finish({
+            authenticated: true,
+            ...(rawEmail?.trim() ? { email: rawEmail.trim() } : {}),
+          });
+        } catch (err) {
+          if (signal?.aborted) {
+            finish({ authenticated: false, error: 'Sign-in was cancelled.' });
+            return;
+          }
+          const detail = redactSecrets(getErrorMessage(err));
+          finish({
+            authenticated: false,
+            error: detail || 'Google sign-in did not complete.',
+          });
         }
       })();
     });
