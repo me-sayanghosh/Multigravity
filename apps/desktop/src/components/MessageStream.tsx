@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowDown,
   Check,
   ChevronDown,
   ChevronRight,
@@ -532,6 +533,7 @@ interface MessageStreamProps {
   isRunning?: boolean;
   projectFolder?: string | null;
   changeSet?: ChangeSet | null;
+  defaultPinnedBottom?: boolean;
   onReviewDiff?: () => void;
 }
 
@@ -541,14 +543,24 @@ export function MessageStream({
   isRunning = false,
   projectFolder = null,
   changeSet = null,
+  defaultPinnedBottom = true,
   onReviewDiff,
 }: MessageStreamProps) {
   const [scrollTop, setScrollTop] = useState(() =>
     Math.max(0, (messages.length - 12) * ESTIMATED_ROW_PX)
   );
   const [viewportHeight, setViewportHeight] = useState(DEFAULT_VIEWPORT_PX);
-  const [pinnedBottom, setPinnedBottom] = useState(true);
+  const [pinnedBottom, setPinnedBottom] = useState(defaultPinnedBottom);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToLatest = () => {
+    setPinnedBottom(true);
+    const el = scrollerRef.current;
+    if (el) {
+      el.scrollTo?.({ top: el.scrollHeight, behavior: 'smooth' });
+      el.scrollTop = el.scrollHeight;
+    }
+  };
 
   useEffect(() => {
     if (!pinnedBottom) return;
@@ -593,11 +605,13 @@ export function MessageStream({
     });
   }, [messages]);
 
+  const showScrollToBottom = messages.length > 0 && !pinnedBottom;
+
   return (
     <div className="mg-stream-container">
       <div
         ref={scrollerRef}
-        className="mg-stream"
+        className={`mg-stream ${showScrollToBottom ? 'mg-stream--scrolled-up' : ''}`}
         role="log"
         aria-live="polite"
         aria-label="Agent output"
@@ -791,6 +805,17 @@ export function MessageStream({
           </div>
         )}
       </div>
+      {showScrollToBottom && (
+        <button
+          type="button"
+          className="mg-chat-scroll-bottom-btn"
+          data-testid="chat-scroll-bottom"
+          aria-label="Scroll to latest message"
+          onClick={scrollToLatest}
+        >
+          <ArrowDown size={15} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

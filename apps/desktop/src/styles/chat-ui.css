@@ -38,6 +38,11 @@
   padding: 14px 8px 34px;
 }
 
+.mg-stream--scrolled-up {
+  mask-image: linear-gradient(to bottom, #000000 calc(100% - 36px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000000 calc(100% - 36px), transparent 100%);
+}
+
 .mg-stream-inner {
   gap: 16px;
 }
