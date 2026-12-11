@@ -15,6 +15,7 @@ import type {
 } from '@multigravity/shared';
 import { getNextTrapIndex, restoreFocusTarget } from '../ShortcutHelpModal';
 import { SettingsSectionHeader } from './SettingsControls';
+import { ApplicationSection } from './ApplicationSection';
 import { GeneralSection } from './GeneralSection';
 import { SETTINGS_CORE_NAV_ITEMS, SettingsSidebar, type SettingsTabId } from './SettingsSidebar';
 
@@ -173,6 +174,30 @@ export function SettingsModal(props: SettingsModalProps) {
                 settings={props.settings}
                 onUpdateSettings={props.onUpdateSettings}
                 onOpenShortcuts={() => setActiveTab('shortcuts')}
+              />
+            ) : activeTab === 'application' ? (
+              <ApplicationSection
+                settings={props.settings}
+                appVersion={props.appVersion}
+                engineHealth={props.engineHealth}
+                updateState={props.updateState}
+                pairedDevices={props.pairedDevices}
+                remoteStatus={props.remoteStatus}
+                onUpdateSettings={props.onUpdateSettings}
+                onOpenNotificationPreferences={props.onOpenNotificationPreferences}
+                onCheckForUpdates={props.onCheckForUpdates}
+                onDownloadUpdate={props.onDownloadUpdate}
+                onInstallUpdate={props.onInstallUpdate}
+                onExportDiagnostics={props.onExportDiagnostics}
+                onCreatePairing={props.onCreatePairing}
+                onConnectRelay={props.onConnectRelay}
+                onDisconnectRelay={props.onDisconnectRelay}
+                onStartDirectRemote={props.onStartDirectRemote}
+                onStopDirectRemote={props.onStopDirectRemote}
+                onRenamePairedDevice={props.onRenamePairedDevice}
+                onUpdatePairedDeviceTtl={props.onUpdatePairedDeviceTtl}
+                onRevokePairedDevice={props.onRevokePairedDevice}
+                onOpenAccounts={() => setActiveTab('accounts')}
               />
             ) : (
               <SettingsSectionHeader
