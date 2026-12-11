@@ -18,6 +18,7 @@ import { SettingsSectionHeader } from './SettingsControls';
 import { AppearanceSection } from './AppearanceSection';
 import { ApplicationSection } from './ApplicationSection';
 import { GeneralSection } from './GeneralSection';
+import { ModelsSection } from './ModelsSection';
 import { NotificationsSection } from './NotificationsSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { SETTINGS_CORE_NAV_ITEMS, SettingsSidebar, type SettingsTabId } from './SettingsSidebar';
@@ -216,6 +217,13 @@ export function SettingsModal(props: SettingsModalProps) {
               <NotificationsSection
                 settings={props.settings}
                 onUpdateSettings={props.onUpdateSettings}
+              />
+            ) : activeTab === 'models' ? (
+              <ModelsSection
+                accounts={props.accounts}
+                activeAccount={props.activeAccount}
+                modelsByAccount={props.modelsByAccount}
+                onRefreshModels={props.onRefreshModels}
               />
             ) : (
               <SettingsSectionHeader
