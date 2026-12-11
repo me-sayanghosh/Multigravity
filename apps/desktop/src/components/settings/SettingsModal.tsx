@@ -18,6 +18,7 @@ import { SettingsSectionHeader } from './SettingsControls';
 import { AppearanceSection } from './AppearanceSection';
 import { ApplicationSection } from './ApplicationSection';
 import { BrowserSection } from './BrowserSection';
+import { ConversationsSection } from './ConversationsSection';
 import { GeneralSection } from './GeneralSection';
 import { ModelsSection } from './ModelsSection';
 import { NotificationsSection } from './NotificationsSection';
@@ -239,6 +240,12 @@ export function SettingsModal(props: SettingsModalProps) {
                 onUpdateSettings={props.onUpdateSettings}
                 onConnectProjectFolder={props.onConnectProjectFolder}
                 onDisconnectProjectFolder={props.onDisconnectProjectFolder}
+              />
+            ) : activeTab === 'conversations' ? (
+              <ConversationsSection
+                tasks={props.tasks}
+                accounts={props.accounts}
+                onSelectConversation={props.onSelectConversation}
               />
             ) : (
               <SettingsSectionHeader
