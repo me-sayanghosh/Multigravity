@@ -30,6 +30,7 @@ import { useKeyboardNavigation } from './hooks/useKeyboardNavigation';
 import { useWorkspaceAttachments } from './hooks/useWorkspaceAttachments';
 import { useAppStore } from './store/appStore';
 import { useBridgeEvents } from './store/useBridgeEvents';
+import { applyAppearanceSettings } from './lib/themeEngine';
 
 export function App() {
   useBridgeEvents();
@@ -37,6 +38,19 @@ export function App() {
   const booted = useAppStore((s) => s.booted);
   const engineHealth = useAppStore((s) => s.engineHealth);
   const settings = useAppStore((s) => s.settings);
+
+  useEffect(() => {
+    applyAppearanceSettings(settings.appearance);
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSchemeChange = () => applyAppearanceSettings(settings.appearance);
+    mq.addEventListener?.('change', onSchemeChange);
+    return () => {
+      mq.removeEventListener?.('change', onSchemeChange);
+    };
+  }, [settings.appearance]);
   const updateState = useAppStore((s) => s.updateState);
   const setUpdateState = useAppStore((s) => s.setUpdateState);
   const accountOrder = useAppStore((s) => s.accountOrder);
