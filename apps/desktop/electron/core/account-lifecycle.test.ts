@@ -38,4 +38,37 @@ describe('Account lifecycle rules (FR1, FR2)', () => {
       fs.rmSync(dataDir, { recursive: true, force: true });
     }
   });
+
+  it('supports default-labeled personal & business onboarding, preserves authMethod on reauth, and cancels pending auth', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-acc-oauth-'));
+    const adapter = new MockEngineAdapter();
+    const core = new AppCore({ dataDir, adapter });
+
+    try {
+      const personal = await core.addAccount(undefined, { authMethod: 'oauth-personal' });
+      expect(personal.label).toBe('mock@example.com');
+      expect(personal.authMethod).toBe('oauth-personal');
+      expect(adapter.lastAuthMethod).toBe('oauth-personal');
+
+      const business = await core.addAccount(undefined, { authMethod: 'oauth-business' });
+      expect(business.label).toBe('enterprise@company.com');
+      expect(business.authMethod).toBe('oauth-business');
+      expect(adapter.lastAuthMethod).toBe('oauth-business');
+
+      // Reauth preserves business methodId
+      adapter.lastAuthMethod = null;
+      await core.reauthAccount(business.id);
+      expect(adapter.lastAuthMethod).toBe('oauth-business');
+
+      // Pending auth cancellation removes temporary profile dir cleanly
+      adapter.authDelayMs = 250;
+      const pending = core.addAccount(undefined, { authMethod: 'oauth-personal' });
+      expect(core.cancelAccountAuth()).toEqual({ ok: true });
+      await expect(pending).rejects.toThrow(/cancelled/i);
+      expect(core.accounts.list()).toHaveLength(2);
+    } finally {
+      await core.shutdown();
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
 });

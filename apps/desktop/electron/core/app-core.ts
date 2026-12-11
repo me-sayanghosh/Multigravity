@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type {
   Account,
+  AccountAuthMethod,
   AccountProject,
+  AddAccountOptions,
   AppSettings,
   BootStatePayload,
   ChangeReviewState,
@@ -18,7 +20,13 @@ import type {
   WorkspaceEditorFileItem,
   WorkspaceRootMode,
 } from '@multigravity/shared';
-import { APP_NAME, MAX_ACCOUNTS, getErrorMessage } from '@multigravity/shared';
+import {
+  APP_NAME,
+  deriveDefaultAccountLabel,
+  getErrorMessage,
+  isAccountAuthMethod,
+  MAX_ACCOUNTS,
+} from '@multigravity/shared';
 import { ALL_MIGRATIONS } from '../db/migrations.js';
 import {
   AccountProjectRepository,
@@ -110,6 +118,7 @@ export class AppCore {
   private readonly appVersion: string;
   private readonly modelCatalog: ModelCatalogService;
   private readonly taskWorkingDirs = new Map<string, { cwd: string; extraDirs: string[] }>();
+  private activeAuthController: AbortController | null = null;
   private shuttingDown = false;
 
   constructor(options: AppCoreOptions) {
@@ -296,24 +305,72 @@ export class AppCore {
     });
   }
 
-  async addAccount(label: string): Promise<Account> {
-    if (this.accounts.list().length >= MAX_ACCOUNTS) {
+  cancelAccountAuth(): { ok: boolean } {
+    if (!this.activeAuthController) {
+      return { ok: false };
+    }
+    this.activeAuthController.abort();
+    this.activeAuthController = null;
+    return { ok: true };
+  }
+
+  async addAccount(label?: string, options?: AddAccountOptions): Promise<Account> {
+    const existingAccounts = this.accounts.list();
+    if (existingAccounts.length >= MAX_ACCOUNTS) {
       throw new Error(`Maximum of ${MAX_ACCOUNTS} accounts reached.`);
     }
+
+    const authMethod: AccountAuthMethod =
+      options?.authMethod && isAccountAuthMethod(options.authMethod)
+        ? options.authMethod
+        : 'oauth-personal';
+
+    const explicitLabel = label?.trim();
+    if (explicitLabel) {
+      const dup = existingAccounts.some(
+        (acc) => acc.label.toLowerCase() === explicitLabel.toLowerCase()
+      );
+      if (dup) {
+        throw new Error(`Account label "${explicitLabel}" is already in use.`);
+      }
+    }
+
+    if (this.activeAuthController) {
+      this.activeAuthController.abort();
+    }
+    const controller = new AbortController();
+    this.activeAuthController = controller;
 
     const accountId = randomUUID();
     const profileFolder = this.profiles.ensureProfileDirectory(accountId);
 
     try {
-      const auth = await this.adapter.authenticateInteractive(profileFolder);
+      const auth = await this.adapter.authenticateInteractive(profileFolder, {
+        methodId: authMethod,
+        signal: controller.signal,
+      });
       if (!auth.authenticated) {
-        throw new Error('Google sign-in did not complete.');
+        throw new Error(
+          auth.error ||
+            (authMethod === 'oauth-business'
+              ? 'Business account sign-in did not complete.'
+              : 'Google sign-in did not complete.')
+        );
       }
+
+      const resolvedLabel =
+        explicitLabel ||
+        deriveDefaultAccountLabel(
+          authMethod,
+          this.accounts.list().map((a) => a.label),
+          auth.email
+        );
 
       const account = this.accounts.create({
         id: accountId,
-        label,
+        label: resolvedLabel,
         profileFolder,
+        authMethod,
       });
 
       try {
@@ -327,6 +384,10 @@ export class AppCore {
     } catch (err) {
       this.profiles.removeProfileDirectory(accountId);
       throw err;
+    } finally {
+      if (this.activeAuthController === controller) {
+        this.activeAuthController = null;
+      }
     }
   }
 
@@ -374,12 +435,26 @@ export class AppCore {
   }
 
   async reauthAccount(accountId: string): Promise<Account> {
-    this.requireAccount(accountId);
+    const account = this.requireAccount(accountId);
     await this.supervisor.stopAccount(accountId);
     const profileFolder = this.profiles.ensureProfileDirectory(accountId);
-    const auth = await this.adapter.authenticateInteractive(profileFolder);
-    if (!auth.authenticated) {
-      throw new Error('Re-authentication did not complete.');
+    if (this.activeAuthController) {
+      this.activeAuthController.abort();
+    }
+    const controller = new AbortController();
+    this.activeAuthController = controller;
+    try {
+      const auth = await this.adapter.authenticateInteractive(profileFolder, {
+        methodId: account.authMethod ?? 'oauth-personal',
+        signal: controller.signal,
+      });
+      if (!auth.authenticated) {
+        throw new Error(auth.error || 'Re-authentication did not complete.');
+      }
+    } finally {
+      if (this.activeAuthController === controller) {
+        this.activeAuthController = null;
+      }
     }
     try {
       await this.modelCatalog.refresh(accountId, profileFolder);
@@ -747,6 +822,7 @@ export class AppCore {
   async shutdown(): Promise<void> {
     if (this.shuttingDown) return;
     this.shuttingDown = true;
+    this.cancelAccountAuth();
     await this.remoteBridge.stop();
     this.powerManager.dispose();
     await this.supervisor.stopAll();
