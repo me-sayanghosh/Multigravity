@@ -21,6 +21,7 @@ import { BrowserSection } from './BrowserSection';
 import { GeneralSection } from './GeneralSection';
 import { ModelsSection } from './ModelsSection';
 import { NotificationsSection } from './NotificationsSection';
+import { ProjectsSection } from './ProjectsSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { SETTINGS_CORE_NAV_ITEMS, SettingsSidebar, type SettingsTabId } from './SettingsSidebar';
 
@@ -228,6 +229,17 @@ export function SettingsModal(props: SettingsModalProps) {
               />
             ) : activeTab === 'browser' ? (
               <BrowserSection settings={props.settings} onUpdateSettings={props.onUpdateSettings} />
+            ) : activeTab === 'projects' ? (
+              <ProjectsSection
+                selectedProjectPath={selectedProjectPath}
+                projects={props.projects}
+                accounts={props.accounts}
+                activeAccount={props.activeAccount}
+                settings={props.settings}
+                onUpdateSettings={props.onUpdateSettings}
+                onConnectProjectFolder={props.onConnectProjectFolder}
+                onDisconnectProjectFolder={props.onDisconnectProjectFolder}
+              />
             ) : (
               <SettingsSectionHeader
                 title={activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
