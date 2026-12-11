@@ -27,7 +27,7 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
       const welcome = page.getByTestId('welcome-signin-screen');
       await expect(welcome).toBeVisible();
       await expect(
-        welcome.getByRole('heading', { name: /Welcome to Multi-Gravity!/i })
+        welcome.getByRole('heading', { name: /Welcome to MultiGravity!/i })
       ).toBeVisible();
       await expect(welcome.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
       await expect(welcome.getByRole('button', { name: 'Use Business Account' })).toBeVisible();

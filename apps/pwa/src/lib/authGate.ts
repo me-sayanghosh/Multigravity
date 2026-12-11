@@ -55,7 +55,7 @@ function createBrowserWebAuthnDriver(): WebAuthnDriver {
       const cred = (await navigator.credentials.create({
         publicKey: {
           challenge: toArrayBuffer(challenge),
-          rp: { name: 'Multi-Gravity Remote' },
+          rp: { name: 'MultiGravity Remote' },
           user: {
             id: toArrayBuffer(userId),
             name: label,

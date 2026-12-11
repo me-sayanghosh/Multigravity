@@ -1,4 +1,4 @@
-export const APP_NAME = 'Multi-Gravity';
+export const APP_NAME = 'MultiGravity';
 export const MAX_ACCOUNTS = 6;
 
 export * from './entities.js';

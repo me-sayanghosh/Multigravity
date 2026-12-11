@@ -1,4 +1,4 @@
-# Multi-Gravity Zero-Knowledge E2EE Relay
+# MultiGravity Zero-Knowledge E2EE Relay
 FROM node:22-alpine AS builder
 WORKDIR /app
 

@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 
 /**
  * Resolves the bundled local HTML entry loaded by Electron BrowserWindow.
- * Multi-Gravity always loads local `file://` assets rather than a localhost HTTP server.
+ * MultiGravity always loads local `file://` assets rather than a localhost HTTP server.
  */
 export function resolveRendererHtmlPath(mainDir: string): string {
   return path.resolve(mainDir, '../dist/index.html');

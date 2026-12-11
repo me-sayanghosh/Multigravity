@@ -1,9 +1,9 @@
 {
   "name": "@multigravity/desktop",
   "version": "0.1.0",
-  "description": "Multi-Gravity desktop command center for parallel Antigravity sessions",
+  "description": "MultiGravity desktop command center for parallel Antigravity sessions",
   "homepage": "https://github.com/me-sayanghosh/Multigravity",
-  "author": "Multi-Gravity",
+  "author": "MultiGravity",
   "private": true,
   "type": "module",
   "main": "dist-electron/main.cjs",

@@ -59,7 +59,7 @@ export function QrPairingModal({
           <div className="mg-qr-box">
             <img
               src={pairing.qrDataUrl}
-              alt="QR code for Multi-Gravity mobile E2EE pairing"
+              alt="QR code for MultiGravity mobile E2EE pairing"
               width={220}
               height={220}
               className="mg-qr-img"

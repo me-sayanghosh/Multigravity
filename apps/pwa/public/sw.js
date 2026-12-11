@@ -59,7 +59,7 @@ self.addEventListener('push', (event) => {
   const data = event.data ? event.data.json() : {};
   const eventType = data.eventType || 'task_done';
   const title = data.title || formatDefaultTitle(eventType);
-  const body = data.body || 'Open Multi-Gravity Remote to review.';
+  const body = data.body || 'Open MultiGravity Remote to review.';
   const targetUrl = data.url || './';
 
   event.waitUntil(

@@ -1,4 +1,4 @@
-# Multi-Gravity Remote Control Protocol (`mg-e2ee-v1`)
+# MultiGravity Remote Control Protocol (`mg-e2ee-v1`)
 
 > Status: P1 Normative Specification (Step 088)  
 > Scope: End-to-End Encrypted communication between **Desktop Host** (`apps/desktop`), **Untrusted WebSocket Relay** (`apps/relay`), and **Mobile PWA Client** (`apps/pwa`).

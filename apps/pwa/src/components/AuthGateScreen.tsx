@@ -78,7 +78,7 @@ export function AuthGateScreen({
           <h1 className="mg-pwa-title-lg">Protect Local Keys</h1>
         </div>
         <p className="mg-pwa-lead">
-          Set a 4–12 digit PIN to lock Multi-Gravity Remote before accessing workspace streams or
+          Set a 4–12 digit PIN to lock MultiGravity Remote before accessing workspace streams or
           approvals.
         </p>
         {error && (

@@ -248,7 +248,7 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
     );
     expect(qrHtml).toContain('role="dialog"');
     expect(qrHtml).toContain('aria-modal="true"');
-    expect(qrHtml).toContain('alt="QR code for Multi-Gravity mobile E2EE pairing"');
+    expect(qrHtml).toContain('alt="QR code for MultiGravity mobile E2EE pairing"');
 
     const compatHtml = renderToStaticMarkup(
       <EngineCompatibilityModal
@@ -472,7 +472,7 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
         onSignIn={() => {}}
       />
     );
-    expect(welcomeHtml).toContain('aria-label="Welcome to Multi-Gravity"');
+    expect(welcomeHtml).toContain('aria-label="Welcome to MultiGravity"');
     expect(welcomeHtml).toContain('aria-label="Sign-in troubleshooting"');
     expect(welcomeHtml).toContain('aria-expanded="true"');
   });

@@ -49,7 +49,7 @@ export function MobileAccountsScreen({
       <section className="mg-pwa-card" aria-label="Accounts list">
         <strong>Connected Accounts</strong>
         <p className="mg-pwa-lead">
-          Waiting for desktop accounts snapshot or add an account in Multi-Gravity Desktop.
+          Waiting for desktop accounts snapshot or add an account in MultiGravity Desktop.
         </p>
       </section>
     );

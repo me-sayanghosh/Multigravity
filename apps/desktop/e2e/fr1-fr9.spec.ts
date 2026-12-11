@@ -4,7 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { _electron as electron, expect, test } from '@playwright/test';
 
-test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
+test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
   test('onboards 2 accounts, attaches git folder, handles approval & diff review end-to-end', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-e2e-'));
     const dataDir = path.join(tmpDir, 'appdata');

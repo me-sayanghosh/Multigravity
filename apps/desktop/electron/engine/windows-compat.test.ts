@@ -43,7 +43,7 @@ describe('Windows packaging & cross-platform path compatibility', () => {
       windowsHide: false,
     });
 
-    const profilePath = 'C:\\Users\\Sayan\\AppData\\Roaming\\Multi-Gravity\\profiles\\acc1';
+    const profilePath = 'C:\\Users\\Sayan\\AppData\\Roaming\\MultiGravity\\profiles\\acc1';
     const env = buildIsolatedProfileEnv(profilePath, { PATH: 'C:\\Windows' }, 'win32');
     expect(env['USERPROFILE']).toBe(profilePath);
     expect(env['HOME']).toBe(profilePath);

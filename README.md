@@ -1,4 +1,4 @@
-# Multi-Gravity
+# MultiGravity
 
 Parallel multi-account AI agent command center built on top of the Google Antigravity CLI (`agy`), combining an isolated Electron desktop workspace manager, a blind zero-knowledge WebSocket/Web Push relay server, shared WebCrypto E2EE primitives, and an offline-capable mobile PWA companion.
 
@@ -23,7 +23,7 @@ Parallel multi-account AI agent command center built on top of the Google Antigr
 
 ## Core Capabilities
 
-- **Parallel Multi-Account Isolation (Up to 6 Accounts):** Each Google AI Pro / Antigravity account runs in an isolated `0700` profile directory (`HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`) managed by `ProfileDirectoryManager`. Multi-Gravity never extracts, caches, or shares OAuth tokens or passwords across accounts.
+- **Parallel Multi-Account Isolation (Up to 6 Accounts):** Each Google AI Pro / Antigravity account runs in an isolated `0700` profile directory (`HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`) managed by `ProfileDirectoryManager`. MultiGravity never extracts, caches, or shares OAuth tokens or passwords across accounts.
 - **3-Level Account → Project Folders → Sessions Hierarchy:** Each signed-in email account in the sidebar (`AccountRail`) displays a distinct user avatar badge and persists its own connected desktop project folders in SQLite (`account_projects`). Folder-scoped tasks (`Task.projectFolder`) nest directly under their connected project folder (with a `General` group for unfoldered chats), live running/approval status dots, per-folder `+ New conversation`, `Disconnect`, and cross-level search.
 - **Rich Chat Canvas, Inline Diffs & Antigravity Composer:** `MessageStream` renders sanitized Markdown (headings, nested sub-bullets, tables, blockquotes, fenced code blocks with copy actions, periwinkle file pills with path tooltips, user attachment chips & inline image thumbnails, and collapsible tool disclosures) with inline `ChangeSet` diff summaries inside turns and <100ms virtualization across 6 parallel streams. `TaskView` mirrors the Antigravity input composer with a top `AttachmentPreviewStrip` (52×52 screenshot thumbnails with lightbox preview, file/folder chips, and inner divider), `+` context menu (`ComposerPlusMenu`), cascading `Model` → `Thinking effort` (`Low | Medium | High | Extra High`) menu with `View Usage`, `Local Permissions` (`Request Review | Default | Auto | Turbo`), drag-and-drop (files, screenshots, folders), clipboard paste (screenshots, files, any text including >12KB snippet chips), `@` file mentions, `/` slash actions, voice dictation, and circular Send control.
 - **Git Worktree Branch Isolation:** Editable folders attached to a task run on dedicated Git worktree branches (`GitWorktreeManager`, `worktree-apply.ts`) with safe staged-patch rollback on error and conflict detection (`WorktreeApplyConflictError`), preventing parallel agents from overwriting each other or corrupting your base checkout.
@@ -128,7 +128,7 @@ npm run dev --workspace=@multigravity/desktop
 Package cross-platform native installers:
 
 ```bash
-npm run pack:mac    # macOS .dmg & Multi-Gravity.app
+npm run pack:mac    # macOS .dmg & MultiGravity.app
 npm run pack:win    # Windows NSIS .exe installer
 npm run pack:linux  # Linux AppImage & .deb
 ```
@@ -187,7 +187,7 @@ Background shortcuts are automatically suppressed whenever a modal overlay (`Sho
 
 ## Troubleshooting & Engine Auth Notes
 
-- **macOS `Keychain Not Found` Dialog (`"A keychain cannot be found to store 'antigravity'"`):** Because Multi-Gravity isolates `HOME` per account (`profiles/<accountId>`) so multiple Google accounts do not overwrite each other, Apple Keychain may show this prompt during initial sign-in or when a newly spawned `agy acp` process refreshes an expired ~1-hour OAuth token. Click **Cancel** (never **Reset To Defaults**) — `agy` falls back cleanly after its 5s keyring timeout to isolated file-based token storage (`<profileFolder>/.gemini/antigravity-cli/antigravity-oauth-token`) and continues the session normally.
+- **macOS `Keychain Not Found` Dialog (`"A keychain cannot be found to store 'antigravity'"`):** Because MultiGravity isolates `HOME` per account (`profiles/<accountId>`) so multiple Google accounts do not overwrite each other, Apple Keychain may show this prompt during initial sign-in or when a newly spawned `agy acp` process refreshes an expired ~1-hour OAuth token. Click **Cancel** (never **Reset To Defaults**) — `agy` falls back cleanly after its 5s keyring timeout to isolated file-based token storage (`<profileFolder>/.gemini/antigravity-cli/antigravity-oauth-token`) and continues the session normally.
 - **Engine Binary Not Found on macOS GUI Launch:** Packaged Finder apps receive a minimal `PATH`. `getCandidateAgyPaths()` / `locateAgyBinary()` automatically checks `AGY_BIN`, user settings `customAgyPath`, `~/.local/bin/agy`, `~/.npm-global/bin/agy`, `/opt/homebrew/bin/agy`, `/usr/local/bin/agy`, `/opt/local/bin/agy`, and `/usr/bin/agy` (plus Windows `%LOCALAPPDATA%` / `%APPDATA%` / `Program Files` locations).
 - **Linux Keyring Diagnostics:** Diagnostic exports (`exportDiagnosticBundle()`) include `linuxEnvironment` checks for D-Bus sessions and `gnome-keyring` / `kwallet` / `secret-tool`.
 - **`No handler registered for 'mg:...'` After Updates:** Occurs when a hot-reloaded renderer window talks to an older Electron main process kept open in memory. Restart `npm run dev --workspace=@multigravity/desktop` (or rebuild packaged binaries with `npm run pack:dir --workspace=@multigravity/desktop`).

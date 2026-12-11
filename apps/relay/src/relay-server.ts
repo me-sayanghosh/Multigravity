@@ -569,7 +569,7 @@ export class RelayServer {
       targetDeviceId: typeof msg.targetDeviceId === 'string' ? msg.targetDeviceId : undefined,
       payload: {
         eventType,
-        title: String(msg.title ?? 'Multi-Gravity'),
+        title: String(msg.title ?? 'MultiGravity'),
         body: String(msg.body ?? ''),
         accountId: String(msg.accountId ?? ''),
         taskId: String(msg.taskId ?? ''),
@@ -659,7 +659,7 @@ export class RelayServer {
           targetDeviceId: typeof body.targetDeviceId === 'string' ? body.targetDeviceId : undefined,
           payload: {
             eventType,
-            title: String(body.title ?? 'Multi-Gravity'),
+            title: String(body.title ?? 'MultiGravity'),
             body: String(body.body ?? ''),
             accountId: String(body.accountId ?? ''),
             taskId: String(body.taskId ?? ''),

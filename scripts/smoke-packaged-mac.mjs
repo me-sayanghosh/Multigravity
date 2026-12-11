@@ -8,7 +8,7 @@ import process from 'node:process';
 
 const appBin = path.resolve(
   process.cwd(),
-  'apps/desktop/release/mac-arm64/Multi-Gravity.app/Contents/MacOS/Multi-Gravity'
+  'apps/desktop/release/mac-arm64/MultiGravity.app/Contents/MacOS/MultiGravity'
 );
 
 if (!fs.existsSync(appBin)) {

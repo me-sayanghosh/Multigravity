@@ -8,7 +8,7 @@ describe('account-keyed Zustand store', () => {
 
   it('preserves background streams for inactive accounts when switching active account', () => {
     useAppStore.getState().applyBootState({
-      appName: 'Multi-Gravity',
+      appName: 'MultiGravity',
       version: '0.1.0',
       engineHealth: {
         installed: true,
@@ -100,7 +100,7 @@ describe('account-keyed Zustand store', () => {
 
   it('supports explicit New Task draft sentinel via selectNewTask without overriding on task updates', () => {
     useAppStore.getState().applyBootState({
-      appName: 'Multi-Gravity',
+      appName: 'MultiGravity',
       version: '0.1.0',
       engineHealth: {
         installed: true,
@@ -196,7 +196,7 @@ describe('account:removed cleans up activeTaskByAccount sentinel', () => {
 
   it('tracks per-account connected project folders, task scoping, and folder removal', () => {
     useAppStore.getState().applyBootState({
-      appName: 'Multi-Gravity',
+      appName: 'MultiGravity',
       version: '0.1.0',
       engineHealth: {
         installed: true,
@@ -343,7 +343,7 @@ describe('account:removed cleans up activeTaskByAccount sentinel', () => {
   it('defaults activeScreen to task on startup and tracks Back/Forward screen history', () => {
     expect(useAppStore.getState().activeScreen).toBe('task');
     useAppStore.getState().applyBootState({
-      appName: 'Multi-Gravity',
+      appName: 'MultiGravity',
       version: '0.1.0',
       engineHealth: {
         installed: true,

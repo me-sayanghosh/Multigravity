@@ -33,7 +33,7 @@ export function PairingCard({ onPaired, onError }: PairingCardProps) {
 
   return (
     <section className="mg-pwa-card">
-      <h1 className="mg-pwa-title-lg">Pair with Multi-Gravity Desktop</h1>
+      <h1 className="mg-pwa-title-lg">Pair with MultiGravity Desktop</h1>
       <p className="mg-pwa-lead">
         Scan the QR code in your Desktop app or paste the pairing link below. Secret keys remain
         client-side inside your URL fragment.

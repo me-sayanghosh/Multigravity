@@ -2,7 +2,7 @@
   "name": "multi-gravity",
   "version": "0.1.0",
   "private": true,
-  "description": "Multi-Gravity: parallel multi-account AI agent desktop app, relay, and mobile PWA",
+  "description": "MultiGravity: parallel multi-account AI agent desktop app, relay, and mobile PWA",
   "workspaces": [
     "packages/*",
     "apps/*"

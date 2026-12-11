@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes across the **Multi-Gravity** implementation are documented below.
+All notable changes across the **MultiGravity** implementation are documented below.
 
 ## [1.1.0] - 2026-12-02
 

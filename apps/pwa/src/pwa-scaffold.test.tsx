@@ -17,7 +17,7 @@ describe('PWA Scaffold, Manifest, and Service Worker', () => {
       display: string;
       icons: Array<{ src: string }>;
     };
-    expect(manifest.name).toBe('Multi-Gravity Remote');
+    expect(manifest.name).toBe('MultiGravity Remote');
     expect(manifest.display).toBe('standalone');
     expect(manifest.start_url).toBe('./');
     expect(manifest.icons.length).toBeGreaterThan(0);
@@ -46,7 +46,7 @@ describe('PWA Scaffold, Manifest, and Service Worker', () => {
     expect(swCode).toContain('mg:notification-focus');
 
     const ssr = renderToStaticMarkup(<App />);
-    expect(ssr).toContain('Multi-Gravity Remote');
+    expect(ssr).toContain('MultiGravity Remote');
     expect(ssr).toContain('E2EE');
   });
 });

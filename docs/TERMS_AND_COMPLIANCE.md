@@ -15,15 +15,15 @@ From `https://antigravity.google/terms`:
 4. **Third-party models**:
    - Selecting third-party models (e.g. Anthropic Claude) is subject to that provider's terms (e.g., Anthropic Commercial Terms).
 
-## 2. Multi-Gravity Architectural Guardrails (Mandatory Invariants)
+## 2. MultiGravity Architectural Guardrails (Mandatory Invariants)
 
 To respect Google's Terms and the PRD's Security, Privacy & Non-Goals sections:
 
-| Rule                                           | Enforcement in Multi-Gravity                                                                                                                                                                                                   |
+| Rule                                           | Enforcement in MultiGravity                                                                                                                                                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **No OAuth token extraction or reuse**         | Multi-Gravity NEVER reads, extracts, decrypts, copies, or replays Antigravity OAuth tokens outside `agy`. Each account authenticates via Google's own flow inside its isolated `agy` CLI profile.                              |
+| **No OAuth token extraction or reuse**         | MultiGravity NEVER reads, extracts, decrypts, copies, or replays Antigravity OAuth tokens outside `agy`. Each account authenticates via Google's own flow inside its isolated `agy` CLI profile.                               |
 | **Official `agy` CLI subprocess only**         | All model/agent work is executed by launching the user-installed official `agy` binary (`agy acp` / `agy -p`), never by calling undocumented Google backend endpoints or proxying Google APIs.                                 |
-| **No quota pooling or auto-rotation**          | Every task is strictly bound to the `account_id` selected by the user. When an account hits `quota_hit`, Multi-Gravity surfaces the status and NEVER reroutes or splits tasks across other accounts automatically.             |
+| **No quota pooling or auto-rotation**          | Every task is strictly bound to the `account_id` selected by the user. When an account hits `quota_hit`, MultiGravity surfaces the status and NEVER reroutes or splits tasks across other accounts automatically.              |
 | **User-owned accounts only**                   | Maximum 6 accounts, no credential sharing/reselling, no passwords stored anywhere in SQLite or app files.                                                                                                                      |
 | **Credentials stay with engine / OS keychain** | SQLite (`accounts`, `tasks`, `messages`, etc.) stores only `account.id`, `label`, `profile_folder`, and `status`. Log redaction scrubs auth URLs, bearer strings, and API keys.                                                |
 | **Local-first privacy**                        | Code, chats, diffs, and usage stay on the user's machine. Outbound network traffic is strictly: (a) `agy` <-> Google, and (b) when Remote Control is enabled, E2EE ciphertext to the relay. Zero content telemetry by default. |

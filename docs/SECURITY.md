@@ -1,10 +1,10 @@
-# Multi-Gravity Security Architecture
+# MultiGravity Security Architecture
 
-Multi-Gravity treats multi-account credential isolation, local filesystem bounds, and zero-knowledge remote access as non-negotiable invariants.
+MultiGravity treats multi-account credential isolation, local filesystem bounds, and zero-knowledge remote access as non-negotiable invariants.
 
 ## 1. Per-Account Credential Isolation
 
-- **No Shared Credentials**: Multi-Gravity never reads, extracts, pools, caches, or stores user Google passwords, cookies, or OAuth refresh tokens.
+- **No Shared Credentials**: MultiGravity never reads, extracts, pools, caches, or stores user Google passwords, cookies, or OAuth refresh tokens.
 - **Isolated `0700` Profile Directories**: Each account executes inside its own dedicated directory (`HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`) with strict `0700` permissions via `ProfileDirectoryManager`.
 - **Interactive Own-Flow Auth**: Sign-in runs `agy`'s own Google OAuth flow per profile. Deletion wipes that profile directory cleanly.
 - **Secret Redaction**: `RedactedLogger`, `TaskExporter`, `DiagnosticBundlePayload`, and SQLite message persistence run `redactSecrets()` across OAuth tokens (`ya29.*`), authorization codes, API keys, and bearer headers.

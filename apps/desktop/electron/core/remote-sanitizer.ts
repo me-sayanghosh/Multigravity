@@ -75,7 +75,7 @@ export function buildPushNotificationSpec(event: AppEvent): PushNotificationSpec
       return {
         eventType: 'task_done',
         title: 'Task Completed',
-        body: 'A task finished on your Multi-Gravity desktop.',
+        body: 'A task finished on your MultiGravity desktop.',
         accountId: event.task.accountId,
         taskId: event.task.id,
         dedupeKey: `task_done:${event.task.id}:${event.task.finishedAt ?? event.task.createdAt}`,
@@ -98,7 +98,7 @@ export function buildPushNotificationSpec(event: AppEvent): PushNotificationSpec
     return {
       eventType: 'approval_needed',
       title: 'Approval Needed',
-      body: 'An agent action requires your approval in Multi-Gravity Remote.',
+      body: 'An agent action requires your approval in MultiGravity Remote.',
       accountId: event.approval.accountId,
       taskId: event.approval.taskId,
       dedupeKey: `approval_needed:${event.approval.id}`,

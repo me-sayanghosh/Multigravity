@@ -1,7 +1,7 @@
 {
-  "name": "Multi-Gravity Remote",
-  "short_name": "Multi-Gravity",
-  "description": "End-to-end encrypted mobile remote control for Multi-Gravity AI workspaces",
+  "name": "MultiGravity Remote",
+  "short_name": "MultiGravity",
+  "description": "End-to-end encrypted mobile remote control for MultiGravity AI workspaces",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,6 +1,6 @@
 appId: com.multigravity.desktop
-productName: Multi-Gravity
-copyright: Copyright © 2026 Multi-Gravity
+productName: MultiGravity
+copyright: Copyright © 2026 MultiGravity
 electronVersion: 36.9.5
 asar: true
 npmRebuild: false
@@ -56,7 +56,7 @@ linux:
   executableName: multi-gravity
   icon: assets/icon.png
   category: Development
-  maintainer: Multi-Gravity Maintainers <maintainers@multigravity.app>
+  maintainer: MultiGravity Maintainers <maintainers@multigravity.app>
   synopsis: Parallel Command Center for Antigravity
   target:
     - target: AppImage

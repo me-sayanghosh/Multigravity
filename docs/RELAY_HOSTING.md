@@ -1,6 +1,6 @@
-# Hosting the Multi-Gravity Blind Relay (`apps/relay`)
+# Hosting the MultiGravity Blind Relay (`apps/relay`)
 
-The Multi-Gravity Relay is a stateless, zero-knowledge WebSocket + Web Push router (`apps/relay`). It inspects **zero plaintext payloads** — all desktop/mobile traffic is end-to-end encrypted (`mg-e2ee-v1`) using keys that never leave your desktop or paired mobile browser.
+The MultiGravity Relay is a stateless, zero-knowledge WebSocket + Web Push router (`apps/relay`). It inspects **zero plaintext payloads** — all desktop/mobile traffic is end-to-end encrypted (`mg-e2ee-v1`) using keys that never leave your desktop or paired mobile browser.
 
 ---
 
@@ -42,7 +42,7 @@ PORT=8787 HOST=127.0.0.1 node apps/relay/dist/index.js
    fly launch --config apps/relay/fly.toml --dockerfile apps/relay/Dockerfile --copy-config
    fly deploy --config apps/relay/fly.toml --dockerfile apps/relay/Dockerfile
    ```
-3. Verify `https://<your-app>.fly.dev/healthz` and set `wss://<your-app>.fly.dev` in Multi-Gravity Desktop under **Accounts -> Remote Mobile Access -> Relay WebSocket URL**.
+3. Verify `https://<your-app>.fly.dev/healthz` and set `wss://<your-app>.fly.dev` in MultiGravity Desktop under **Accounts -> Remote Mobile Access -> Relay WebSocket URL**.
 
 ---
 
@@ -61,7 +61,7 @@ PORT=8787 HOST=127.0.0.1 node apps/relay/dist/index.js
    ```bash
    gcloud run services replace apps/relay/cloudrun.yaml --region=us-west1
    ```
-3. Set the resulting `wss://<service-url>` inside Multi-Gravity Desktop before generating your QR pairing code.
+3. Set the resulting `wss://<service-url>` inside MultiGravity Desktop before generating your QR pairing code.
 
 ---
 

@@ -130,7 +130,7 @@ export function AccountsSettings({
           </h1>
           <p className="mg-muted">
             Each account signs in through Google&apos;s own flow inside an isolated profile folder.
-            No passwords or tokens are stored by Multi-Gravity.
+            No passwords or tokens are stored by MultiGravity.
           </p>
         </div>
       </div>
@@ -142,7 +142,7 @@ export function AccountsSettings({
             <strong>Antigravity CLI (`agy`) is not installed</strong>
           </div>
           <p className="mg-cli-missing-copy">
-            Install `agy` before signing in accounts, then relaunch Multi-Gravity:
+            Install `agy` before signing in accounts, then relaunch MultiGravity:
           </p>
           <pre className="mg-code">
             {`# macOS / Linux\ncurl -fsSL https://antigravity.google/cli/install.sh | bash\n\n# Windows PowerShell\nirm https://antigravity.google/cli/install.ps1 | iex`}

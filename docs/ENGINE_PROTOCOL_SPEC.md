@@ -39,7 +39,7 @@
 
 ## 3. Models & Effort Mapping
 
-| Model Category                                                     | Supported Effort Levels          | Multi-Gravity Default                                        | CLI Mapping                          |
+| Model Category                                                     | Supported Effort Levels          | MultiGravity Default                                         | CLI Mapping                          |
 | ------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------ | ------------------------------------ |
 | **Gemini 4 Hydrogen**                                              | `Low`, `Medium`, `High`, `Extra` | `Medium` (new task override; docs note model starts at High) | `Extra` -> `--effort xhigh`          |
 | **Gemini 4 Neon**                                                  | `Low`, `Medium`, `High`, `Extra` | `Medium`                                                     | `Extra` -> `--effort xhigh`          |
