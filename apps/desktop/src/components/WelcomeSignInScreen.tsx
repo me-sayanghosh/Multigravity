@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { APP_NAME, type AccountAuthMethod, type EngineHealthStatus } from '@multigravity/shared';
+import { Loader2 } from 'lucide-react';
+import {
+  APP_NAME,
+  getErrorMessage,
+  type AccountAuthMethod,
+  type EngineHealthStatus,
+} from '@multigravity/shared';
 
 export interface WelcomeSignInScreenProps {
   engineHealth: EngineHealthStatus | null;
@@ -55,9 +61,41 @@ function GoogleGIcon() {
 export function WelcomeSignInScreen({
   engineHealth,
   onSignIn,
+  onCancelSignIn,
 }: WelcomeSignInScreenProps) {
   const [troubleOpen, setTroubleOpen] = useState(false);
+  const [pendingMethod, setPendingMethod] = useState<AccountAuthMethod | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const cliMissing = engineHealth !== null && !engineHealth.installed;
+
+  const handleStartSignIn = async (method: AccountAuthMethod) => {
+    if (pendingMethod !== null) return;
+    setErrorMessage(null);
+    if (cliMissing) {
+      setTroubleOpen(true);
+      setErrorMessage(
+        'Antigravity CLI (agy) is not installed on this machine. Install it below and click Re-check.'
+      );
+      return;
+    }
+    setPendingMethod(method);
+    try {
+      await onSignIn(method);
+    } catch (err) {
+      setErrorMessage(getErrorMessage(err));
+    } finally {
+      setPendingMethod(null);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!pendingMethod) return;
+    try {
+      await onCancelSignIn?.();
+    } finally {
+      setPendingMethod(null);
+    }
+  };
 
   return (
     <main
@@ -78,19 +116,55 @@ export function WelcomeSignInScreen({
           <button
             type="button"
             className="mg-welcome-btn mg-welcome-btn--google"
-            onClick={() => void onSignIn('oauth-personal')}
+            disabled={pendingMethod !== null}
+            onClick={() => void handleStartSignIn('oauth-personal')}
           >
             <GoogleGIcon />
-            <span>Continue with Google</span>
+            <span>
+              {pendingMethod === 'oauth-personal'
+                ? 'Continue in Browser...'
+                : 'Continue with Google'}
+            </span>
           </button>
 
           <button
             type="button"
             className="mg-welcome-btn mg-welcome-btn--business"
-            onClick={() => void onSignIn('oauth-business')}
+            disabled={pendingMethod !== null}
+            onClick={() => void handleStartSignIn('oauth-business')}
           >
-            <span>Use Business Account</span>
+            <span>
+              {pendingMethod === 'oauth-business'
+                ? 'Continue in Browser...'
+                : 'Use Business Account'}
+            </span>
           </button>
+
+          {pendingMethod && (
+            <div className="mg-welcome-pending" role="status" aria-live="polite">
+              <div className="mg-welcome-pending-left">
+                <Loader2 size={14} className="mg-welcome-spinner" aria-hidden="true" />
+                <span>
+                  {pendingMethod === 'oauth-business'
+                    ? 'Complete Business Account sign-in in your browser…'
+                    : 'Complete Google sign-in in your browser…'}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="mg-welcome-cancel-btn"
+                onClick={() => void handleCancel()}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+
+          {errorMessage && (
+            <div className="mg-welcome-error" role="alert">
+              {errorMessage}
+            </div>
+          )}
         </div>
 
         <button
