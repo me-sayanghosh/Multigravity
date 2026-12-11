@@ -1,23 +1,37 @@
-import type {
-  Account,
-  AccountAuthMethod,
-  AccountProject,
-  AccountStatus,
-  ChangeSet,
-  EffortLevel,
-  LocalPermissionMode,
-  Message,
-  PairedDevice,
-  PromptAttachment,
-  QueuedTaskFolder,
-  QueuedTaskItem,
-  Task,
-  UsageRecord,
-  WorkspaceFileSuggestion,
-  WorkspacePreset,
-  WorkspacePresetSlot,
-  WorkspaceRoot,
-  WorkspaceRootMode,
+import {
+  DEFAULT_APPEARANCE_SETTINGS,
+  DEFAULT_BROWSER_SETTINGS,
+  DEFAULT_NETWORK_ACCESS_RULES,
+  DEFAULT_TOOL_PERMISSIONS,
+  DEFAULT_VOICE_SETTINGS,
+  type Account,
+  type AccountAuthMethod,
+  type AccountProject,
+  type AccountStatus,
+  type AppearanceSettings,
+  type BrowserSettings,
+  type ChangeSet,
+  type EffortLevel,
+  type InterfaceLayout,
+  type LocalPermissionMode,
+  type Message,
+  type NetworkAccessRulesConfig,
+  type PairedDevice,
+  type PromptAttachment,
+  type QueuedMessageBehavior,
+  type QueuedTaskFolder,
+  type QueuedTaskItem,
+  type SendMessageKey,
+  type ShortcutOverridesMap,
+  type Task,
+  type ToolPermissionsConfig,
+  type UsageRecord,
+  type VoiceModeSettings,
+  type WorkspaceFileSuggestion,
+  type WorkspacePreset,
+  type WorkspacePresetSlot,
+  type WorkspaceRoot,
+  type WorkspaceRootMode,
 } from './entities.js';
 import type { ModelDescriptor } from './models.js';
 
@@ -84,6 +98,7 @@ export const IPC_CHANNELS = {
   REMOTE_DIRECT_START: 'mg:remote:direct-start',
   REMOTE_DIRECT_STOP: 'mg:remote:direct-stop',
   SHELL_OPEN_EXTERNAL: 'mg:shell:open-external',
+  SYSTEM_OPEN_NOTIFICATION_PREFS: 'mg:system:open-notification-prefs',
   APP_EVENT: 'mg:event',
 } as const;
 
@@ -185,20 +200,58 @@ export interface DiagnosticBundlePayload {
 
 export interface AppSettings {
   keepAwake: boolean;
+  keepInMenuBar?: boolean;
   customAgyPath: string | null;
   trustedFolders: string[];
   remoteRelayUrl?: string | null;
   remoteDirectHost?: string | null;
+  remoteControlEnabled?: boolean;
+  deviceName?: string | null;
   permissionMode?: LocalPermissionMode;
+  interfaceLayout?: InterfaceLayout;
+  toolPermissions?: ToolPermissionsConfig;
+  networkRules?: NetworkAccessRulesConfig;
+  queuedMessageBehavior?: QueuedMessageBehavior;
+  sendMessageKey?: SendMessageKey;
+  voiceMode?: VoiceModeSettings;
+  appearance?: AppearanceSettings;
+  notificationsEnabled?: boolean;
+  notificationSoundEnabled?: boolean;
+  notificationVolume?: number;
+  browser?: BrowserSettings;
+  shortcuts?: ShortcutOverridesMap;
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   keepAwake: false,
+  keepInMenuBar: true,
   customAgyPath: null,
   trustedFolders: [],
   remoteRelayUrl: null,
   remoteDirectHost: null,
+  remoteControlEnabled: false,
+  deviceName: null,
   permissionMode: 'default',
+  interfaceLayout: 'engineering',
+  toolPermissions: { ...DEFAULT_TOOL_PERMISSIONS },
+  networkRules: {
+    ...DEFAULT_NETWORK_ACCESS_RULES,
+    allowedDomains: [...DEFAULT_NETWORK_ACCESS_RULES.allowedDomains],
+    deniedDomains: [...DEFAULT_NETWORK_ACCESS_RULES.deniedDomains],
+  },
+  queuedMessageBehavior: 'queue',
+  sendMessageKey: 'enter',
+  voiceMode: { ...DEFAULT_VOICE_SETTINGS },
+  appearance: {
+    ...DEFAULT_APPEARANCE_SETTINGS,
+    lightTheme: { ...DEFAULT_APPEARANCE_SETTINGS.lightTheme },
+    darkTheme: { ...DEFAULT_APPEARANCE_SETTINGS.darkTheme },
+  },
+  notificationsEnabled: true,
+  notificationSoundEnabled: false,
+  notificationVolume: 100,
+  browser: { ...DEFAULT_BROWSER_SETTINGS },
+  shortcuts: {},
 };
 
 export interface EngineHealthStatus {
@@ -418,5 +471,6 @@ export interface MultiGravityBridge {
   startDirectRemote(bindHost: string, port?: number): Promise<RemoteBridgeStatus>;
   stopDirectRemote(): Promise<RemoteBridgeStatus>;
   openExternalUrl?: (url: string) => Promise<{ ok: boolean }>;
+  openNotificationPreferences?: () => Promise<{ ok: boolean }>;
   onEvent(listener: (event: AppEvent) => void): () => void;
 }
