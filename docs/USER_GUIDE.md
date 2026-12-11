@@ -2,10 +2,10 @@
 
 ## 1. Prerequisites & First Launch
 
-1. Ensure the Google Antigravity CLI (`agy`, supported `>=1.5.19 <2.0.0`) is installed (`~/.local/bin/agy` or on `PATH`). If installed in a non-standard location, open **Accounts & Settings** (`⌘/Ctrl + ,`) and set **Custom `agy` binary path override**.
-2. Launch Multi-Gravity Desktop. On startup, the centered **Antigravity Workspace** (`new-project`, `Ask anything, @ to mention, / for actions`, and the `Local` / `New Worktree` drawer) opens immediately alongside **New Conversation**, **Conversation History**, **Scheduled Tasks**, and **Overview** in the sidebar.
-3. If no accounts exist yet, click **Add Google AI Pro Account** (or open **Accounts & Settings** with `⌘/Ctrl + ,`), click **Add & Sign In**, and give the slot a label (for example `Work Pro` or `Personal`).
-4. Multi-Gravity assigns each account an isolated `0700` profile folder and opens Google OAuth via `agy`'s own interactive sign-in flow. Up to **6 parallel accounts** can stay signed in simultaneously.
+1. Ensure the Google Antigravity CLI (`agy`, supported `>=1.5.19 <2.0.0`) is installed (`~/.local/bin/agy` or on `PATH`). If installed in a non-standard location, click **Having trouble signing in?** on the Welcome screen (or open **Accounts & Settings** with `⌘/Ctrl + ,` after signing in) to set a **Custom `agy` binary path**.
+2. Launch Multi-Gravity Desktop. On a fresh installation (with zero saved accounts), the full-screen **Welcome to Multi-Gravity!** onboarding screen opens directly with **Continue with Google**, **Use Business Account**, and **Having trouble signing in?**.
+3. Click **Continue with Google** (for personal `oauth-personal` Google AI Pro sign-in) or **Use Business Account** (for enterprise `oauth-business` sign-in). Multi-Gravity creates an isolated `0700` profile folder and redirects to your default browser to complete Google's OAuth flow. Once sign-in finishes, Multi-Gravity transitions directly into the centered **Antigravity Workspace** (`new-project`, `Ask anything, @ to mention, / for actions`, and the `Local` / `New Worktree` drawer).
+4. To add more accounts (up to **6 parallel accounts**), open **Accounts & Settings** (`⌘/Ctrl + ,`), enter an optional label, choose **Google (Personal)** or **Business Account**, and click **Add & Sign In**. Each account remains isolated with zero tokens or passwords stored in SQLite.
 
 ## 2. Managing Parallel Tasks & Folders
 
