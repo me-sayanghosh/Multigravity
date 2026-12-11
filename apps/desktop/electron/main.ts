@@ -1,8 +1,18 @@
-import { app, BrowserWindow, dialog, ipcMain, Notification, powerSaveBlocker } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  Notification,
+  powerSaveBlocker,
+  Tray,
+} from 'electron';
 import electronUpdater from 'electron-updater';
 import fs from 'node:fs';
 import path from 'node:path';
-import { APP_NAME } from '@multigravity/shared';
+import { APP_NAME, type AppSettings } from '@multigravity/shared';
 import { AppCore } from './core/app-core.js';
 import { AgyCliAdapter } from './engine/agy-adapter.js';
 import { MockEngineAdapter } from './engine/mock-adapter.js';
@@ -12,7 +22,73 @@ import { isAllowedElectronNavigation, resolveRendererHtmlPath } from './window-p
 let mainWindow: BrowserWindow | null = null;
 let appCore: AppCore | null = null;
 let unsubscribeBus: (() => void) | null = null;
+let tray: Tray | null = null;
+let keepInMenuBarEnabled = true;
 let quitting = false;
+
+function resolveTrayIcon() {
+  const candidates = [
+    path.resolve(__dirname, '../assets/icon.png'),
+    path.resolve(__dirname, '../../assets/icon.png'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      const img = nativeImage.createFromPath(p);
+      if (!img.isEmpty()) {
+        return img.resize({ width: 18, height: 18 });
+      }
+    }
+  }
+  return nativeImage.createEmpty();
+}
+
+function syncMenuBarTray(enabled: boolean): void {
+  keepInMenuBarEnabled = enabled;
+  if (process.env['MG_SMOKE_BOOT'] === '1' || process.env['MG_HEADLESS'] === '1') {
+    return;
+  }
+  if (!enabled) {
+    if (tray) {
+      tray.destroy();
+      tray = null;
+    }
+    return;
+  }
+  if (tray) return;
+  try {
+    tray = new Tray(resolveTrayIcon());
+    tray.setToolTip(APP_NAME);
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        {
+          label: `Show ${APP_NAME}`,
+          click: () => {
+            if (!mainWindow || mainWindow.isDestroyed()) {
+              mainWindow = createMainWindow();
+            }
+            restoreAndFocusMainWindow();
+          },
+        },
+        { type: 'separator' },
+        {
+          label: `Quit ${APP_NAME}`,
+          click: () => {
+            quitting = true;
+            app.quit();
+          },
+        },
+      ])
+    );
+    tray.on('click', () => {
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        mainWindow = createMainWindow();
+      }
+      restoreAndFocusMainWindow();
+    });
+  } catch {
+    tray = null;
+  }
+}
 
 function restoreAndFocusMainWindow(): void {
   if (process.env['MG_SMOKE_BOOT'] === '1' || process.env['MG_HEADLESS'] === '1') {
@@ -61,6 +137,18 @@ function createMainWindow(): BrowserWindow {
 
   void win.loadFile(rendererHtmlPath);
 
+  win.on('close', (event) => {
+    if (
+      !quitting &&
+      keepInMenuBarEnabled &&
+      process.env['MG_SMOKE_BOOT'] !== '1' &&
+      process.env['MG_HEADLESS'] !== '1'
+    ) {
+      event.preventDefault();
+      win.hide();
+    }
+  });
+
   return win;
 }
 
@@ -99,6 +187,9 @@ app.whenReady().then(async () => {
     onAuthFocus: () => {
       restoreAndFocusMainWindow();
     },
+    onSettingsUpdated: (nextSettings: AppSettings) => {
+      syncMenuBarTray(nextSettings.keepInMenuBar ?? true);
+    },
     confirmRemoteCommand: async ({ deviceId, accountId, prompt, reasons }) => {
       const device = appCore?.pairedDevices.getById(deviceId);
       const account = appCore?.accounts.getById(accountId);
@@ -127,6 +218,7 @@ app.whenReady().then(async () => {
   });
 
   unsubscribeBus = registerAppIpcHandlers(ipcMain, appCore, () => mainWindow);
+  syncMenuBarTray(appCore.getSettings().keepInMenuBar ?? true);
   mainWindow = createMainWindow();
   if (process.env['MG_SMOKE_BOOT'] !== '1' && process.env['MG_HEADLESS'] !== '1') {
     void appCore.restoreRemoteConnections();
@@ -178,7 +270,7 @@ app.on('before-quit', (event) => {
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
+  if (!keepInMenuBarEnabled && process.platform !== 'darwin') {
     app.quit();
   }
 });
