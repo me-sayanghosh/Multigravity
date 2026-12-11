@@ -25,12 +25,14 @@ test.describe('Antigravity Composer Design & Capabilities E2E', () => {
 
     try {
       const page = await app.firstWindow();
+      await page.getByTestId('welcome-signin-screen').getByRole('button', { name: 'Continue with Google' }).click();
       await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
 
-      // Add an account
+      // Rename initial account to Designer Pro
       await page.getByRole('button', { name: 'Accounts' }).click();
-      await page.getByLabel('New account label').fill('Designer Pro');
-      await page.getByRole('button', { name: 'Add & Sign In' }).click();
+      await page.getByRole('button', { name: 'Rename' }).first().click();
+      await page.getByLabel('Rename mock@example.com').fill('Designer Pro');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
       await page.locator('.mg-account-item', { hasText: 'Designer Pro' }).click();
 
       const promptInput = page.getByLabel('Prompt input');

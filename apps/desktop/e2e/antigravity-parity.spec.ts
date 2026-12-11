@@ -47,12 +47,14 @@ test.describe('Antigravity Parity E2E Workflows', () => {
 
     try {
       const page = await app.firstWindow();
+      await page.getByTestId('welcome-signin-screen').getByRole('button', { name: 'Continue with Google' }).click();
       await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
 
       // Onboard Work Pro & Personal accounts
       await page.getByRole('button', { name: 'Accounts' }).click();
-      await page.getByLabel('New account label').fill('Work Pro');
-      await page.getByRole('button', { name: 'Add & Sign In' }).click();
+      await page.getByRole('button', { name: 'Rename' }).first().click();
+      await page.getByLabel('Rename mock@example.com').fill('Work Pro');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
       await page.getByLabel('New account label').fill('Personal');
       await page.getByRole('button', { name: 'Add & Sign In' }).click();
 
@@ -169,9 +171,11 @@ test.describe('Antigravity Parity E2E Workflows', () => {
 
     try {
       const page = await app.firstWindow();
+      await page.getByTestId('welcome-signin-screen').getByRole('button', { name: 'Continue with Google' }).click();
       await page.getByRole('button', { name: 'Accounts' }).click();
-      await page.getByLabel('New account label').fill('Account One');
-      await page.getByRole('button', { name: 'Add & Sign In' }).click();
+      await page.getByRole('button', { name: 'Rename' }).first().click();
+      await page.getByLabel('Rename mock@example.com').fill('Account One');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
       await page.getByLabel('New account label').fill('Account Two');
       await page.getByRole('button', { name: 'Add & Sign In' }).click();
 
