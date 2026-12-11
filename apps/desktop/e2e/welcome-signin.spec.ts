@@ -36,13 +36,11 @@ test.describe('Welcome Sign-In Onboarding & Persistence E2E', () => {
       await welcome.getByRole('button', { name: 'Use Business Account' }).click();
       await expect(page1.locator('.mg-task-view--centered')).toBeVisible();
       await expect(page1.locator('.mg-rail-summary')).toContainText('1/6 accounts');
-      await expect(
-        page1.locator('.mg-account-item', { hasText: 'enterprise@company.com' })
-      ).toBeVisible();
+      await expect(page1.locator('.mg-account-item', { hasText: 'Enterprise User' })).toBeVisible();
 
       // Verify Business badge in Accounts Settings
       await page1.getByRole('button', { name: 'Accounts' }).click();
-      await expect(page1.locator('.mg-card', { hasText: 'enterprise@company.com' })).toContainText(
+      await expect(page1.locator('.mg-card', { hasText: 'Enterprise User' })).toContainText(
         'Business'
       );
     } finally {
@@ -63,9 +61,7 @@ test.describe('Welcome Sign-In Onboarding & Persistence E2E', () => {
     try {
       const page2 = await app2.firstWindow();
       await expect(page2.getByTestId('welcome-signin-screen')).toHaveCount(0);
-      await expect(
-        page2.locator('.mg-account-item', { hasText: 'enterprise@company.com' })
-      ).toBeVisible();
+      await expect(page2.locator('.mg-account-item', { hasText: 'Enterprise User' })).toBeVisible();
 
       // 4. Removing the last account returns cleanly to the Welcome Sign-In screen
       await page2.getByRole('button', { name: 'Accounts' }).click();

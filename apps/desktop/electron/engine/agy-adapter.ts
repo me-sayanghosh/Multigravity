@@ -44,7 +44,10 @@ export function parseAgyLoginStatusEmail(stdout: string): string | undefined {
   return email || undefined;
 }
 
-async function tryRunShortCommand(cmd: string, args: readonly string[]): Promise<string | undefined> {
+async function tryRunShortCommand(
+  cmd: string,
+  args: readonly string[]
+): Promise<string | undefined> {
   try {
     const { stdout } = await execFileAsync(cmd, args, {
       encoding: 'utf8',
@@ -65,7 +68,9 @@ async function resolveCandidateDisplayNameForEmail(email: string): Promise<strin
   const normalizedTarget = email.trim().toLowerCase();
   if (!normalizedTarget) return undefined;
 
-  const gitEmail = (await tryRunShortCommand('git', ['config', '--get', 'user.email']))?.toLowerCase();
+  const gitEmail = (
+    await tryRunShortCommand('git', ['config', '--get', 'user.email'])
+  )?.toLowerCase();
   if (gitEmail === normalizedTarget) {
     const gitName = await tryRunShortCommand('git', ['config', '--get', 'user.name']);
     if (gitName) return gitName;
@@ -578,9 +583,11 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
           let email = rawEmail?.trim() || undefined;
           let displayName = rawDisplayName?.trim() || undefined;
 
-          if (!email || !displayName) {
-            const profile = await this.getAccountProfile(profileFolder).catch(() => ({} as AccountProfileInfo));
-            email = email ?? profile.email;
+          if (!email) {
+            const profile = await this.getAccountProfile(profileFolder).catch(
+              () => ({}) as AccountProfileInfo
+            );
+            email = profile.email;
             displayName = displayName ?? profile.displayName;
           }
 

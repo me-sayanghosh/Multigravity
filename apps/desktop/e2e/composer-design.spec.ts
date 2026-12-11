@@ -34,7 +34,7 @@ test.describe('Antigravity Composer Design & Capabilities E2E', () => {
       // Rename initial account to Designer Pro
       await page.getByRole('button', { name: 'Accounts' }).click();
       await page.getByRole('button', { name: 'Rename' }).first().click();
-      await page.getByLabel('Rename mock@example.com').fill('Designer Pro');
+      await page.getByLabel('Rename Mock User').fill('Designer Pro');
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       await page.locator('.mg-account-item', { hasText: 'Designer Pro' }).click();
 

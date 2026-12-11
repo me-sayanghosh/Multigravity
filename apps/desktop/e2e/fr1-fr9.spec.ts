@@ -46,7 +46,7 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
 
       await page.getByRole('button', { name: 'Accounts' }).click();
       await page.getByRole('button', { name: 'Rename' }).first().click();
-      await page.getByLabel('Rename mock@example.com').fill('Work Pro');
+      await page.getByLabel('Rename Mock User').fill('Work Pro');
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(page.locator('.mg-account-item', { hasText: 'Work Pro' })).toBeVisible();
 

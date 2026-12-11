@@ -481,6 +481,8 @@ export class AppCore {
     }
     const controller = new AbortController();
     this.activeAuthController = controller;
+    let authEmail: string | undefined;
+    let authDisplayName: string | undefined;
     try {
       const auth = await this.adapter.authenticateInteractive(profileFolder, {
         methodId: account.authMethod ?? 'oauth-personal',
@@ -489,6 +491,8 @@ export class AppCore {
       if (!auth.authenticated) {
         throw new Error(auth.error || 'Re-authentication did not complete.');
       }
+      authEmail = auth.email;
+      authDisplayName = auth.displayName;
     } finally {
       if (this.activeAuthController === controller) {
         this.activeAuthController = null;
@@ -501,7 +505,7 @@ export class AppCore {
     }
     const updatedStatus = this.accounts.updateStatus(accountId, 'idle');
     let updated = updatedStatus;
-    if (isGenericAccountLabel(updatedStatus.label) && (auth.email || auth.displayName)) {
+    if (isGenericAccountLabel(updatedStatus.label) && (authEmail || authDisplayName)) {
       const otherLabels = this.accounts
         .list()
         .filter((item) => item.id !== accountId)
@@ -509,8 +513,8 @@ export class AppCore {
       const nextLabel = deriveDefaultAccountLabel(
         updatedStatus.authMethod ?? 'oauth-personal',
         otherLabels,
-        auth.email,
-        auth.displayName
+        authEmail,
+        authDisplayName
       );
       if (nextLabel && !isGenericAccountLabel(nextLabel) && nextLabel !== updatedStatus.label) {
         updated = this.accounts.rename(accountId, nextLabel);

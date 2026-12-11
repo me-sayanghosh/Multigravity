@@ -129,7 +129,10 @@ function normalizeAlphaTokens(input: string): string {
 }
 
 function emailLocalMatchesCandidateName(localPart: string, candidateName: string): boolean {
-  const cleanLocal = localPart.replace(/\d+/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const cleanLocal = localPart
+    .replace(/\d+/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '');
   const words = candidateName
     .trim()
     .toLowerCase()
@@ -181,9 +184,7 @@ export function formatDisplayNameFromEmail(
     return 'Google Account';
   }
 
-  return rawTokens
-    .map((tok) => tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase())
-    .join(' ');
+  return rawTokens.map((tok) => tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase()).join(' ');
 }
 
 /**
