@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Briefcase, Info, Wrench } from 'lucide-react';
 import {
   APP_NAME,
+  AVAILABLE_VOICES,
   DEFAULT_NETWORK_ACCESS_RULES,
   DEFAULT_TOOL_PERMISSIONS,
+  DEFAULT_VOICE_SETTINGS,
   LOCAL_PERMISSION_META,
   LOCAL_PERMISSION_MODES,
   type AppSettings,
@@ -19,6 +21,7 @@ import {
   SettingsSectionHeader,
   SettingsSegmented,
   SettingsSelect,
+  SettingsSlider,
   SettingsToggle,
 } from './SettingsControls';
 
@@ -36,6 +39,10 @@ export function GeneralSection({
   const [learnMoreOpen, setLearnMoreOpen] = useState(false);
   const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
   const [networkDrawerOpen, setNetworkDrawerOpen] = useState(false);
+  const [voiceDrawerOpen, setVoiceDrawerOpen] = useState(false);
+  const [micDevices, setMicDevices] = useState<Array<{ value: string; label: string }>>([
+    { value: 'default', label: 'System default' },
+  ]);
   const [domainDraft, setDomainDraft] = useState('');
 
   const layout: InterfaceLayout = settings.interfaceLayout ?? 'engineering';
@@ -44,6 +51,33 @@ export function GeneralSection({
   const sendKey: SendMessageKey = settings.sendMessageKey ?? 'enter';
   const toolPerms = settings.toolPermissions ?? DEFAULT_TOOL_PERMISSIONS;
   const networkRules = settings.networkRules ?? DEFAULT_NETWORK_ACCESS_RULES;
+  const voiceMode = settings.voiceMode ?? DEFAULT_VOICE_SETTINGS;
+
+  useEffect(() => {
+    let active = true;
+    const mediaDevices = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
+    if (!mediaDevices || typeof mediaDevices.enumerateDevices !== 'function') {
+      return;
+    }
+    void mediaDevices
+      .enumerateDevices()
+      .then((devices) => {
+        if (!active) return;
+        const inputs = devices
+          .filter((d) => d.kind === 'audioinput' && d.deviceId)
+          .map((d, idx) => ({
+            value: d.deviceId,
+            label: d.label?.trim() || `Microphone ${idx + 1}`,
+          }));
+        setMicDevices([{ value: 'default', label: 'System default' }, ...inputs]);
+      })
+      .catch(() => {
+        // Permissions denied or unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const permissionOptions = LOCAL_PERMISSION_MODES.map((mode) => ({
     value: mode,
@@ -367,6 +401,86 @@ export function GeneralSection({
                 { value: 'cmd_enter', label: 'Cmd+Enter' },
               ]}
               onChange={(val) => void onUpdateSettings({ sendMessageKey: val as SendMessageKey })}
+            />
+          }
+        />
+      </SettingsGroup>
+
+      <SettingsGroup title="Voice mode">
+        <SettingsRow
+          title="Voice"
+          description="The voice used in Voice mode. Powered by Gemini Live."
+          control={
+            <>
+              <span className="mgs-row-desc" style={{ color: 'var(--text-secondary)' }}>
+                {voiceMode.voice}
+              </span>
+              <SettingsActionButton
+                label={voiceDrawerOpen ? 'Done' : 'Change'}
+                ariaLabel="Change voice"
+                onClick={() => setVoiceDrawerOpen((prev) => !prev)}
+              />
+            </>
+          }
+        />
+
+        {voiceDrawerOpen && (
+          <div className="mgs-subdrawer" data-testid="mgs-voice-picker">
+            <SettingsRow
+              title="Select voice"
+              control={
+                <SettingsSelect
+                  ariaLabel="Gemini Live voice"
+                  value={voiceMode.voice}
+                  options={AVAILABLE_VOICES.map((v) => ({ value: v, label: v }))}
+                  onChange={(voice) =>
+                    void onUpdateSettings({
+                      voiceMode: { ...voiceMode, voice },
+                    })
+                  }
+                />
+              }
+            />
+          </div>
+        )}
+
+        <SettingsRow
+          title="Microphone"
+          description="Input device for voice mode and dictation."
+          htmlFor="mgs-voice-mic"
+          control={
+            <SettingsSelect
+              id="mgs-voice-mic"
+              ariaLabel="Microphone"
+              value={
+                micDevices.some((m) => m.value === voiceMode.microphoneId)
+                  ? voiceMode.microphoneId
+                  : 'default'
+              }
+              options={micDevices}
+              onChange={(microphoneId) =>
+                void onUpdateSettings({
+                  voiceMode: { ...voiceMode, microphoneId },
+                })
+              }
+            />
+          }
+        />
+
+        <SettingsRow
+          title="Volume"
+          description={`How loud ${APP_NAME}'s voice is.`}
+          htmlFor="mgs-voice-volume"
+          control={
+            <SettingsSlider
+              id="mgs-voice-volume"
+              ariaLabel="Voice mode volume"
+              value={voiceMode.volume}
+              onChange={(volume) =>
+                void onUpdateSettings({
+                  voiceMode: { ...voiceMode, volume },
+                })
+              }
             />
           }
         />
