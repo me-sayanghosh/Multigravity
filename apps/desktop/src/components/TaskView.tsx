@@ -337,6 +337,8 @@ export function TaskView({
         <MessageStream
           accountLabel={account.label}
           messages={messages}
+          isRunning={isRunning}
+          projectFolder={activeTask?.projectFolder ?? draftFolders[0]?.folderPath ?? null}
           changeSet={changeSet}
           onReviewDiff={activeTask && onOpenDiff ? () => onOpenDiff(activeTask.id) : undefined}
         />
