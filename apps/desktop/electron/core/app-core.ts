@@ -77,6 +77,7 @@ export interface AppCoreOptions {
   updaterDriver?: AutoUpdaterDriver;
   notificationDriver?: NotificationDriver;
   onNotificationFocus?: (accountId: string, taskId: string) => void;
+  onAuthFocus?: () => void;
   confirmRemoteCommand?: (req: {
     deviceId: string;
     accountId: string;
@@ -117,6 +118,7 @@ export class AppCore {
   private readonly adapter: IAgentEngineAdapter;
   private readonly appVersion: string;
   private readonly modelCatalog: ModelCatalogService;
+  private readonly onAuthFocus?: () => void;
   private readonly taskWorkingDirs = new Map<string, { cwd: string; extraDirs: string[] }>();
   private activeAuthController: AbortController | null = null;
   private shuttingDown = false;
@@ -124,6 +126,7 @@ export class AppCore {
   constructor(options: AppCoreOptions) {
     this.adapter = options.adapter;
     this.appVersion = options.appVersion ?? '0.1.0';
+    this.onAuthFocus = options.onAuthFocus;
     this.modelCatalog = new ModelCatalogService(this.adapter);
     const dbPath = options.dbPath ?? `${options.dataDir}/multigravity.sqlite`;
     this.conn = openSqliteDatabase(dbPath);
@@ -373,13 +376,15 @@ export class AppCore {
         authMethod,
       });
 
+      this.bus.publish({ type: 'account:updated', account });
+      this.onAuthFocus?.();
+
       try {
         await this.modelCatalog.refresh(account.id, profileFolder);
       } catch {
         // Non-fatal if model refresh fails immediately after auth
       }
 
-      this.bus.publish({ type: 'account:updated', account });
       return account;
     } catch (err) {
       this.profiles.removeProfileDirectory(accountId);
@@ -463,6 +468,7 @@ export class AppCore {
     }
     const updated = this.accounts.updateStatus(accountId, 'idle');
     this.bus.publish({ type: 'account:updated', account: updated });
+    this.onAuthFocus?.();
     return updated;
   }
 

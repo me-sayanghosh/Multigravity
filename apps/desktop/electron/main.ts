@@ -14,6 +14,20 @@ let appCore: AppCore | null = null;
 let unsubscribeBus: (() => void) | null = null;
 let quitting = false;
 
+function restoreAndFocusMainWindow(): void {
+  if (process.env['MG_SMOKE_BOOT'] === '1' || process.env['MG_HEADLESS'] === '1') {
+    return;
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    if (process.platform === 'darwin') {
+      app.focus({ steal: true });
+    }
+  }
+}
+
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1320,
@@ -80,11 +94,10 @@ app.whenReady().then(async () => {
       },
     },
     onNotificationFocus: () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        if (mainWindow.isMinimized()) mainWindow.restore();
-        mainWindow.show();
-        mainWindow.focus();
-      }
+      restoreAndFocusMainWindow();
+    },
+    onAuthFocus: () => {
+      restoreAndFocusMainWindow();
     },
     confirmRemoteCommand: async ({ deviceId, accountId, prompt, reasons }) => {
       const device = appCore?.pairedDevices.getById(deviceId);

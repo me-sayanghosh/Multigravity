@@ -42,30 +42,41 @@ describe('Account lifecycle rules (FR1, FR2)', () => {
   it('supports default-labeled personal & business onboarding, preserves authMethod on reauth, and cancels pending auth', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-acc-oauth-'));
     const adapter = new MockEngineAdapter();
-    const core = new AppCore({ dataDir, adapter });
+    let authFocusCount = 0;
+    const core = new AppCore({
+      dataDir,
+      adapter,
+      onAuthFocus: () => {
+        authFocusCount += 1;
+      },
+    });
 
     try {
       const personal = await core.addAccount(undefined, { authMethod: 'oauth-personal' });
       expect(personal.label).toBe('mock@example.com');
       expect(personal.authMethod).toBe('oauth-personal');
       expect(adapter.lastAuthMethod).toBe('oauth-personal');
+      expect(authFocusCount).toBe(1);
 
       const business = await core.addAccount(undefined, { authMethod: 'oauth-business' });
       expect(business.label).toBe('enterprise@company.com');
       expect(business.authMethod).toBe('oauth-business');
       expect(adapter.lastAuthMethod).toBe('oauth-business');
+      expect(authFocusCount).toBe(2);
 
-      // Reauth preserves business methodId
+      // Reauth preserves business methodId and triggers focus handoff
       adapter.lastAuthMethod = null;
       await core.reauthAccount(business.id);
       expect(adapter.lastAuthMethod).toBe('oauth-business');
+      expect(authFocusCount).toBe(3);
 
-      // Pending auth cancellation removes temporary profile dir cleanly
+      // Pending auth cancellation removes temporary profile dir cleanly without stealing focus
       adapter.authDelayMs = 250;
       const pending = core.addAccount(undefined, { authMethod: 'oauth-personal' });
       expect(core.cancelAccountAuth()).toEqual({ ok: true });
       await expect(pending).rejects.toThrow(/cancelled/i);
       expect(core.accounts.list()).toHaveLength(2);
+      expect(authFocusCount).toBe(3);
     } finally {
       await core.shutdown();
       fs.rmSync(dataDir, { recursive: true, force: true });
