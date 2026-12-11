@@ -6,7 +6,9 @@ import QRCode from 'qrcode';
 import {
   IPC_CHANNELS,
   inferAttachmentKindAndMime,
+  isAccountAuthMethod,
   isLocalPermissionMode,
+  type AddAccountOptions,
   type AppSettings,
   type CreateTaskInput,
   type EffortLevel,
@@ -32,6 +34,7 @@ const ALLOWED_EXTERNAL_HOSTS = new Set([
   'antigravity.google',
   'ai.google.dev',
   'gemini.google.com',
+  'support.google.com',
 ]);
 
 export function isAllowedExternalUrl(rawUrl: string): boolean {
@@ -238,10 +241,23 @@ export function registerAppIpcHandlers(
     return getRemoteStatusPayload(core);
   });
   ipc.handle(IPC_CHANNELS.ACCOUNTS_LIST, () => core.accounts.list());
-  ipc.handle(IPC_CHANNELS.ACCOUNTS_ADD, (_e, label: string) =>
-    withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_ADD, () =>
-      core.addAccount(assertNonEmptyString(label, 'label'))
-    )
+  ipc.handle(
+    IPC_CHANNELS.ACCOUNTS_ADD,
+    (_e, label?: string, options?: AddAccountOptions) =>
+      withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_ADD, () => {
+        if (
+          options?.authMethod !== undefined &&
+          !isAccountAuthMethod(options.authMethod)
+        ) {
+          throw new Error(`Invalid account auth method: ${String(options.authMethod)}`);
+        }
+        const validatedLabel =
+          label === undefined || label === null ? undefined : assertNonEmptyString(label, 'label');
+        return core.addAccount(validatedLabel, options);
+      })
+  );
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH, () =>
+    withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH, () => core.cancelAccountAuth())
   );
   ipc.handle(IPC_CHANNELS.ACCOUNTS_RENAME, (_e, accountId: string, label: string) =>
     withIpcErrorLogging(core, IPC_CHANNELS.ACCOUNTS_RENAME, () =>

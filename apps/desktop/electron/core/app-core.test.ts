@@ -405,6 +405,19 @@ describe('AppCore isolated sign-in and persistence', () => {
         model: 'gemini-3.8-flash',
         effort: 'xhigh',
       });
+
+      const addAccountHandler = handlers.get(IPC_CHANNELS.ACCOUNTS_ADD)!;
+      await expect(
+        addAccountHandler(null, undefined, { authMethod: 'invalid-method' })
+      ).rejects.toThrow(/Invalid account auth method/i);
+      const autoBusiness = (await addAccountHandler(null, undefined, {
+        authMethod: 'oauth-business',
+      })) as { authMethod: string; label: string };
+      expect(autoBusiness.authMethod).toBe('oauth-business');
+      expect(autoBusiness.label).toBe('enterprise@company.com');
+
+      const cancelAuthHandler = handlers.get(IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH)!;
+      expect(await cancelAuthHandler(null)).toEqual({ ok: false });
     } finally {
       cleanup();
       await core.shutdown();

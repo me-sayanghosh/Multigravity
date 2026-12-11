@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
 import {
   IPC_CHANNELS,
+  type AddAccountOptions,
   type AppEvent,
   type CreateTaskInput,
   type EffortLevel,
@@ -23,7 +24,9 @@ function createMultiGravityBridge(): MultiGravityBridge {
     downloadUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_DOWNLOAD),
     installUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_INSTALL),
     listAccounts: () => ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_LIST),
-    addAccount: (label: string) => ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_ADD, label),
+    addAccount: (label?: string, options?: AddAccountOptions) =>
+      ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_ADD, label, options),
+    cancelAccountAuth: () => ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH),
     renameAccount: (accountId: string, label: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.ACCOUNTS_RENAME, accountId, label),
     removeAccount: (accountId: string) =>
