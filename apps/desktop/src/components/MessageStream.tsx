@@ -7,9 +7,10 @@ import {
   FileDiff,
   FileText,
   Image as ImageIcon,
+  ListFilter,
   Terminal,
 } from 'lucide-react';
-import type { ChangeSet, Message, PromptAttachment } from '@multigravity/shared';
+import { getFolderDisplayName, type ChangeSet, type Message, type PromptAttachment } from '@multigravity/shared';
 import { formatRelativeTime } from '../lib/formatRelativeTime';
 import { SubagentActivityCard, type SubagentActivityItem } from './SubagentActivityCard';
 
@@ -584,7 +585,7 @@ export function MessageStream({
               {win.topSpacerPx > 0 && (
                 <div style={{ height: win.topSpacerPx, flexShrink: 0 }} aria-hidden="true" />
               )}
-              {visibleItems.map((msg) => {
+              {visibleItems.map((msg, visibleIdx) => {
                 if (msg.role === 'tool') {
                   const lines = msg.content.split('\n');
                   const firstLine = lines[0] ?? 'Tool execution';
@@ -607,44 +608,75 @@ export function MessageStream({
                   );
                 }
 
-                if (msg.role === 'user' || msg.role === 'system' || msg.role === 'approval') {
+                if (msg.role === 'user') {
                   const attached = Array.isArray(msg.metadata?.['attachments'])
                     ? (msg.metadata['attachments'] as PromptAttachment[])
                     : [];
+                  const contextTag =
+                    visibleIdx === 0 && projectFolder
+                      ? getFolderDisplayName(projectFolder)
+                      : attached[0]?.name ?? null;
+                  const initials = deriveAccountInitials(accountLabel);
+
+                  return (
+                    <article key={msg.id} className="mg-msg mg-msg--user">
+                      {contextTag && (
+                        <span className="mg-chat-context-pill" title={projectFolder ?? contextTag}>
+                          <ListFilter size={11} aria-hidden="true" />
+                          <span>{contextTag}</span>
+                        </span>
+                      )}
+                      <div className="mg-chat-user-row">
+                        <div className="mg-chat-user-bubble">
+                          {attached.length > 0 && (
+                            <div className="mg-msg-attachments" aria-label="Message attachments">
+                              {attached.map((att) =>
+                                att.kind === 'image' && att.dataBase64 ? (
+                                  <div
+                                    key={att.id}
+                                    className="mg-msg-image-thumb-wrap"
+                                    title={att.filePath ?? att.name}
+                                  >
+                                    <img
+                                      className="mg-msg-image-thumb"
+                                      src={`data:${att.mimeType || 'image/png'};base64,${att.dataBase64}`}
+                                      alt={att.name}
+                                    />
+                                  </div>
+                                ) : (
+                                  <span
+                                    key={att.id}
+                                    className="mg-msg-attachment-pill"
+                                    title={att.filePath ?? att.name}
+                                  >
+                                    {att.kind === 'image' ? (
+                                      <ImageIcon size={11} aria-hidden="true" />
+                                    ) : (
+                                      <FileText size={11} aria-hidden="true" />
+                                    )}
+                                    <span>{att.name}</span>
+                                  </span>
+                                )
+                              )}
+                            </div>
+                          )}
+                          <div className="mg-msg-content">{msg.content}</div>
+                        </div>
+                        <span
+                          className="mg-chat-avatar"
+                          aria-hidden="true"
+                          title={accountLabel}
+                        >
+                          {initials}
+                        </span>
+                      </div>
+                    </article>
+                  );
+                }
+
+                if (msg.role === 'system' || msg.role === 'approval') {
                   return (
                     <article key={msg.id} className={`mg-msg mg-msg--${msg.role}`}>
-                      {attached.length > 0 && (
-                        <div className="mg-msg-attachments" aria-label="Message attachments">
-                          {attached.map((att) =>
-                            att.kind === 'image' && att.dataBase64 ? (
-                              <div
-                                key={att.id}
-                                className="mg-msg-image-thumb-wrap"
-                                title={att.filePath ?? att.name}
-                              >
-                                <img
-                                  className="mg-msg-image-thumb"
-                                  src={`data:${att.mimeType || 'image/png'};base64,${att.dataBase64}`}
-                                  alt={att.name}
-                                />
-                              </div>
-                            ) : (
-                              <span
-                                key={att.id}
-                                className="mg-msg-attachment-pill"
-                                title={att.filePath ?? att.name}
-                              >
-                                {att.kind === 'image' ? (
-                                  <ImageIcon size={11} aria-hidden="true" />
-                                ) : (
-                                  <FileText size={11} aria-hidden="true" />
-                                )}
-                                <span>{att.name}</span>
-                              </span>
-                            )
-                          )}
-                        </div>
-                      )}
                       <div className="mg-msg-content">{msg.content}</div>
                     </article>
                   );
