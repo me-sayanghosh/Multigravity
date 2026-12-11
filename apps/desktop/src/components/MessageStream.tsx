@@ -51,9 +51,15 @@ export function extractThoughtAndBody(
   };
 }
 
-function ThoughtDisclosure({ thought }: { thought: string }) {
+function ThoughtDisclosure({
+  thought,
+  defaultOpen = false,
+}: {
+  thought: string;
+  defaultOpen?: boolean;
+}) {
   return (
-    <details className="mg-chat-thought" data-testid="chat-thought-disclosure">
+    <details open={defaultOpen} className="mg-chat-thought" data-testid="chat-thought-disclosure">
       <summary className="mg-chat-thought-summary">
         <Lightbulb size={14} aria-hidden="true" />
         <span>Thought</span>
@@ -538,6 +544,7 @@ interface MessageStreamProps {
   accountLabel: string;
   messages: Message[];
   isRunning?: boolean;
+  verbose?: boolean;
   projectFolder?: string | null;
   changeSet?: ChangeSet | null;
   defaultPinnedBottom?: boolean;
@@ -548,6 +555,7 @@ export function MessageStream({
   accountLabel,
   messages,
   isRunning = false,
+  verbose = false,
   projectFolder = null,
   changeSet = null,
   defaultPinnedBottom = true,
@@ -664,7 +672,11 @@ export function MessageStream({
                   const isFileRead = /^(?:File|Read|Viewed?)\s+/i.test(firstLine);
                   const pillLabel = firstLine.replace(/^(?:File|Read|Viewed?)\s+/i, '');
                   return (
-                    <details key={msg.id} className="mg-msg mg-msg--tool mg-chat-tool-row">
+                    <details
+                      key={msg.id}
+                      open={verbose}
+                      className="mg-msg mg-msg--tool mg-chat-tool-row"
+                    >
                       <summary className="mg-chat-tool-summary">
                         <span className="mg-chat-tool-verb">
                           {isFileRead ? (
@@ -765,7 +777,7 @@ export function MessageStream({
                   msg.id === lastAssistantId && changeSet && changeSet.files.length > 0;
                 return (
                   <article key={msg.id} className="mg-msg mg-msg--assistant">
-                    {thought && <ThoughtDisclosure thought={thought} />}
+                    {thought && <ThoughtDisclosure thought={thought} defaultOpen={verbose} />}
                     <div className="mg-md-prose">
                       {segments.map((seg, i) =>
                         seg.kind === 'code' ? (

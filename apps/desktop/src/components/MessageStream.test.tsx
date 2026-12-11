@@ -250,4 +250,34 @@ describe('MessageStream (FR6)', () => {
     expect(html).toContain('data-testid="chat-scroll-bottom"');
     expect(html).toContain('aria-label="Scroll to latest message"');
   });
+
+  it('auto-expands Thought and tool step details when verbose mode is enabled', () => {
+    const html = renderToStaticMarkup(
+      <MessageStream
+        accountLabel="Sayan Ghosh"
+        verbose
+        messages={[
+          {
+            id: 't1',
+            taskId: 'task-v',
+            role: 'tool',
+            content: 'File app.ts\nverbose output',
+            timestamp: 1,
+          },
+          {
+            id: 'a1',
+            taskId: 'task-v',
+            role: 'assistant',
+            content: '<thought>Detailed trace</thought>Done.',
+            timestamp: 2,
+          },
+        ]}
+      />
+    );
+
+    expect(html).toContain('<details open="" class="mg-msg mg-msg--tool mg-chat-tool-row">');
+    expect(html).toContain(
+      '<details open="" class="mg-chat-thought" data-testid="chat-thought-disclosure">'
+    );
+  });
 });

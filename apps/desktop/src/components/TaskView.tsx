@@ -151,6 +151,7 @@ export function TaskView({
   interfaceLayout = 'engineering',
   queuedMessageBehavior = 'queue',
   sendMessageKey = 'enter',
+  conversationSteps = 'default',
   onRefreshModels,
   onUpdateTaskModelAndEffort,
   onUpdatePermissionMode,
@@ -362,6 +363,7 @@ export function TaskView({
           accountLabel={account.label}
           messages={messages}
           isRunning={isRunning}
+          verbose={conversationSteps === 'verbose'}
           projectFolder={activeTask?.projectFolder ?? draftFolders[0]?.folderPath ?? null}
           changeSet={changeSet}
           onReviewDiff={activeTask && onOpenDiff ? () => onOpenDiff(activeTask.id) : undefined}
