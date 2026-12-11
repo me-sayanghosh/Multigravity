@@ -768,6 +768,17 @@ export function MessageStream({
               {!lastAssistantId && changeSet && changeSet.files.length > 0 && (
                 <InlineChangeSetCard changeSet={changeSet} onReviewDiff={onReviewDiff} />
               )}
+              {isRunning && (
+                <div
+                  className="mg-chat-generating"
+                  data-testid="chat-generating-indicator"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className="mg-chat-dotted-spinner" aria-hidden="true" />
+                  <span>{lastAssistantId ? 'Generating...' : 'Generating response...'}</span>
+                </div>
+              )}
             </div>
           </div>
         )}
