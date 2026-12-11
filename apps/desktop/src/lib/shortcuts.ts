@@ -41,7 +41,7 @@ export const DEFAULT_SHORTCUT_DEFINITIONS: readonly ShortcutDefinition[] = [
     id: 'new_conversation',
     label: 'New Conversation',
     category: 'navigation',
-    defaultBindings: ['⌘ + N', '⇧ + ⌘ + O', '⇧ + ⌘ + L'],
+    defaultBindings: ['⌘ + N', '⇧ + ⌘ + L'],
   },
   {
     id: 'close_tab',
@@ -144,7 +144,7 @@ export const DEFAULT_SHORTCUT_DEFINITIONS: readonly ShortcutDefinition[] = [
     id: 'toggle_shortcuts_help',
     label: 'Keyboard Shortcuts Help',
     category: 'workspace',
-    defaultBindings: ['⌘ + /'],
+    defaultBindings: ['⌘ + /', '⌘ + ?'],
   },
 ];
 

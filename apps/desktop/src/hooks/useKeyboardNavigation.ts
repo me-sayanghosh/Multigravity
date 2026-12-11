@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import type { Account, ApprovalRequestPayload } from '@multigravity/shared';
+import type { Account, ApprovalRequestPayload, ShortcutOverridesMap } from '@multigravity/shared';
+import { matchesShortcutAction } from '../lib/shortcuts';
 import type { ActiveScreen } from '../store/appStore';
 
 export interface ShortcutKeyEventLike {
@@ -27,10 +28,12 @@ export interface KeyboardNavigationOptions {
   activeScreen: ActiveScreen;
   shortcutsOpen?: boolean;
   modalOpen?: boolean;
+  shortcutOverrides?: ShortcutOverridesMap;
   pendingApprovals: ApprovalRequestPayload[];
   onSelectAccount: (accountId: string) => void;
   onNavigate: (screen: ActiveScreen) => void;
   onNewConversation?: () => void;
+  onOpenSettings?: () => void;
   onGoBack?: () => void;
   onGoForward?: () => void;
   onOpenDiff?: (taskId: string) => void;
@@ -51,10 +54,12 @@ export function handleGlobalShortcut(
     activeScreen,
     shortcutsOpen = false,
     modalOpen = false,
+    shortcutOverrides,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onNewConversation,
+    onOpenSettings,
     onGoBack,
     onGoForward,
     onOpenDiff,
@@ -66,7 +71,7 @@ export function handleGlobalShortcut(
   const mod = Boolean(event.metaKey || event.ctrlKey);
   const anyOverlayOpen = shortcutsOpen || modalOpen;
 
-  if (mod && !event.altKey && (event.key === '/' || event.key === '?')) {
+  if (matchesShortcutAction('toggle_shortcuts_help', event, shortcutOverrides)) {
     if (onToggleShortcutsHelp) {
       event.preventDefault();
       onToggleShortcutsHelp();
@@ -116,7 +121,7 @@ export function handleGlobalShortcut(
     return false;
   }
 
-  if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'n') {
+  if (matchesShortcutAction('new_conversation', event, shortcutOverrides)) {
     if (onNewConversation) {
       event.preventDefault();
       onNewConversation();
@@ -125,7 +130,7 @@ export function handleGlobalShortcut(
     return false;
   }
 
-  if (event.altKey && !mod && !event.shiftKey && event.key === 'ArrowLeft') {
+  if (matchesShortcutAction('go_back', event, shortcutOverrides)) {
     if (onGoBack) {
       event.preventDefault();
       onGoBack();
@@ -134,7 +139,7 @@ export function handleGlobalShortcut(
     return false;
   }
 
-  if (event.altKey && !mod && !event.shiftKey && event.key === 'ArrowRight') {
+  if (matchesShortcutAction('go_forward', event, shortcutOverrides)) {
     if (onGoForward) {
       event.preventDefault();
       onGoForward();
@@ -143,7 +148,7 @@ export function handleGlobalShortcut(
     return false;
   }
 
-  if (mod && event.shiftKey && event.key.toLowerCase() === 'y') {
+  if (matchesShortcutAction('open_history', event, shortcutOverrides)) {
     event.preventDefault();
     onNavigate('history');
     return true;
@@ -155,19 +160,23 @@ export function handleGlobalShortcut(
     return true;
   }
 
-  if (mod && event.shiftKey && event.key.toLowerCase() === 'o') {
+  if (matchesShortcutAction('open_overview', event, shortcutOverrides)) {
     event.preventDefault();
     onNavigate('overview');
     return true;
   }
 
-  if (mod && !event.shiftKey && event.key === ',') {
+  if (matchesShortcutAction('open_settings', event, shortcutOverrides)) {
     event.preventDefault();
-    onNavigate('accounts');
+    if (onOpenSettings) {
+      onOpenSettings();
+    } else {
+      onNavigate('accounts');
+    }
     return true;
   }
 
-  if (mod && !event.shiftKey && event.key.toLowerCase() === 'd') {
+  if (matchesShortcutAction('review_diff', event, shortcutOverrides)) {
     if (activeScreen === 'task' && activeTaskId && onOpenDiff) {
       event.preventDefault();
       onOpenDiff(activeTaskId);
@@ -210,10 +219,12 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
     activeScreen,
     shortcutsOpen,
     modalOpen,
+    shortcutOverrides,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onNewConversation,
+    onOpenSettings,
     onGoBack,
     onGoForward,
     onOpenDiff,
@@ -232,10 +243,12 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
         activeScreen,
         shortcutsOpen,
         modalOpen,
+        shortcutOverrides,
         pendingApprovals,
         onSelectAccount,
         onNavigate,
         onNewConversation,
+        onOpenSettings,
         onGoBack,
         onGoForward,
         onOpenDiff,
@@ -255,10 +268,12 @@ export function useKeyboardNavigation(options: KeyboardNavigationOptions): void 
     activeScreen,
     shortcutsOpen,
     modalOpen,
+    shortcutOverrides,
     pendingApprovals,
     onSelectAccount,
     onNavigate,
     onNewConversation,
+    onOpenSettings,
     onGoBack,
     onGoForward,
     onOpenDiff,

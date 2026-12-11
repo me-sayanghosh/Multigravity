@@ -352,4 +352,45 @@ describe('useKeyboardNavigation & AccountRail keyboard navigation', () => {
     ).toBe(true);
     expect(onNavigate).toHaveBeenCalledWith('scheduled');
   });
+
+  it('supports custom shortcut overrides and onOpenSettings callback on Cmd+,', () => {
+    const onOpenSettings = vi.fn();
+    const onNavigate = vi.fn();
+    const preventDefault = vi.fn();
+
+    expect(
+      handleGlobalShortcut(
+        { key: ',', metaKey: true, preventDefault },
+        {
+          accounts,
+          activeAccountId: 'acc-1',
+          activeTaskId: 't1',
+          activeScreen: 'task',
+          pendingApprovals: [],
+          onSelectAccount: vi.fn(),
+          onNavigate,
+          onOpenSettings,
+        }
+      )
+    ).toBe(true);
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+
+    expect(
+      handleGlobalShortcut(
+        { key: 'P', metaKey: true, shiftKey: true, preventDefault },
+        {
+          accounts,
+          activeAccountId: 'acc-1',
+          activeTaskId: 't1',
+          activeScreen: 'task',
+          pendingApprovals: [],
+          shortcutOverrides: { open_settings: ['⇧ + ⌘ + P'] },
+          onSelectAccount: vi.fn(),
+          onNavigate,
+          onOpenSettings,
+        }
+      )
+    ).toBe(true);
+    expect(onOpenSettings).toHaveBeenCalledTimes(2);
+  });
 });
