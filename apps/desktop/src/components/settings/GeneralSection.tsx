@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Briefcase, Wrench } from 'lucide-react';
+import { Briefcase, Info, Wrench } from 'lucide-react';
 import {
   APP_NAME,
   DEFAULT_NETWORK_ACCESS_RULES,
@@ -9,12 +9,15 @@ import {
   type AppSettings,
   type InterfaceLayout,
   type LocalPermissionMode,
+  type QueuedMessageBehavior,
+  type SendMessageKey,
 } from '@multigravity/shared';
 import {
   SettingsActionButton,
   SettingsGroup,
   SettingsRow,
   SettingsSectionHeader,
+  SettingsSegmented,
   SettingsSelect,
   SettingsToggle,
 } from './SettingsControls';
@@ -25,7 +28,11 @@ export interface GeneralSectionProps {
   onOpenShortcuts?: () => void;
 }
 
-export function GeneralSection({ settings, onUpdateSettings }: GeneralSectionProps) {
+export function GeneralSection({
+  settings,
+  onUpdateSettings,
+  onOpenShortcuts,
+}: GeneralSectionProps) {
   const [learnMoreOpen, setLearnMoreOpen] = useState(false);
   const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
   const [networkDrawerOpen, setNetworkDrawerOpen] = useState(false);
@@ -33,6 +40,8 @@ export function GeneralSection({ settings, onUpdateSettings }: GeneralSectionPro
 
   const layout: InterfaceLayout = settings.interfaceLayout ?? 'engineering';
   const permissionMode: LocalPermissionMode = settings.permissionMode ?? 'default';
+  const queuedBehavior: QueuedMessageBehavior = settings.queuedMessageBehavior ?? 'queue';
+  const sendKey: SendMessageKey = settings.sendMessageKey ?? 'enter';
   const toolPerms = settings.toolPermissions ?? DEFAULT_TOOL_PERMISSIONS;
   const networkRules = settings.networkRules ?? DEFAULT_NETWORK_ACCESS_RULES;
 
@@ -313,6 +322,54 @@ export function GeneralSection({ settings, onUpdateSettings }: GeneralSectionPro
             )}
           </div>
         )}
+      </SettingsGroup>
+
+      <SettingsGroup title="Input Box">
+        <SettingsRow
+          title="Queued messages"
+          description="Configure when follow-up messages are sent."
+          meta={
+            <button
+              type="button"
+              className="mgs-inline-link mgs-row-meta"
+              style={{ color: 'var(--text-muted)', marginTop: 0 }}
+              title="Open keyboard shortcuts"
+              onClick={() => onOpenShortcuts?.()}
+            >
+              <span>Keyboard shortcuts</span>
+              <Info size={12} aria-hidden="true" />
+            </button>
+          }
+          control={
+            <SettingsSegmented
+              value={queuedBehavior}
+              ariaLabel="Queued messages"
+              options={[
+                { value: 'queue', label: 'Queue' },
+                { value: 'send_immediately', label: 'Send Immediately' },
+              ]}
+              onChange={(val) =>
+                void onUpdateSettings({ queuedMessageBehavior: val as QueuedMessageBehavior })
+              }
+            />
+          }
+        />
+
+        <SettingsRow
+          title="Send message"
+          description="Choose which key sends a message in the chat composer."
+          control={
+            <SettingsSegmented
+              value={sendKey}
+              ariaLabel="Send message"
+              options={[
+                { value: 'enter', label: 'Enter' },
+                { value: 'cmd_enter', label: 'Cmd+Enter' },
+              ]}
+              onChange={(val) => void onUpdateSettings({ sendMessageKey: val as SendMessageKey })}
+            />
+          }
+        />
       </SettingsGroup>
     </div>
   );
