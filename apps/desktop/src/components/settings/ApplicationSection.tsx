@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { QrCode } from 'lucide-react';
 import {
   APP_NAME,
   type AppSettings,
@@ -38,7 +40,58 @@ export interface ApplicationSectionProps {
   onOpenAccounts?: () => void;
 }
 
-export function ApplicationSection({ settings, onUpdateSettings }: ApplicationSectionProps) {
+export function ApplicationSection({
+  settings,
+  onUpdateSettings,
+  onCreatePairing,
+}: ApplicationSectionProps) {
+  const remoteEnabled = Boolean(settings.remoteControlEnabled);
+  const [deviceNameDraft, setDeviceNameDraft] = useState(settings.deviceName ?? '');
+  const [pairing, setPairing] = useState<RemotePairingPayload | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    setDeviceNameDraft(settings.deviceName ?? '');
+  }, [settings.deviceName]);
+
+  useEffect(() => {
+    if (!remoteEnabled || pairing) return;
+    let active = true;
+    void onCreatePairing()
+      .then((res) => {
+        if (active) setPairing(res);
+      })
+      .catch(() => {
+        // Ignore pairing preview error if offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [remoteEnabled, pairing, onCreatePairing]);
+
+  const handleToggleRemoteControl = async (enabled: boolean) => {
+    await onUpdateSettings({ remoteControlEnabled: enabled });
+    if (enabled && !pairing) {
+      try {
+        setPairing(await onCreatePairing());
+      } catch {
+        // handled quietly in preview card
+      }
+    }
+  };
+
+  const handleCopyRemoteLink = async () => {
+    const link = pairing?.pairingUrl;
+    if (!link || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
   return (
     <div className="mgs-section-stack" data-testid="settings-section-application">
       <SettingsSectionHeader title="Application" subtitle={`Manage ${APP_NAME} app settings.`} />
@@ -67,6 +120,59 @@ export function ApplicationSection({ settings, onUpdateSettings }: ApplicationSe
             />
           }
         />
+      </SettingsGroup>
+
+      <SettingsGroup title="Remote Control">
+        <SettingsRow
+          title="Enable Remote Control"
+          description="Work with local agents from another device."
+          control={
+            <SettingsToggle
+              checked={remoteEnabled}
+              ariaLabel="Enable Remote Control"
+              onChange={(next) => void handleToggleRemoteControl(next)}
+            />
+          }
+        />
+
+        {remoteEnabled && (
+          <div className="mgs-remote-device-row" data-testid="mgs-remote-device-card">
+            <div className="mgs-remote-device-left">
+              <div className="mgs-row-title">Device name</div>
+              <input
+                type="text"
+                aria-label="Device name"
+                className="mgs-device-pill-input"
+                value={deviceNameDraft}
+                placeholder="local-device"
+                onChange={(e) => setDeviceNameDraft(e.target.value)}
+                onBlur={() => {
+                  const trimmed = deviceNameDraft.trim();
+                  if (trimmed && trimmed !== (settings.deviceName ?? '')) {
+                    void onUpdateSettings({ deviceName: trimmed });
+                  }
+                }}
+              />
+              <div className="mgs-row-desc">
+                Scan the code to open this device in Remote Control, or{' '}
+                <button
+                  type="button"
+                  className="mgs-inline-link"
+                  onClick={() => void handleCopyRemoteLink()}
+                >
+                  {copiedLink ? 'copied!' : 'copy link.'}
+                </button>
+              </div>
+            </div>
+            <div className="mgs-qr-box" aria-label="Remote pairing QR code">
+              {pairing?.qrDataUrl ? (
+                <img src={pairing.qrDataUrl} alt="Remote pairing QR" className="mgs-qr-img" />
+              ) : (
+                <QrCode size={48} color="#111318" aria-hidden="true" />
+              )}
+            </div>
+          </div>
+        )}
       </SettingsGroup>
     </div>
   );
