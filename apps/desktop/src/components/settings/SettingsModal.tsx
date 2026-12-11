@@ -14,11 +14,11 @@ import type {
   UpdateStatePayload,
 } from '@multigravity/shared';
 import { getNextTrapIndex, restoreFocusTarget } from '../ShortcutHelpModal';
-import { SettingsSectionHeader } from './SettingsControls';
-import { AppearanceSection } from './AppearanceSection';
 import { ApplicationSection } from './ApplicationSection';
+import { AppearanceSection } from './AppearanceSection';
 import { BrowserSection } from './BrowserSection';
 import { ConversationsSection } from './ConversationsSection';
+import { FeedbackSection, SettingsAccountsSection } from './FeedbackAndAccountsSections';
 import { GeneralSection } from './GeneralSection';
 import { ModelsSection } from './ModelsSection';
 import { NotificationsSection } from './NotificationsSection';
@@ -247,10 +247,21 @@ export function SettingsModal(props: SettingsModalProps) {
                 accounts={props.accounts}
                 onSelectConversation={props.onSelectConversation}
               />
+            ) : activeTab === 'feedback' ? (
+              <FeedbackSection
+                appVersion={props.appVersion}
+                onExportDiagnostics={props.onExportDiagnostics}
+                onOpenExternalUrl={props.onOpenExternalUrl}
+              />
             ) : (
-              <SettingsSectionHeader
-                title={activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
-                subtitle="Loading section controls..."
+              <SettingsAccountsSection
+                accounts={props.accounts}
+                engineHealth={props.engineHealth}
+                settings={props.settings}
+                onAddAccount={props.onAddAccount}
+                onRenameAccount={props.onRenameAccount}
+                onReauthAccount={props.onReauthAccount}
+                onRemoveAccount={props.onRemoveAccount}
               />
             )}
           </div>
