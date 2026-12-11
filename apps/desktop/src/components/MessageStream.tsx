@@ -170,6 +170,12 @@ function renderInlineMarkdown(text: string): ReactNode[] {
               {label}
             </a>
           );
+        } else if (label.startsWith('#') || /^\d+$/.test(label)) {
+          nodes.push(
+            <span key={key++} className="mg-file-pill">
+              <span>{label}</span>
+            </span>
+          );
         } else {
           nodes.push(label);
         }

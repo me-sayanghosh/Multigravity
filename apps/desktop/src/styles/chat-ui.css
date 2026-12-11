@@ -288,6 +288,25 @@
   color: var(--text-muted);
 }
 
+.mg-msg--assistant .mg-file-pill {
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--mg-chat-tool-pill-bg);
+  border: 1px solid var(--mg-chat-tool-pill-border);
+  color: var(--text-primary);
+  font-size: 11.5px;
+}
+
+.mg-msg--assistant .mg-turn-footer {
+  opacity: 0.45;
+  transition: opacity 140ms ease;
+}
+
+.mg-msg--assistant:hover .mg-turn-footer,
+.mg-msg--assistant:focus-within .mg-turn-footer {
+  opacity: 1;
+}
+
 /* Results / Sources List Card (Matching Bottom Results List) */
 .mg-chat-results {
   margin-top: 6px;
