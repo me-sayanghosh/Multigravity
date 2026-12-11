@@ -50,7 +50,8 @@ jobs:
             export CSC_KEY_PASSWORD="${MAC_CSC_KEY_PASSWORD}"
             npm run pack:mac --workspace=@multigravity/desktop -- --publish always
           else
-            npm run pack:dir --workspace=@multigravity/desktop
+            export SKIP_NOTARIZE=1
+            npm run pack:mac --workspace=@multigravity/desktop
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -84,7 +85,7 @@ jobs:
             $env:CSC_KEY_PASSWORD = $env:WIN_CSC_KEY_PASSWORD
             npm run pack:win --workspace=@multigravity/desktop -- --publish always
           } else {
-            npm run pack:dir --workspace=@multigravity/desktop
+            npm run pack:win --workspace=@multigravity/desktop
           }
         shell: pwsh
       - uses: actions/upload-artifact@v4
