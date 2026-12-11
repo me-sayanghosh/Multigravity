@@ -15,6 +15,7 @@ import type {
 } from '@multigravity/shared';
 import { getNextTrapIndex, restoreFocusTarget } from '../ShortcutHelpModal';
 import { SettingsSectionHeader } from './SettingsControls';
+import { GeneralSection } from './GeneralSection';
 import { SETTINGS_CORE_NAV_ITEMS, SettingsSidebar, type SettingsTabId } from './SettingsSidebar';
 
 export interface SettingsModalProps {
@@ -167,10 +168,18 @@ export function SettingsModal(props: SettingsModalProps) {
           </button>
 
           <div className="mgs-content" role="tabpanel">
-            <SettingsSectionHeader
-              title={activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
-              subtitle="Loading section controls..."
-            />
+            {activeTab === 'general' ? (
+              <GeneralSection
+                settings={props.settings}
+                onUpdateSettings={props.onUpdateSettings}
+                onOpenShortcuts={() => setActiveTab('shortcuts')}
+              />
+            ) : (
+              <SettingsSectionHeader
+                title={activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
+                subtitle="Loading section controls..."
+              />
+            )}
           </div>
         </div>
       </div>

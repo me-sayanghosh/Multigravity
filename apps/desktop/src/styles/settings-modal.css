@@ -250,6 +250,12 @@
   gap: 26px;
 }
 
+.mgs-section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .mgs-section-header {
   display: flex;
   flex-direction: column;
