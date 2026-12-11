@@ -3,7 +3,14 @@ import {
   ACCOUNT_AUTH_METHODS,
   ACCOUNT_STATUSES,
   ACCOUNT_STATUS_META,
+  clampVolumePercent,
+  DARK_THEME_PRESETS,
+  DEFAULT_APPEARANCE_SETTINGS,
+  DEFAULT_BROWSER_SETTINGS,
   DEFAULT_IGNORE_PATTERNS,
+  DEFAULT_NETWORK_ACCESS_RULES,
+  DEFAULT_TOOL_PERMISSIONS,
+  DEFAULT_VOICE_SETTINGS,
   deriveDefaultAccountLabel,
   formatDisplayNameFromEmail,
   getErrorMessage,
@@ -11,10 +18,18 @@ import {
   inferAttachmentKindAndMime,
   isAccountAuthMethod,
   isAccountStatus,
+  isAppearanceContrastMode,
+  isAppearanceThemeMode,
+  isConversationStepDetail,
   isGenericAccountLabel,
+  isInterfaceLayout,
   isLocalPermissionMode,
+  isQueuedMessageBehavior,
+  isSendMessageKey,
+  LIGHT_THEME_PRESETS,
   LOCAL_PERMISSION_META,
   LOCAL_PERMISSION_MODES,
+  normalizeHexColor,
   type Account,
   type AccountProject,
   type ChangeSet,
@@ -203,5 +218,48 @@ describe('core domain entities and account statuses', () => {
     expect(isGenericAccountLabel('Google Account')).toBe(true);
     expect(isGenericAccountLabel('user@gmail.com')).toBe(true);
     expect(isGenericAccountLabel('Sayan Ghosh')).toBe(false);
+  });
+
+  it('validates settings layout, input, appearance presets, volume clamp, and hex colors', () => {
+    expect(isInterfaceLayout('knowledge')).toBe(true);
+    expect(isInterfaceLayout('engineering')).toBe(true);
+    expect(isInterfaceLayout('invalid')).toBe(false);
+
+    expect(isQueuedMessageBehavior('queue')).toBe(true);
+    expect(isQueuedMessageBehavior('send_immediately')).toBe(true);
+    expect(isQueuedMessageBehavior('later')).toBe(false);
+
+    expect(isSendMessageKey('enter')).toBe(true);
+    expect(isSendMessageKey('cmd_enter')).toBe(true);
+    expect(isSendMessageKey('tab')).toBe(false);
+
+    expect(isConversationStepDetail('default')).toBe(true);
+    expect(isConversationStepDetail('verbose')).toBe(true);
+    expect(isConversationStepDetail('quiet')).toBe(false);
+
+    expect(isAppearanceThemeMode('system')).toBe(true);
+    expect(isAppearanceThemeMode('light')).toBe(true);
+    expect(isAppearanceThemeMode('dark')).toBe(true);
+    expect(isAppearanceThemeMode('neon')).toBe(false);
+
+    expect(isAppearanceContrastMode('default')).toBe(true);
+    expect(isAppearanceContrastMode('strong')).toBe(true);
+    expect(isAppearanceContrastMode('weak')).toBe(false);
+
+    expect(clampVolumePercent(145)).toBe(100);
+    expect(clampVolumePercent(-12)).toBe(0);
+    expect(clampVolumePercent(72.6)).toBe(73);
+    expect(clampVolumePercent('bad', 80)).toBe(80);
+
+    expect(normalizeHexColor('#2f75c3', '#000000')).toBe('#2F75C3');
+    expect(normalizeHexColor('bad-hex', '#FFFFFF')).toBe('#FFFFFF');
+
+    expect(DEFAULT_TOOL_PERMISSIONS.terminal).toBe(true);
+    expect(DEFAULT_NETWORK_ACCESS_RULES.mode).toBe('allow_all');
+    expect(DEFAULT_VOICE_SETTINGS.voice).toBe('Fola');
+    expect(DEFAULT_APPEARANCE_SETTINGS.fontSize).toBe(14);
+    expect(DEFAULT_BROWSER_SETTINGS.restoreFocusOnOAuth).toBe(true);
+    expect(LIGHT_THEME_PRESETS['Default Light']?.accent).toBe('#2F75C3');
+    expect(DARK_THEME_PRESETS['Default Dark']?.background).toBe('#070708');
   });
 });

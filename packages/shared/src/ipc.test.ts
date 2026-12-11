@@ -39,7 +39,12 @@ describe('IPC contracts and Event Bus payloads', () => {
     expect(IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT).toBe('mg:folders:connect-account');
     expect(IPC_CHANNELS.TASKS_UPDATE_PERMISSION).toBe('mg:tasks:update-permission');
     expect(IPC_CHANNELS.SHELL_OPEN_EXTERNAL).toBe('mg:shell:open-external');
+    expect(IPC_CHANNELS.SYSTEM_OPEN_NOTIFICATION_PREFS).toBe('mg:system:open-notification-prefs');
     expect(IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH).toBe('mg:accounts:cancel-auth');
     expect(DEFAULT_APP_SETTINGS.permissionMode).toBe('default');
+    expect(DEFAULT_APP_SETTINGS.interfaceLayout).toBe('engineering');
+    expect(DEFAULT_APP_SETTINGS.notificationsEnabled).toBe(true);
+    expect(DEFAULT_APP_SETTINGS.appearance?.theme).toBe('dark');
+    expect(DEFAULT_APP_SETTINGS.voiceMode?.voice).toBe('Fola');
   });
 });
