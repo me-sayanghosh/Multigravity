@@ -16,12 +16,16 @@ import {
   type Account,
   type ApprovalRequestPayload,
   type ChangeSet,
+  type ConversationStepDetail,
   type EffortLevel,
+  type InterfaceLayout,
   type LocalPermissionMode,
   type Message,
   type ModelDescriptor,
   type PromptAttachment,
+  type QueuedMessageBehavior,
   type QueuedTaskItem,
+  type SendMessageKey,
   type Task,
   type TokenMeterSnapshot,
   type WorkspaceFileSuggestion,
@@ -60,6 +64,10 @@ interface TaskViewProps {
   draftAttachments?: PromptAttachment[];
   folderFiles?: WorkspaceFileSuggestion[];
   defaultPermissionMode?: LocalPermissionMode;
+  interfaceLayout?: InterfaceLayout;
+  queuedMessageBehavior?: QueuedMessageBehavior;
+  sendMessageKey?: SendMessageKey;
+  conversationSteps?: ConversationStepDetail;
   onRefreshModels?: () => Promise<void> | void;
   onUpdateTaskModelAndEffort?: (
     taskId: string,
@@ -129,6 +137,9 @@ export function TaskView({
   draftAttachments = [],
   folderFiles = [],
   defaultPermissionMode = 'default',
+  interfaceLayout = 'engineering',
+  queuedMessageBehavior = 'queue',
+  sendMessageKey = 'enter',
   onRefreshModels,
   onUpdateTaskModelAndEffort,
   onUpdatePermissionMode,
@@ -217,7 +228,9 @@ export function TaskView({
     if (!effectivePrompt || submitting) return;
     setSubmitting(true);
     try {
-      if (activeTask) {
+      if (activeTask && isRunning && queuedMessageBehavior === 'queue' && onEnqueueTask) {
+        await onEnqueueTask(effectivePrompt, selectedModel, selectedEffort);
+      } else if (activeTask) {
         await onSendPrompt(activeTask.id, effectivePrompt, draftAttachments);
       } else {
         await onCreateAndSend(effectivePrompt, selectedModel, selectedEffort, draftAttachments);
@@ -271,6 +284,13 @@ export function TaskView({
     if ((e.key === 'Tab' || e.key === 'Enter') && filteredSlash.length > 0 && slashMatch) {
       e.preventDefault();
       applySlashCommand(filteredSlash[0]!.command);
+      return;
+    }
+    if (sendMessageKey === 'cmd_enter') {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        void submitPrompt();
+      }
       return;
     }
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -530,12 +550,14 @@ export function TaskView({
               </div>
             </div>
           </form>
-          <WorktreeModePicker
-            mode={executionMode}
-            branchName="main"
-            locked={Boolean(activeTask)}
-            onChangeMode={setExecutionMode}
-          />
+          {interfaceLayout !== 'knowledge' && (
+            <WorktreeModePicker
+              mode={executionMode}
+              branchName="main"
+              locked={Boolean(activeTask)}
+              onChangeMode={setExecutionMode}
+            />
+          )}
         </div>
       </div>
     </section>

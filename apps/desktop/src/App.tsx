@@ -524,24 +524,27 @@ export function App() {
             )}
           </div>
           <div className="mg-topbar-right">
-            {activeAccount && activeTask && activeScreen === 'task' && (
-              <>
-                <button
-                  type="button"
-                  className="mg-btn mg-btn--ghost mg-btn--compact"
-                  onClick={() => void openEditorForTask(activeTask.id)}
-                >
-                  Code Editor
-                </button>
-                <button
-                  type="button"
-                  className="mg-btn mg-btn--ghost mg-btn--compact"
-                  onClick={() => void handleOpenDiff(activeTask.id)}
-                >
-                  Review Diff
-                </button>
-              </>
-            )}
+            {settings.interfaceLayout !== 'knowledge' &&
+              activeAccount &&
+              activeTask &&
+              activeScreen === 'task' && (
+                <>
+                  <button
+                    type="button"
+                    className="mg-btn mg-btn--ghost mg-btn--compact"
+                    onClick={() => void openEditorForTask(activeTask.id)}
+                  >
+                    Code Editor
+                  </button>
+                  <button
+                    type="button"
+                    className="mg-btn mg-btn--ghost mg-btn--compact"
+                    onClick={() => void handleOpenDiff(activeTask.id)}
+                  >
+                    Review Diff
+                  </button>
+                </>
+              )}
             <StatusBadge status={engineHealth?.compatible ? 'done' : 'idle'} compact />
             <span data-testid="ipc-status" className="mg-ipc-status">
               {booted
@@ -826,6 +829,10 @@ export function App() {
           draftAttachments={activeAttachments}
           folderFiles={activeFolderFiles}
           defaultPermissionMode={settings.permissionMode ?? 'default'}
+          interfaceLayout={settings.interfaceLayout ?? 'engineering'}
+          queuedMessageBehavior={settings.queuedMessageBehavior ?? 'queue'}
+          sendMessageKey={settings.sendMessageKey ?? 'enter'}
+          conversationSteps={settings.appearance?.conversationSteps ?? 'default'}
           onRefreshModels={() => void handleRefreshModels()}
           onUpdateTaskModelAndEffort={handleUpdateTaskModelAndEffort}
           onUpdatePermissionMode={handleUpdatePermissionMode}
