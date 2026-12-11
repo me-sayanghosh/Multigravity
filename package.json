@@ -8,8 +8,12 @@
     "apps/*"
   ],
   "scripts": {
+    "start": "npm run start --workspace=@multigravity/desktop",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
+    "pack:mac": "npm run build --workspace=@multigravity/desktop && npm run pack:mac --workspace=@multigravity/desktop",
+    "pack:win": "npm run build --workspace=@multigravity/desktop && npm run pack:win --workspace=@multigravity/desktop",
+    "pack:linux": "npm run build --workspace=@multigravity/desktop && npm run pack:linux --workspace=@multigravity/desktop",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
