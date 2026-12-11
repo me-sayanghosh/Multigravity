@@ -15,6 +15,7 @@ import type {
 } from '@multigravity/shared';
 import { getNextTrapIndex, restoreFocusTarget } from '../ShortcutHelpModal';
 import { SettingsSectionHeader } from './SettingsControls';
+import { AppearanceSection } from './AppearanceSection';
 import { ApplicationSection } from './ApplicationSection';
 import { GeneralSection } from './GeneralSection';
 import { SETTINGS_CORE_NAV_ITEMS, SettingsSidebar, type SettingsTabId } from './SettingsSidebar';
@@ -198,6 +199,11 @@ export function SettingsModal(props: SettingsModalProps) {
                 onUpdatePairedDeviceTtl={props.onUpdatePairedDeviceTtl}
                 onRevokePairedDevice={props.onRevokePairedDevice}
                 onOpenAccounts={() => setActiveTab('accounts')}
+              />
+            ) : activeTab === 'appearance' ? (
+              <AppearanceSection
+                settings={props.settings}
+                onUpdateSettings={props.onUpdateSettings}
               />
             ) : (
               <SettingsSectionHeader
