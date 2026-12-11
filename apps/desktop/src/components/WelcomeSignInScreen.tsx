@@ -18,6 +18,7 @@ import {
 export interface WelcomeSignInScreenProps {
   engineHealth: EngineHealthStatus | null;
   customAgyPath?: string | null;
+  defaultTroubleOpen?: boolean;
   onSignIn: (authMethod: AccountAuthMethod) => Promise<void> | void;
   onCancelSignIn?: () => Promise<void> | void;
   onRecheckEngine?: () => Promise<void> | void;
@@ -69,13 +70,14 @@ function GoogleGIcon() {
 export function WelcomeSignInScreen({
   engineHealth,
   customAgyPath = null,
+  defaultTroubleOpen = false,
   onSignIn,
   onCancelSignIn,
   onRecheckEngine,
   onSaveCustomAgyPath,
   onOpenExternalUrl,
 }: WelcomeSignInScreenProps) {
-  const [troubleOpen, setTroubleOpen] = useState(false);
+  const [troubleOpen, setTroubleOpen] = useState(defaultTroubleOpen);
   const [pendingMethod, setPendingMethod] = useState<AccountAuthMethod | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [customPathDraft, setCustomPathDraft] = useState(customAgyPath ?? '');

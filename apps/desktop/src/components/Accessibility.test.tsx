@@ -33,6 +33,7 @@ import { ShortcutHelpModal } from './ShortcutHelpModal';
 import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
 import { VoiceDictationButton } from './VoiceDictationButton';
+import { WelcomeSignInScreen } from './WelcomeSignInScreen';
 import { WorkspaceCodeEditor } from './WorkspaceCodeEditor';
 import { WorkspacePresetsPanel } from './WorkspacePresetsPanel';
 import { WorkspaceTrustDialog } from './WorkspaceTrustDialog';
@@ -457,5 +458,22 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
     const schedHtml = renderToStaticMarkup(<ScheduledTasksScreen />);
     expect(schedHtml).toContain('aria-label="Scheduled Tasks"');
     expect(schedHtml).toContain('role="switch"');
+
+    const welcomeHtml = renderToStaticMarkup(
+      <WelcomeSignInScreen
+        engineHealth={{
+          installed: true,
+          binaryPath: '/usr/local/bin/agy',
+          version: '1.5.28',
+          pinnedVersion: '1.5.19',
+          compatible: true,
+        }}
+        defaultTroubleOpen
+        onSignIn={() => {}}
+      />
+    );
+    expect(welcomeHtml).toContain('aria-label="Welcome to Multi-Gravity"');
+    expect(welcomeHtml).toContain('aria-label="Sign-in troubleshooting"');
+    expect(welcomeHtml).toContain('aria-expanded="true"');
   });
 });
