@@ -84,6 +84,9 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await expect(page.locator('.mg-file-attachment-chip')).toContainText('auth.ts');
 
       await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.locator('.mg-chat-context-pill')).toContainText('payments-api');
+      await expect(page.locator('.mg-chat-user-bubble')).toContainText('/plan Audit @src/auth.ts');
+      await expect(page.locator('.mg-chat-avatar')).toHaveText('WP');
       await expect(page.getByText('Approval needed')).toBeVisible();
       await page.getByRole('button', { name: 'Approve' }).click();
       await expect(page.getByText(/Echo: \/plan Audit @src\/auth\.ts/)).toBeVisible();
