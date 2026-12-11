@@ -13,7 +13,12 @@ import {
   ListFilter,
   Terminal,
 } from 'lucide-react';
-import { getFolderDisplayName, type ChangeSet, type Message, type PromptAttachment } from '@multigravity/shared';
+import {
+  getFolderDisplayName,
+  type ChangeSet,
+  type Message,
+  type PromptAttachment,
+} from '@multigravity/shared';
 import { formatRelativeTime } from '../lib/formatRelativeTime';
 import { SubagentActivityCard, type SubagentActivityItem } from './SubagentActivityCard';
 
@@ -28,7 +33,9 @@ export function extractThoughtAndBody(
         ? metadata['thinking'].trim()
         : '';
 
-  const tagMatch = content.match(/^\s*<(?:thought|thinking)>([\s\S]*?)<\/(?:thought|thinking)>\s*/i);
+  const tagMatch = content.match(
+    /^\s*<(?:thought|thinking)>([\s\S]*?)<\/(?:thought|thinking)>\s*/i
+  );
   if (tagMatch) {
     const extracted = (tagMatch[1] ?? '').trim();
     const body = content.slice(tagMatch[0].length);
@@ -689,7 +696,7 @@ export function MessageStream({
                   const contextTag =
                     visibleIdx === 0 && projectFolder
                       ? getFolderDisplayName(projectFolder)
-                      : attached[0]?.name ?? null;
+                      : (attached[0]?.name ?? null);
                   const initials = deriveAccountInitials(accountLabel);
 
                   return (
@@ -736,11 +743,7 @@ export function MessageStream({
                           )}
                           <div className="mg-msg-content">{msg.content}</div>
                         </div>
-                        <span
-                          className="mg-chat-avatar"
-                          aria-hidden="true"
-                          title={accountLabel}
-                        >
+                        <span className="mg-chat-avatar" aria-hidden="true" title={accountLabel}>
                           {initials}
                         </span>
                       </div>

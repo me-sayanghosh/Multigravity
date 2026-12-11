@@ -227,7 +227,8 @@ describe('MessageStream (FR6)', () => {
             id: 'a-1',
             taskId: 't-chat',
             role: 'assistant',
-            content: '<thought>Synthesizing workflow</thought>### Shaping the AI Chat Experience\n- Clear hierarchy [#2](ref:2)',
+            content:
+              '<thought>Synthesizing workflow</thought>### Shaping the AI Chat Experience\n- Clear hierarchy [#2](ref:2)',
             timestamp: 3,
           },
         ]}
