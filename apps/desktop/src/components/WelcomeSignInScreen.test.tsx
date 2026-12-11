@@ -52,4 +52,26 @@ describe('WelcomeSignInScreen', () => {
     expect(html).toContain('Re-check CLI');
     expect(html).toContain('Antigravity Help');
   });
+
+  it('renders inline loading spinner beside Continue in Browser without a separate pending box', () => {
+    const html = renderToStaticMarkup(
+      <WelcomeSignInScreen
+        engineHealth={{
+          installed: true,
+          binaryPath: '/usr/local/bin/agy',
+          version: '1.5.28',
+          pinnedVersion: '1.5.19',
+          compatible: true,
+        }}
+        defaultPendingMethod="oauth-personal"
+        onSignIn={() => {}}
+      />
+    );
+
+    expect(html).toContain('Continue in Browser...');
+    expect(html).toContain('data-testid="welcome-browser-loader"');
+    expect(html).toContain('mg-welcome-btn-ring');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).not.toContain('mg-welcome-pending');
+  });
 });

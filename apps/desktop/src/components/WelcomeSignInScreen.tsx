@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-} from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, RefreshCw } from 'lucide-react';
 import {
   APP_NAME,
   getErrorMessage,
@@ -19,6 +11,7 @@ export interface WelcomeSignInScreenProps {
   engineHealth: EngineHealthStatus | null;
   customAgyPath?: string | null;
   defaultTroubleOpen?: boolean;
+  defaultPendingMethod?: AccountAuthMethod | null;
   onSignIn: (authMethod: AccountAuthMethod) => Promise<void> | void;
   onCancelSignIn?: () => Promise<void> | void;
   onRecheckEngine?: () => Promise<void> | void;
@@ -71,6 +64,7 @@ export function WelcomeSignInScreen({
   engineHealth,
   customAgyPath = null,
   defaultTroubleOpen = false,
+  defaultPendingMethod = null,
   onSignIn,
   onCancelSignIn,
   onRecheckEngine,
@@ -78,7 +72,9 @@ export function WelcomeSignInScreen({
   onOpenExternalUrl,
 }: WelcomeSignInScreenProps) {
   const [troubleOpen, setTroubleOpen] = useState(defaultTroubleOpen);
-  const [pendingMethod, setPendingMethod] = useState<AccountAuthMethod | null>(null);
+  const [pendingMethod, setPendingMethod] = useState<AccountAuthMethod | null>(
+    defaultPendingMethod
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [customPathDraft, setCustomPathDraft] = useState(customAgyPath ?? '');
   const [checkingCli, setCheckingCli] = useState(false);
@@ -167,7 +163,10 @@ export function WelcomeSignInScreen({
         <div className="mg-welcome-card">
           <button
             type="button"
-            className="mg-welcome-btn mg-welcome-btn--google"
+            className={`mg-welcome-btn mg-welcome-btn--google ${
+              pendingMethod === 'oauth-personal' ? 'mg-welcome-btn--loading' : ''
+            }`}
+            aria-busy={pendingMethod === 'oauth-personal'}
             disabled={pendingMethod !== null}
             onClick={() => void handleStartSignIn('oauth-personal')}
           >
@@ -177,11 +176,23 @@ export function WelcomeSignInScreen({
                 ? 'Continue in Browser...'
                 : 'Continue with Google'}
             </span>
+            {pendingMethod === 'oauth-personal' && (
+              <span
+                className="mg-welcome-btn-loader"
+                data-testid="welcome-browser-loader"
+                aria-hidden="true"
+              >
+                <span className="mg-welcome-btn-ring" />
+              </span>
+            )}
           </button>
 
           <button
             type="button"
-            className="mg-welcome-btn mg-welcome-btn--business"
+            className={`mg-welcome-btn mg-welcome-btn--business ${
+              pendingMethod === 'oauth-business' ? 'mg-welcome-btn--loading' : ''
+            }`}
+            aria-busy={pendingMethod === 'oauth-business'}
             disabled={pendingMethod !== null}
             onClick={() => void handleStartSignIn('oauth-business')}
           >
@@ -190,26 +201,23 @@ export function WelcomeSignInScreen({
                 ? 'Continue in Browser...'
                 : 'Use Business Account'}
             </span>
+            {pendingMethod === 'oauth-business' && (
+              <span
+                className="mg-welcome-btn-loader"
+                data-testid="welcome-browser-loader"
+                aria-hidden="true"
+              >
+                <span className="mg-welcome-btn-ring" />
+              </span>
+            )}
           </button>
 
           {pendingMethod && (
-            <div className="mg-welcome-pending" role="status" aria-live="polite">
-              <div className="mg-welcome-pending-left">
-                <Loader2 size={14} className="mg-welcome-spinner" aria-hidden="true" />
-                <span>
-                  {pendingMethod === 'oauth-business'
-                    ? 'Complete Business Account sign-in in your browser…'
-                    : 'Complete Google sign-in in your browser…'}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="mg-welcome-cancel-btn"
-                onClick={() => void handleCancel()}
-              >
-                Cancel
-              </button>
-            </div>
+            <span className="mg-sr-only" role="status" aria-live="polite">
+              {pendingMethod === 'oauth-business'
+                ? 'Continue Business Account sign-in in your browser.'
+                : 'Continue Google sign-in in your browser.'}
+            </span>
           )}
 
           {errorMessage && (
@@ -219,14 +227,30 @@ export function WelcomeSignInScreen({
           )}
         </div>
 
-        <button
-          type="button"
-          className="mg-welcome-trouble-btn"
-          aria-expanded={troubleOpen}
-          onClick={() => setTroubleOpen((prev) => !prev)}
-        >
-          Having trouble signing in?
-        </button>
+        <div className="mg-welcome-footer-links">
+          <button
+            type="button"
+            className="mg-welcome-trouble-btn"
+            aria-expanded={troubleOpen}
+            onClick={() => setTroubleOpen((prev) => !prev)}
+          >
+            Having trouble signing in?
+          </button>
+          {pendingMethod && (
+            <>
+              <span className="mg-welcome-footer-sep" aria-hidden="true">
+                ·
+              </span>
+              <button
+                type="button"
+                className="mg-welcome-trouble-btn mg-welcome-cancel-link"
+                onClick={() => void handleCancel()}
+              >
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
 
         {troubleOpen && (
           <section
