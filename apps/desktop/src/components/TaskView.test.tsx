@@ -130,4 +130,32 @@ describe('TaskView', () => {
       )
     ).toBe(true);
   });
+
+  it('hides engineering WorktreeModePicker in Knowledge Work layout and shows Cmd+Enter tooltip', () => {
+    const account: Account = {
+      id: 'acc-1',
+      label: 'Work Pro',
+      profileFolder: '/tmp/p1',
+      status: 'idle',
+      createdAt: 1,
+      updatedAt: 1,
+    };
+
+    const html = renderToStaticMarkup(
+      <TaskView
+        account={account}
+        tasks={[]}
+        activeTaskId={null}
+        messages={[]}
+        interfaceLayout="knowledge"
+        sendMessageKey="cmd_enter"
+        onCreateAndSend={() => {}}
+        onSendPrompt={() => {}}
+        onStopTask={() => {}}
+      />
+    );
+
+    expect(html).not.toContain('Execution target:');
+    expect(html).toContain('Send (Cmd+Enter)');
+  });
 });
