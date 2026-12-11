@@ -42,6 +42,8 @@ interface AccountRailProps {
   onNewTask?: (accountId: string) => void;
   onNewTaskInFolder?: (accountId: string, folderPath: string | null) => void;
   onNavigate: (screen: ActiveScreen) => void;
+  onOpenSettings?: () => void;
+  settingsOpen?: boolean;
 }
 
 export function computeRailFocusIndex(
@@ -153,6 +155,8 @@ export function AccountRail({
   onNewTask,
   onNewTaskInFolder,
   onNavigate,
+  onOpenSettings,
+  settingsOpen = false,
 }: AccountRailProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [taskFilter, setTaskFilter] = useState('');
@@ -566,12 +570,23 @@ export function AccountRail({
       </nav>
 
       <div className="mg-rail-footer">
+        {onOpenSettings && (
+          <button
+            type="button"
+            className={`mg-nav-btn ${settingsOpen ? 'mg-nav-btn--active' : ''}`}
+            data-testid="rail-settings-btn"
+            onClick={onOpenSettings}
+          >
+            <Settings size={14} aria-hidden="true" />
+            <span>Settings</span>
+          </button>
+        )}
         <button
           type="button"
           className={`mg-nav-btn ${activeScreen === 'accounts' ? 'mg-nav-btn--active' : ''}`}
           onClick={() => onNavigate('accounts')}
         >
-          <Settings size={14} aria-hidden="true" />
+          <User size={14} aria-hidden="true" />
           <span>Accounts</span>
         </button>
       </div>

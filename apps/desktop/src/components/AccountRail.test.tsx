@@ -211,6 +211,7 @@ describe('AccountRail', () => {
         activeScreen="task"
         onSelectAccount={() => {}}
         onNavigate={() => {}}
+        onOpenSettings={() => {}}
       />
     );
 
@@ -219,5 +220,7 @@ describe('AccountRail', () => {
     expect(html).toContain('Scheduled Tasks');
     expect(html).toContain('Overview');
     expect(html).toContain('No accounts connected yet.');
+    expect(html).toContain('Settings');
+    expect(html).toContain('Accounts');
   });
 });
