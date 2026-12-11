@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronRight, Monitor, Moon, Sun } from 'lucide-react';
 import {
   AVAILABLE_APPEARANCE_FONTS,
   AVAILABLE_APPEARANCE_FONT_SIZES,
@@ -192,7 +192,36 @@ export function AppearanceSection({ settings, onUpdateSettings }: AppearanceSect
         />
       </SettingsGroup>
 
-      <SettingsGroup title="Light Theme">
+      <SettingsGroup
+        title="Light Theme"
+        footer={
+          <div>
+            <button
+              type="button"
+              className="mgs-subtle-link-btn"
+              aria-expanded={codePreviewOpen}
+              onClick={() => setCodePreviewOpen((prev) => !prev)}
+            >
+              <span>Code Preview</span>
+              <ChevronRight
+                size={13}
+                style={{
+                  transform: codePreviewOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                  transition: 'transform 140ms ease',
+                }}
+                aria-hidden="true"
+              />
+            </button>
+            {codePreviewOpen && (
+              <pre className="mgs-code-preview" data-testid="mgs-code-preview">
+                <code>
+                  {`async function startSession(agent: string) {\n  return { agent, accent: "${appearance.darkTheme.accent}", status: "ready" };\n}`}
+                </code>
+              </pre>
+            )}
+          </div>
+        }
+      >
         <SettingsRow
           title="Preset"
           htmlFor="mgs-light-preset"
@@ -266,6 +295,88 @@ export function AppearanceSection({ settings, onUpdateSettings }: AppearanceSect
                   updateLightPalette({
                     preset: 'Custom',
                     accent: normalizeHexColor(raw, appearance.lightTheme.accent),
+                  });
+                }
+              }}
+            />
+          }
+        />
+      </SettingsGroup>
+
+      <SettingsGroup title="Dark Theme">
+        <SettingsRow
+          title="Preset"
+          htmlFor="mgs-dark-preset"
+          control={
+            <SettingsSelect
+              id="mgs-dark-preset"
+              ariaLabel="Dark Theme Preset"
+              value={appearance.darkTheme.preset}
+              options={darkPresetOptions}
+              onChange={(presetName) => {
+                const preset = DARK_THEME_PRESETS[presetName];
+                if (preset) {
+                  setDarkDrafts({});
+                  updateDarkPalette({ preset: presetName, ...preset });
+                }
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          title="Background"
+          htmlFor="mgs-dark-bg"
+          control={
+            <SettingsColorInput
+              id="mgs-dark-bg"
+              ariaLabel="Dark Theme Background"
+              value={darkDrafts['background'] ?? appearance.darkTheme.background}
+              onChange={(raw) => {
+                setDarkDrafts((prev) => ({ ...prev, background: raw }));
+                if (/^#[0-9A-Fa-f]{6}$/.test(raw)) {
+                  updateDarkPalette({
+                    preset: 'Custom',
+                    background: normalizeHexColor(raw, appearance.darkTheme.background),
+                  });
+                }
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          title="Foreground"
+          htmlFor="mgs-dark-fg"
+          control={
+            <SettingsColorInput
+              id="mgs-dark-fg"
+              ariaLabel="Dark Theme Foreground"
+              value={darkDrafts['foreground'] ?? appearance.darkTheme.foreground}
+              onChange={(raw) => {
+                setDarkDrafts((prev) => ({ ...prev, foreground: raw }));
+                if (/^#[0-9A-Fa-f]{6}$/.test(raw)) {
+                  updateDarkPalette({
+                    preset: 'Custom',
+                    foreground: normalizeHexColor(raw, appearance.darkTheme.foreground),
+                  });
+                }
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          title="Accent"
+          htmlFor="mgs-dark-accent"
+          control={
+            <SettingsColorInput
+              id="mgs-dark-accent"
+              ariaLabel="Dark Theme Accent"
+              value={darkDrafts['accent'] ?? appearance.darkTheme.accent}
+              onChange={(raw) => {
+                setDarkDrafts((prev) => ({ ...prev, accent: raw }));
+                if (/^#[0-9A-Fa-f]{6}$/.test(raw)) {
+                  updateDarkPalette({
+                    preset: 'Custom',
+                    accent: normalizeHexColor(raw, appearance.darkTheme.accent),
                   });
                 }
               }}
