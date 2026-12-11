@@ -1,6 +1,23 @@
+import { useState } from 'react';
 import { Briefcase, Wrench } from 'lucide-react';
-import { APP_NAME, type AppSettings, type InterfaceLayout } from '@multigravity/shared';
-import { SettingsSectionHeader } from './SettingsControls';
+import {
+  APP_NAME,
+  DEFAULT_NETWORK_ACCESS_RULES,
+  DEFAULT_TOOL_PERMISSIONS,
+  LOCAL_PERMISSION_META,
+  LOCAL_PERMISSION_MODES,
+  type AppSettings,
+  type InterfaceLayout,
+  type LocalPermissionMode,
+} from '@multigravity/shared';
+import {
+  SettingsActionButton,
+  SettingsGroup,
+  SettingsRow,
+  SettingsSectionHeader,
+  SettingsSelect,
+  SettingsToggle,
+} from './SettingsControls';
 
 export interface GeneralSectionProps {
   settings: AppSettings;
@@ -9,7 +26,45 @@ export interface GeneralSectionProps {
 }
 
 export function GeneralSection({ settings, onUpdateSettings }: GeneralSectionProps) {
+  const [learnMoreOpen, setLearnMoreOpen] = useState(false);
+  const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
+  const [networkDrawerOpen, setNetworkDrawerOpen] = useState(false);
+  const [domainDraft, setDomainDraft] = useState('');
+
   const layout: InterfaceLayout = settings.interfaceLayout ?? 'engineering';
+  const permissionMode: LocalPermissionMode = settings.permissionMode ?? 'default';
+  const toolPerms = settings.toolPermissions ?? DEFAULT_TOOL_PERMISSIONS;
+  const networkRules = settings.networkRules ?? DEFAULT_NETWORK_ACCESS_RULES;
+
+  const permissionOptions = LOCAL_PERMISSION_MODES.map((mode) => ({
+    value: mode,
+    label: LOCAL_PERMISSION_META[mode].label,
+  }));
+
+  const handleAddNetworkDomain = (targetList: 'allowedDomains' | 'deniedDomains') => {
+    const trimmed = domainDraft.trim().toLowerCase();
+    if (!trimmed) return;
+    const nextList = Array.from(new Set([...networkRules[targetList], trimmed]));
+    void onUpdateSettings({
+      networkRules: {
+        ...networkRules,
+        [targetList]: nextList,
+      },
+    });
+    setDomainDraft('');
+  };
+
+  const handleRemoveNetworkDomain = (
+    targetList: 'allowedDomains' | 'deniedDomains',
+    domain: string
+  ) => {
+    void onUpdateSettings({
+      networkRules: {
+        ...networkRules,
+        [targetList]: networkRules[targetList].filter((d) => d !== domain),
+      },
+    });
+  };
 
   return (
     <div className="mgs-section-stack" data-testid="settings-section-general">
@@ -56,6 +111,209 @@ export function GeneralSection({ settings, onUpdateSettings }: GeneralSectionPro
           </button>
         </div>
       </section>
+
+      <SettingsGroup
+        title="Global Permissions"
+        subtitle={
+          <>
+            Configure global allowed and denied resource permissions.{' '}
+            <button
+              type="button"
+              className="mgs-inline-link"
+              aria-expanded={learnMoreOpen}
+              onClick={() => setLearnMoreOpen((prev) => !prev)}
+            >
+              Learn more.
+            </button>
+          </>
+        }
+      >
+        {learnMoreOpen && (
+          <div className="mgs-subdrawer">
+            <div className="mgs-row-desc">
+              Global permissions set defaults across accounts and workspaces. Individual tasks can
+              still override permission preset mode in the composer.
+            </div>
+          </div>
+        )}
+
+        <SettingsRow
+          title="Permission preset"
+          description="Controls the actions the agent can take."
+          htmlFor="mgs-permission-preset"
+          control={
+            <SettingsSelect
+              id="mgs-permission-preset"
+              ariaLabel="Permission preset"
+              value={permissionMode}
+              options={permissionOptions}
+              onChange={(val) =>
+                void onUpdateSettings({ permissionMode: val as LocalPermissionMode })
+              }
+            />
+          }
+        />
+
+        <SettingsRow
+          title="Tool permissions"
+          description="Modify permissions for file, terminal, and MCP tools."
+          control={
+            <SettingsActionButton
+              label={toolsDrawerOpen ? 'Close' : 'Open'}
+              ariaLabel="Tool permissions"
+              onClick={() => setToolsDrawerOpen((prev) => !prev)}
+            />
+          }
+        />
+
+        {toolsDrawerOpen && (
+          <div className="mgs-subdrawer" data-testid="mgs-tool-permissions-drawer">
+            <SettingsRow
+              title="Read workspace files"
+              control={
+                <SettingsToggle
+                  checked={toolPerms.fileRead}
+                  ariaLabel="Read workspace files"
+                  onChange={(next) =>
+                    void onUpdateSettings({
+                      toolPermissions: { ...toolPerms, fileRead: next },
+                    })
+                  }
+                />
+              }
+            />
+            <SettingsRow
+              title="Edit & write files"
+              control={
+                <SettingsToggle
+                  checked={toolPerms.fileWrite}
+                  ariaLabel="Edit and write files"
+                  onChange={(next) =>
+                    void onUpdateSettings({
+                      toolPermissions: { ...toolPerms, fileWrite: next },
+                    })
+                  }
+                />
+              }
+            />
+            <SettingsRow
+              title="Run terminal commands"
+              control={
+                <SettingsToggle
+                  checked={toolPerms.terminal}
+                  ariaLabel="Run terminal commands"
+                  onChange={(next) =>
+                    void onUpdateSettings({
+                      toolPermissions: { ...toolPerms, terminal: next },
+                    })
+                  }
+                />
+              }
+            />
+            <SettingsRow
+              title="Use MCP servers & browser tools"
+              control={
+                <SettingsToggle
+                  checked={toolPerms.mcpTools}
+                  ariaLabel="Use MCP servers and browser tools"
+                  onChange={(next) =>
+                    void onUpdateSettings({
+                      toolPermissions: { ...toolPerms, mcpTools: next, browserControl: next },
+                    })
+                  }
+                />
+              }
+            />
+          </div>
+        )}
+
+        <SettingsRow
+          title="Network access rules"
+          description="Configure allowed and denied URLs for reading."
+          control={
+            <SettingsActionButton
+              label={networkDrawerOpen ? 'Close' : 'Open'}
+              ariaLabel="Network access rules"
+              onClick={() => setNetworkDrawerOpen((prev) => !prev)}
+            />
+          }
+        />
+
+        {networkDrawerOpen && (
+          <div className="mgs-subdrawer" data-testid="mgs-network-rules-drawer">
+            <SettingsRow
+              title="Access policy"
+              control={
+                <SettingsSelect
+                  ariaLabel="Network access policy"
+                  value={networkRules.mode}
+                  options={[
+                    { value: 'allow_all', label: 'Allow All URLs' },
+                    { value: 'allowlist', label: 'Allowlist Only' },
+                    { value: 'denylist', label: 'Block Denied Domains' },
+                  ]}
+                  onChange={(mode) =>
+                    void onUpdateSettings({
+                      networkRules: {
+                        ...networkRules,
+                        mode: mode as 'allow_all' | 'allowlist' | 'denylist',
+                      },
+                    })
+                  }
+                />
+              }
+            />
+            <div className="mgs-shortcut-pair">
+              <input
+                type="text"
+                className="mgs-device-pill-input"
+                aria-label="Domain or URL pattern"
+                placeholder="e.g. docs.google.com"
+                value={domainDraft}
+                onChange={(e) => setDomainDraft(e.target.value)}
+              />
+              <button
+                type="button"
+                className="mgs-pill-btn"
+                onClick={() => handleAddNetworkDomain('allowedDomains')}
+              >
+                Allow
+              </button>
+              <button
+                type="button"
+                className="mgs-pill-btn"
+                onClick={() => handleAddNetworkDomain('deniedDomains')}
+              >
+                Deny
+              </button>
+            </div>
+            {(networkRules.allowedDomains.length > 0 || networkRules.deniedDomains.length > 0) && (
+              <div className="mgs-row-meta" style={{ flexWrap: 'wrap', gap: 6 }}>
+                {networkRules.allowedDomains.map((dom) => (
+                  <button
+                    key={`allow-${dom}`}
+                    type="button"
+                    className="mgs-kbd-chip"
+                    onClick={() => handleRemoveNetworkDomain('allowedDomains', dom)}
+                  >
+                    Allow: {dom} ×
+                  </button>
+                ))}
+                {networkRules.deniedDomains.map((dom) => (
+                  <button
+                    key={`deny-${dom}`}
+                    type="button"
+                    className="mgs-kbd-chip"
+                    onClick={() => handleRemoveNetworkDomain('deniedDomains', dom)}
+                  >
+                    Deny: {dom} ×
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </SettingsGroup>
     </div>
   );
 }
