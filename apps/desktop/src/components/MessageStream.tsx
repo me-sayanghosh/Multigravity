@@ -422,11 +422,11 @@ function InlineChangeSetCard({
   const totalDel = changeSet.files.reduce((sum, f) => sum + f.deletions, 0);
 
   return (
-    <section className="mg-inline-diff-card" aria-label="Changed files summary">
-      <div className="mg-inline-diff-header">
+    <section className="mg-chat-results" aria-label="Changed files summary">
+      <div className="mg-chat-results-header">
         <button
           type="button"
-          className="mg-inline-diff-toggle"
+          className="mg-chat-results-toggle"
           aria-expanded={expanded}
           onClick={() => setExpanded((prev) => !prev)}
         >
@@ -445,7 +445,7 @@ function InlineChangeSetCard({
           />
         </button>
         {onReviewDiff && (
-          <button type="button" className="mg-btn" onClick={onReviewDiff}>
+          <button type="button" className="mg-btn mg-btn--compact" onClick={onReviewDiff}>
             <FileDiff size={13} aria-hidden="true" />
             <span>Review</span>
           </button>
@@ -453,20 +453,22 @@ function InlineChangeSetCard({
       </div>
 
       {expanded && (
-        <ul className="mg-inline-diff-list">
+        <ul className="mg-chat-results-list">
           {changeSet.files.map((file) => {
             const parts = file.path.split('/');
             const fileName = parts.pop() ?? file.path;
             const dirPath = parts.join('/');
             const ext = getFileExtensionBadge(fileName, file.path);
             return (
-              <li key={file.path} className="mg-inline-diff-row">
-                <span className="mg-inline-diff-file">
-                  <span className="mg-file-ext" data-ext={ext} aria-hidden="true">
-                    {ext}
+              <li key={file.path} className="mg-chat-result-row">
+                <span className="mg-chat-result-left">
+                  <span className="mg-chat-result-icon" aria-hidden="true">
+                    <span className="mg-file-ext" data-ext={ext}>
+                      {ext}
+                    </span>
                   </span>
-                  <span className="mg-inline-diff-name">{fileName}</span>
-                  {dirPath && <span className="mg-inline-diff-dir">{dirPath}</span>}
+                  <span className="mg-chat-result-title">{fileName}</span>
+                  {dirPath && <span className="mg-chat-result-dir">{dirPath}</span>}
                 </span>
                 <span className="mg-inline-diff-counts">
                   <span className="mg-diff-add">+{file.additions}</span>
