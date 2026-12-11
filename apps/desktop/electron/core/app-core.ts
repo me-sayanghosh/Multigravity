@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import type {
   Account,
@@ -79,6 +80,7 @@ export interface AppCoreOptions {
   notificationDriver?: NotificationDriver;
   onNotificationFocus?: (accountId: string, taskId: string) => void;
   onAuthFocus?: () => void;
+  onSettingsUpdated?: (settings: AppSettings) => void;
   confirmRemoteCommand?: (req: {
     deviceId: string;
     accountId: string;
@@ -120,6 +122,7 @@ export class AppCore {
   private readonly appVersion: string;
   private readonly modelCatalog: ModelCatalogService;
   private readonly onAuthFocus?: () => void;
+  private readonly onSettingsUpdated?: (settings: AppSettings) => void;
   private readonly taskWorkingDirs = new Map<string, { cwd: string; extraDirs: string[] }>();
   private activeAuthController: AbortController | null = null;
   private shuttingDown = false;
@@ -128,6 +131,7 @@ export class AppCore {
     this.adapter = options.adapter;
     this.appVersion = options.appVersion ?? '0.1.0';
     this.onAuthFocus = options.onAuthFocus;
+    this.onSettingsUpdated = options.onSettingsUpdated;
     this.modelCatalog = new ModelCatalogService(this.adapter);
     const dbPath = options.dbPath ?? `${options.dataDir}/multigravity.sqlite`;
     this.conn = openSqliteDatabase(dbPath);
@@ -291,16 +295,26 @@ export class AppCore {
       accountProjects: this.accountProjects.listAll(),
       tasks: this.tasks.listAll(),
       pendingApprovals: this.approvals.listPending(),
-      settings: this.settings.getSettings(),
+      settings: this.getSettings(),
     };
   }
 
   getSettings(): AppSettings {
-    return this.settings.getSettings();
+    const raw = this.settings.getSettings();
+    const defaultHost = os.hostname().replace(/\.local$/i, '') || 'local-device';
+    return {
+      ...raw,
+      deviceName: raw.deviceName?.trim() || defaultHost,
+    };
   }
 
   updateSettings(patch: Partial<AppSettings>): AppSettings {
-    const next = this.settings.updateSettings(patch);
+    const saved = this.settings.updateSettings(patch);
+    const defaultHost = os.hostname().replace(/\.local$/i, '') || 'local-device';
+    const next: AppSettings = {
+      ...saved,
+      deviceName: saved.deviceName?.trim() || defaultHost,
+    };
     this.powerManager.setKeepAwakeEnabled(next.keepAwake);
     this.notifications.setEnabled(next.notificationsEnabled ?? true);
     if ('customAgyPath' in patch) {
@@ -308,6 +322,7 @@ export class AppCore {
       void this.checkEngineHealth();
     }
     this.reconcilePowerBlocker();
+    this.onSettingsUpdated?.(next);
     this.bus.publish({ type: 'settings:updated', settings: next });
     return next;
   }

@@ -543,6 +543,17 @@ export function registerAppIpcHandlers(
     await shell.openExternal(url);
     return { ok: true };
   });
+  ipc.handle(IPC_CHANNELS.SYSTEM_OPEN_NOTIFICATION_PREFS, async () => {
+    if (process.platform === 'darwin') {
+      await shell.openExternal('x-apple.systempreferences:com.apple.preference.notifications');
+      return { ok: true };
+    }
+    if (process.platform === 'win32') {
+      await shell.openExternal('ms-settings:notifications');
+      return { ok: true };
+    }
+    return { ok: false };
+  });
 
   return unsubscribeBus;
 }

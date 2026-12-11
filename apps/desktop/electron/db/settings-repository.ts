@@ -238,13 +238,13 @@ export class SettingsRepository {
                   ...(cur.appearance?.lightTheme ?? DEFAULT_APPEARANCE_SETTINGS.lightTheme),
                   ...patch.appearance.lightTheme,
                 }
-              : cur.appearance?.lightTheme,
+              : (cur.appearance?.lightTheme ?? DEFAULT_APPEARANCE_SETTINGS.lightTheme),
             darkTheme: patch.appearance.darkTheme
               ? {
                   ...(cur.appearance?.darkTheme ?? DEFAULT_APPEARANCE_SETTINGS.darkTheme),
                   ...patch.appearance.darkTheme,
                 }
-              : cur.appearance?.darkTheme,
+              : (cur.appearance?.darkTheme ?? DEFAULT_APPEARANCE_SETTINGS.darkTheme),
           }
         : cur.appearance,
       browser: patch.browser
