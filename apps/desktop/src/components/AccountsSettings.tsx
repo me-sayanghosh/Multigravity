@@ -4,6 +4,7 @@ import {
   DEFAULT_APP_SETTINGS,
   MAX_ACCOUNTS,
   type Account,
+  type AccountAuthMethod,
   type AppSettings,
   type EngineHealthStatus,
   type PairedDevice,
@@ -34,7 +35,7 @@ interface AccountsSettingsProps {
   onRenamePairedDevice?: (deviceId: string, label: string) => Promise<void> | void;
   onUpdatePairedDeviceTtl?: (deviceId: string, sessionTtlMs: number) => Promise<void> | void;
   onRevokePairedDevice?: (deviceId: string) => Promise<void> | void;
-  onAddAccount: (label: string) => Promise<void>;
+  onAddAccount: (label: string, authMethod?: AccountAuthMethod) => Promise<void>;
   onRenameAccount: (accountId: string, label: string) => Promise<void>;
   onReauthAccount: (accountId: string) => Promise<void>;
   onRemoveAccount: (accountId: string) => Promise<void>;
@@ -66,6 +67,7 @@ export function AccountsSettings({
   onRemoveAccount,
 }: AccountsSettingsProps) {
   const [newLabel, setNewLabel] = useState('');
+  const [newAuthMethod, setNewAuthMethod] = useState<AccountAuthMethod>('oauth-personal');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState('');
@@ -83,7 +85,7 @@ export function AccountsSettings({
     setError(null);
     setBusyId('__add__');
     try {
-      await onAddAccount(label);
+      await onAddAccount(label, newAuthMethod);
       setNewLabel('');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -174,13 +176,23 @@ export function AccountsSettings({
           disabled={atLimit || cliMissing || busyId !== null}
           onChange={(e) => setNewLabel(e.target.value)}
         />
+        <select
+          className="mg-select"
+          aria-label="Account sign-in type"
+          value={newAuthMethod}
+          disabled={atLimit || cliMissing || busyId !== null}
+          onChange={(e) => setNewAuthMethod(e.target.value as AccountAuthMethod)}
+        >
+          <option value="oauth-personal">Google (Personal)</option>
+          <option value="oauth-business">Business Account</option>
+        </select>
         <button
           type="submit"
           className="mg-btn mg-btn--primary"
           disabled={!newLabel.trim() || atLimit || cliMissing || busyId !== null}
         >
           <UserPlus size={14} aria-hidden="true" />
-          <span>{busyId === '__add__' ? 'Signing in via Google...' : 'Add & Sign In'}</span>
+          <span>{busyId === '__add__' ? 'Signing in via browser...' : 'Add & Sign In'}</span>
         </button>
       </form>
 
@@ -221,6 +233,9 @@ export function AccountsSettings({
                     ) : (
                       <>
                         <strong>{acc.label}</strong>
+                        <span className="mg-pill">
+                          {acc.authMethod === 'oauth-business' ? 'Business' : 'Google'}
+                        </span>
                         <StatusBadge status={acc.status} />
                       </>
                     )}

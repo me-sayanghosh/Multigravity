@@ -634,9 +634,10 @@ export function App() {
             await bridge.revokePairedDevice(deviceId);
             setPairedDevices(await bridge.listPairedDevices());
           }}
-          onAddAccount={async (label) => {
+          onAddAccount={async (label, authMethod) => {
             if (!window.multigravity) return;
-            const created = await window.multigravity.addAccount(label);
+            const created = await window.multigravity.addAccount(label, { authMethod });
+            applyEventBatch([{ type: 'account:updated', account: created }]);
             selectAccount(created.id);
           }}
           onRenameAccount={async (accountId, label) => {

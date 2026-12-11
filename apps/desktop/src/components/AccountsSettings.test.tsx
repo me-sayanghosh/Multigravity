@@ -32,6 +32,7 @@ describe('AccountsSettings', () => {
       label: `Account ${i + 1}`,
       profileFolder: `/tmp/p-${i + 1}`,
       status: 'idle',
+      authMethod: i === 1 ? 'oauth-business' : 'oauth-personal',
       createdAt: i + 1,
       updatedAt: i + 1,
     }));
@@ -55,6 +56,8 @@ describe('AccountsSettings', () => {
 
     expect(html).toContain('Accounts (6/6)');
     expect(html).toContain('Limit of 6 accounts reached');
+    expect(html).toContain('Account sign-in type');
+    expect(html).toContain('Business');
     expect(html).toContain('Re-authenticate');
     expect(html).toContain('Rename');
     expect(html).toContain('Remove');
