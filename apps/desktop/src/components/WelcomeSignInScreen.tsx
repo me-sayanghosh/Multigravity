@@ -19,19 +19,23 @@ export interface WelcomeSignInScreenProps {
   onOpenExternalUrl?: (url: string) => Promise<void> | void;
 }
 
-function MultigravityArchMark() {
+function MultigravityLogoMark() {
   return (
     <svg
-      width="42"
-      height="42"
-      viewBox="0 0 42 42"
+      width="52"
+      height="40"
+      viewBox="0 0 56 42"
       fill="none"
       aria-hidden="true"
+      data-testid="welcome-logo-mark"
       className="mg-welcome-mark-svg"
     >
       <path
-        d="M21 5.2C23.1 5.2 24.4 6.6 25.5 9.1L34.7 31.6C35.5 33.6 34.4 35.4 32.3 35.4C30.4 35.4 29.1 34.1 27.6 31.8C25.3 28.1 23.4 25.9 21 25.9C18.6 25.9 16.7 28.1 14.4 31.8C12.9 34.1 11.6 35.4 9.7 35.4C7.6 35.4 6.5 33.6 7.3 31.6L16.5 9.1C17.6 6.6 18.9 5.2 21 5.2Z"
-        fill="currentColor"
+        d="M9.5 33.5L16.2 10.5L28 25.5L39.8 10.5L46.5 33.5"
+        stroke="currentColor"
+        strokeWidth="9.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
@@ -156,7 +160,7 @@ export function WelcomeSignInScreen({
 
       <div className="mg-welcome-stage">
         <div className="mg-welcome-logo">
-          <MultigravityArchMark />
+          <MultigravityLogoMark />
         </div>
         <h1 className="mg-welcome-title">Welcome to {APP_NAME}!</h1>
 
