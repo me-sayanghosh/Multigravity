@@ -17,6 +17,7 @@ import { getNextTrapIndex, restoreFocusTarget } from '../ShortcutHelpModal';
 import { SettingsSectionHeader } from './SettingsControls';
 import { AppearanceSection } from './AppearanceSection';
 import { ApplicationSection } from './ApplicationSection';
+import { BrowserSection } from './BrowserSection';
 import { GeneralSection } from './GeneralSection';
 import { ModelsSection } from './ModelsSection';
 import { NotificationsSection } from './NotificationsSection';
@@ -225,6 +226,8 @@ export function SettingsModal(props: SettingsModalProps) {
                 modelsByAccount={props.modelsByAccount}
                 onRefreshModels={props.onRefreshModels}
               />
+            ) : activeTab === 'browser' ? (
+              <BrowserSection settings={props.settings} onUpdateSettings={props.onUpdateSettings} />
             ) : (
               <SettingsSectionHeader
                 title={activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
