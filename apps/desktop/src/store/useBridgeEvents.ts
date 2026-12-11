@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { AppEvent } from '@multigravity/shared';
+import { playNotificationChime } from '../lib/notificationSound';
 import { useAppStore } from './appStore';
 
 export function useBridgeEvents(): void {
@@ -22,6 +23,18 @@ export function useBridgeEvents(): void {
       timer = null;
       if (!active || queue.length === 0) return;
       const batch = queue.splice(0, queue.length);
+      const state = useAppStore.getState();
+      const shouldPlaySound = Boolean(state.settings.notificationSoundEnabled);
+      if (shouldPlaySound) {
+        const hasAlert = batch.some(
+          (ev) =>
+            ev.type === 'approval:requested' ||
+            (ev.type === 'task:updated' && ev.task.state === 'done')
+        );
+        if (hasAlert) {
+          playNotificationChime(state.settings.notificationVolume ?? 100);
+        }
+      }
       applyEventBatch(batch);
     };
 
