@@ -7,12 +7,53 @@ import {
   FileDiff,
   FileText,
   Image as ImageIcon,
+  Lightbulb,
   ListFilter,
   Terminal,
 } from 'lucide-react';
 import { getFolderDisplayName, type ChangeSet, type Message, type PromptAttachment } from '@multigravity/shared';
 import { formatRelativeTime } from '../lib/formatRelativeTime';
 import { SubagentActivityCard, type SubagentActivityItem } from './SubagentActivityCard';
+
+export function extractThoughtAndBody(
+  content: string,
+  metadata?: Record<string, unknown>
+): { thought: string | null; body: string } {
+  const metaThought =
+    typeof metadata?.['thought'] === 'string'
+      ? metadata['thought'].trim()
+      : typeof metadata?.['thinking'] === 'string'
+        ? metadata['thinking'].trim()
+        : '';
+
+  const tagMatch = content.match(/^\s*<(?:thought|thinking)>([\s\S]*?)<\/(?:thought|thinking)>\s*/i);
+  if (tagMatch) {
+    const extracted = (tagMatch[1] ?? '').trim();
+    const body = content.slice(tagMatch[0].length);
+    return {
+      thought: extracted || metaThought || null,
+      body,
+    };
+  }
+
+  return {
+    thought: metaThought || null,
+    body: content,
+  };
+}
+
+function ThoughtDisclosure({ thought }: { thought: string }) {
+  return (
+    <details className="mg-chat-thought" data-testid="chat-thought-disclosure">
+      <summary className="mg-chat-thought-summary">
+        <Lightbulb size={14} aria-hidden="true" />
+        <span>Thought</span>
+        <ChevronRight size={13} className="mg-chat-thought-chevron" aria-hidden="true" />
+      </summary>
+      <div className="mg-chat-thought-body">{thought}</div>
+    </details>
+  );
+}
 
 interface TextSegment {
   kind: 'text' | 'code';
@@ -682,11 +723,13 @@ export function MessageStream({
                   );
                 }
 
-                const segments = splitCodeBlocks(msg.content);
+                const { thought, body } = extractThoughtAndBody(msg.content, msg.metadata);
+                const segments = splitCodeBlocks(body);
                 const attachInlineDiff =
                   msg.id === lastAssistantId && changeSet && changeSet.files.length > 0;
                 return (
                   <article key={msg.id} className="mg-msg mg-msg--assistant">
+                    {thought && <ThoughtDisclosure thought={thought} />}
                     <div className="mg-md-prose">
                       {segments.map((seg, i) =>
                         seg.kind === 'code' ? (
@@ -702,7 +745,7 @@ export function MessageStream({
                       <InlineChangeSetCard changeSet={changeSet} onReviewDiff={onReviewDiff} />
                     )}
                     <footer className="mg-turn-footer">
-                      <TurnCopyButton content={msg.content} />
+                      <TurnCopyButton content={body || msg.content} />
                       <span>{formatRelativeTime(msg.timestamp)}</span>
                     </footer>
                   </article>
