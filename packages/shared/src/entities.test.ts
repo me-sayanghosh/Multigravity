@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACCOUNT_AUTH_METHODS,
   ACCOUNT_STATUSES,
   ACCOUNT_STATUS_META,
   DEFAULT_IGNORE_PATTERNS,
+  deriveDefaultAccountLabel,
   getErrorMessage,
   getFolderDisplayName,
   inferAttachmentKindAndMime,
+  isAccountAuthMethod,
   isAccountStatus,
   isLocalPermissionMode,
   LOCAL_PERMISSION_META,
@@ -160,5 +163,21 @@ describe('core domain entities and account statuses', () => {
       kind: 'image',
       mimeType: 'image/webp',
     });
+  });
+
+  it('validates account auth methods and derives deduplicated default labels', () => {
+    for (const method of ACCOUNT_AUTH_METHODS) {
+      expect(isAccountAuthMethod(method)).toBe(true);
+    }
+    expect(isAccountAuthMethod('invalid')).toBe(false);
+
+    expect(deriveDefaultAccountLabel('oauth-personal', [])).toBe('Google Account');
+    expect(deriveDefaultAccountLabel('oauth-business', [])).toBe('Business Account');
+    expect(deriveDefaultAccountLabel('oauth-personal', ['google account'])).toBe(
+      'Google Account 2'
+    );
+    expect(
+      deriveDefaultAccountLabel('oauth-business', ['dev@company.com'], 'dev@company.com')
+    ).toBe('dev@company.com 2');
   });
 });

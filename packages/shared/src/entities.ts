@@ -109,11 +109,46 @@ export function isLocalPermissionMode(value: string): value is LocalPermissionMo
   return (LOCAL_PERMISSION_MODES as readonly string[]).includes(value);
 }
 
+export const ACCOUNT_AUTH_METHODS = ['oauth-personal', 'oauth-business'] as const;
+
+export type AccountAuthMethod = (typeof ACCOUNT_AUTH_METHODS)[number];
+
+export function isAccountAuthMethod(value: string): value is AccountAuthMethod {
+  return (ACCOUNT_AUTH_METHODS as readonly string[]).includes(value);
+}
+
+/**
+ * Picks a unique default display label when signing in directly without typing a custom name.
+ */
+export function deriveDefaultAccountLabel(
+  authMethod: AccountAuthMethod,
+  existingLabels: readonly string[],
+  email?: string | null
+): string {
+  const taken = new Set(existingLabels.map((l) => l.trim().toLowerCase()).filter(Boolean));
+  const emailTrimmed = email?.trim();
+  const base =
+    emailTrimmed && emailTrimmed.length > 0
+      ? emailTrimmed
+      : authMethod === 'oauth-business'
+        ? 'Business Account'
+        : 'Google Account';
+  if (!taken.has(base.toLowerCase())) {
+    return base;
+  }
+  let suffix = 2;
+  while (taken.has(`${base} ${suffix}`.toLowerCase())) {
+    suffix += 1;
+  }
+  return `${base} ${suffix}`;
+}
+
 export interface Account {
   id: string;
   label: string;
   profileFolder: string;
   status: AccountStatus;
+  authMethod?: AccountAuthMethod;
   createdAt: number;
   updatedAt: number;
 }
