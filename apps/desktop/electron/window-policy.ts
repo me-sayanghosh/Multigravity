@@ -13,10 +13,7 @@ export function resolveRendererHtmlPath(mainDir: string): string {
  * Allows in-window navigation strictly to the local bundled renderer file.
  * Blocks localhost HTTP servers, external websites, and popup URLs inside BrowserWindow.
  */
-export function isAllowedElectronNavigation(
-  targetUrl: string,
-  rendererHtmlPath: string
-): boolean {
+export function isAllowedElectronNavigation(targetUrl: string, rendererHtmlPath: string): boolean {
   if (!targetUrl) return false;
   try {
     const parsed = new URL(targetUrl);
