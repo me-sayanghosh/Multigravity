@@ -1,15 +1,21 @@
+import { useState } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import {
   AVAILABLE_APPEARANCE_FONTS,
   AVAILABLE_APPEARANCE_FONT_SIZES,
+  DARK_THEME_PRESETS,
   DEFAULT_APPEARANCE_SETTINGS,
+  LIGHT_THEME_PRESETS,
+  normalizeHexColor,
   type AppSettings,
   type AppearanceContrastMode,
   type AppearanceSettings,
   type AppearanceThemeMode,
   type ConversationStepDetail,
+  type ThemePaletteSettings,
 } from '@multigravity/shared';
 import {
+  SettingsColorInput,
   SettingsGroup,
   SettingsRow,
   SettingsSectionHeader,
@@ -25,6 +31,9 @@ export interface AppearanceSectionProps {
 
 export function AppearanceSection({ settings, onUpdateSettings }: AppearanceSectionProps) {
   const appearance: AppearanceSettings = settings.appearance ?? DEFAULT_APPEARANCE_SETTINGS;
+  const [lightDrafts, setLightDrafts] = useState<Record<string, string>>({});
+  const [darkDrafts, setDarkDrafts] = useState<Record<string, string>>({});
+  const [codePreviewOpen, setCodePreviewOpen] = useState(false);
 
   const updateAppearance = (patch: Partial<AppearanceSettings>) => {
     void onUpdateSettings({
@@ -34,6 +43,38 @@ export function AppearanceSection({ settings, onUpdateSettings }: AppearanceSect
       },
     });
   };
+
+  const updateLightPalette = (patch: Partial<ThemePaletteSettings>) => {
+    updateAppearance({
+      lightTheme: {
+        ...appearance.lightTheme,
+        ...patch,
+      },
+    });
+  };
+
+  const updateDarkPalette = (patch: Partial<ThemePaletteSettings>) => {
+    updateAppearance({
+      darkTheme: {
+        ...appearance.darkTheme,
+        ...patch,
+      },
+    });
+  };
+
+  const lightPresetOptions = [
+    ...Object.keys(LIGHT_THEME_PRESETS).map((name) => ({ value: name, label: name })),
+    ...(appearance.lightTheme.preset in LIGHT_THEME_PRESETS
+      ? []
+      : [{ value: 'Custom', label: 'Custom' }]),
+  ];
+
+  const darkPresetOptions = [
+    ...Object.keys(DARK_THEME_PRESETS).map((name) => ({ value: name, label: name })),
+    ...(appearance.darkTheme.preset in DARK_THEME_PRESETS
+      ? []
+      : [{ value: 'Custom', label: 'Custom' }]),
+  ];
 
   return (
     <div className="mgs-section-stack" data-testid="settings-section-appearance">
@@ -146,6 +187,88 @@ export function AppearanceSection({ settings, onUpdateSettings }: AppearanceSect
               checked={appearance.seasonalTouches}
               ariaLabel="Seasonal touches"
               onChange={(seasonalTouches) => updateAppearance({ seasonalTouches })}
+            />
+          }
+        />
+      </SettingsGroup>
+
+      <SettingsGroup title="Light Theme">
+        <SettingsRow
+          title="Preset"
+          htmlFor="mgs-light-preset"
+          control={
+            <SettingsSelect
+              id="mgs-light-preset"
+              ariaLabel="Light Theme Preset"
+              value={appearance.lightTheme.preset}
+              options={lightPresetOptions}
+              onChange={(presetName) => {
+                const preset = LIGHT_THEME_PRESETS[presetName];
+                if (preset) {
+                  setLightDrafts({});
+                  updateLightPalette({ preset: presetName, ...preset });
+                }
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          title="Background"
+          htmlFor="mgs-light-bg"
+          control={
+            <SettingsColorInput
+              id="mgs-light-bg"
+              ariaLabel="Light Theme Background"
+              value={lightDrafts['background'] ?? appearance.lightTheme.background}
+              onChange={(raw) => {
+                setLightDrafts((prev) => ({ ...prev, background: raw }));
+                if (/^#[0-9A-Fa-f]{6}$/.test(raw)) {
+                  updateLightPalette({
+                    preset: 'Custom',
+                    background: normalizeHexColor(raw, appearance.lightTheme.background),
+                  });
+                }
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          title="Foreground"
+          htmlFor="mgs-light-fg"
+          control={
+            <SettingsColorInput
+              id="mgs-light-fg"
+              ariaLabel="Light Theme Foreground"
+              value={lightDrafts['foreground'] ?? appearance.lightTheme.foreground}
+              onChange={(raw) => {
+                setLightDrafts((prev) => ({ ...prev, foreground: raw }));
+                if (/^#[0-9A-Fa-f]{6}$/.test(raw)) {
+                  updateLightPalette({
+                    preset: 'Custom',
+                    foreground: normalizeHexColor(raw, appearance.lightTheme.foreground),
+                  });
+                }
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          title="Accent"
+          htmlFor="mgs-light-accent"
+          control={
+            <SettingsColorInput
+              id="mgs-light-accent"
+              ariaLabel="Light Theme Accent"
+              value={lightDrafts['accent'] ?? appearance.lightTheme.accent}
+              onChange={(raw) => {
+                setLightDrafts((prev) => ({ ...prev, accent: raw }));
+                if (/^#[0-9A-Fa-f]{6}$/.test(raw)) {
+                  updateLightPalette({
+                    preset: 'Custom',
+                    accent: normalizeHexColor(raw, appearance.lightTheme.accent),
+                  });
+                }
+              }}
             />
           }
         />
