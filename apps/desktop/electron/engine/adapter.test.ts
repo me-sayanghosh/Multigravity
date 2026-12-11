@@ -38,4 +38,26 @@ describe('IAgentEngineAdapter contract', () => {
 
     await session.stop();
   });
+
+  it('records auth method, supports auth cancellation, and propagates mock auth errors', async () => {
+    const adapter = new MockEngineAdapter();
+    const business = await adapter.authenticateInteractive('/tmp/p-biz', {
+      methodId: 'oauth-business',
+    });
+    expect(business).toEqual({ authenticated: true, email: 'enterprise@company.com' });
+    expect(adapter.lastAuthMethod).toBe('oauth-business');
+
+    adapter.failNextAuthWith = 'Browser sign-in timed out';
+    const failed = await adapter.authenticateInteractive('/tmp/p-fail', {
+      methodId: 'oauth-personal',
+    });
+    expect(failed).toEqual({ authenticated: false, error: 'Browser sign-in timed out' });
+
+    adapter.authDelayMs = 200;
+    const ac = new AbortController();
+    const pending = adapter.authenticateInteractive('/tmp/p-cancel', { signal: ac.signal });
+    ac.abort();
+    const cancelled = await pending;
+    expect(cancelled).toEqual({ authenticated: false, error: 'Sign-in was cancelled.' });
+  });
 });

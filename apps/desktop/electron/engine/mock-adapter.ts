@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  AccountAuthMethod,
   EffortLevel,
   EngineHealthStatus,
   ModelDescriptor,
   PromptAttachment,
 } from '@multigravity/shared';
 import type {
+  AuthInteractiveOptions,
+  AuthInteractiveResult,
   EngineEvent,
   EngineSessionHandle,
   EngineSessionOptions,
@@ -17,6 +20,9 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
   public failNextPromptWith: 'quota_hit' | 'auth_required' | 'crash' | null = null;
   public failAccountNextPrompt = new Map<string, 'quota_hit' | 'auth_required' | 'crash'>();
   public requirePermissionOnPrompt = false;
+  public lastAuthMethod: AccountAuthMethod | null = null;
+  public failNextAuthWith: string | null = null;
+  public authDelayMs = 0;
   public lastModelByAccount = new Map<string, { model: string; effort: EffortLevel }>();
   public lastAttachmentsByAccount = new Map<string, PromptAttachment[]>();
 
@@ -31,9 +37,43 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
   }
 
   async authenticateInteractive(
-    _profileFolder: string
-  ): Promise<{ authenticated: boolean; email?: string }> {
-    return { authenticated: true, email: 'mock@example.com' };
+    _profileFolder: string,
+    options?: AuthInteractiveOptions
+  ): Promise<AuthInteractiveResult> {
+    const methodId: AccountAuthMethod = options?.methodId ?? 'oauth-personal';
+    this.lastAuthMethod = methodId;
+
+    if (options?.signal?.aborted) {
+      return { authenticated: false, error: 'Sign-in was cancelled.' };
+    }
+
+    if (this.authDelayMs > 0) {
+      const cancelled = await new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => {
+          options?.signal?.removeEventListener('abort', onAbort);
+          resolve(false);
+        }, this.authDelayMs);
+        const onAbort = () => {
+          clearTimeout(timer);
+          resolve(true);
+        };
+        options?.signal?.addEventListener('abort', onAbort, { once: true });
+      });
+      if (cancelled) {
+        return { authenticated: false, error: 'Sign-in was cancelled.' };
+      }
+    }
+
+    if (this.failNextAuthWith) {
+      const error = this.failNextAuthWith;
+      this.failNextAuthWith = null;
+      return { authenticated: false, error };
+    }
+
+    return {
+      authenticated: true,
+      email: methodId === 'oauth-business' ? 'enterprise@company.com' : 'mock@example.com',
+    };
   }
 
   async listModels(_profileFolder: string): Promise<ModelDescriptor[]> {

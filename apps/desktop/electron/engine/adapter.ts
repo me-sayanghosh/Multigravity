@@ -1,4 +1,5 @@
 import type {
+  AccountAuthMethod,
   ApprovalRequestPayload,
   EffortLevel,
   EngineHealthStatus,
@@ -55,13 +56,25 @@ export interface EngineSessionHandle {
   onEvent(listener: (event: EngineEvent) => void): () => void;
 }
 
+export interface AuthInteractiveOptions {
+  methodId?: AccountAuthMethod;
+  signal?: AbortSignal;
+}
+
+export interface AuthInteractiveResult {
+  authenticated: boolean;
+  email?: string;
+  error?: string;
+}
+
 export interface IAgentEngineAdapter {
   readonly name: string;
   setCustomBinaryPath?(binaryPath: string | null): void;
   checkHealth(): Promise<EngineHealthStatus>;
   authenticateInteractive(
-    profileFolder: string
-  ): Promise<{ authenticated: boolean; email?: string }>;
+    profileFolder: string,
+    options?: AuthInteractiveOptions
+  ): Promise<AuthInteractiveResult>;
   listModels(profileFolder: string): Promise<ModelDescriptor[]>;
   startSession(options: EngineSessionOptions): Promise<EngineSessionHandle>;
 }
