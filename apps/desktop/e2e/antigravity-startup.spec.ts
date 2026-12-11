@@ -13,7 +13,6 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
       env: {
         ...process.env,
         MG_DATA_DIR: dataDir,
-        MG_LOAD_FILE: '1',
         MG_HEADLESS: '1',
         MG_E2E_MOCK: '1',
       },
@@ -22,6 +21,8 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
     try {
       const page = await app.firstWindow();
       await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
+      expect(page.url()).toMatch(/^file:\/\//);
+      expect(page.url()).not.toContain('localhost');
 
       // 1. Immediately shows Antigravity App desktop startup stage (not web page)
       const startup = page.getByTestId('antigravity-app-startup');
