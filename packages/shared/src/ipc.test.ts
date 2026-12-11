@@ -39,6 +39,7 @@ describe('IPC contracts and Event Bus payloads', () => {
     expect(IPC_CHANNELS.FOLDERS_CONNECT_ACCOUNT).toBe('mg:folders:connect-account');
     expect(IPC_CHANNELS.TASKS_UPDATE_PERMISSION).toBe('mg:tasks:update-permission');
     expect(IPC_CHANNELS.SHELL_OPEN_EXTERNAL).toBe('mg:shell:open-external');
+    expect(IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH).toBe('mg:accounts:cancel-auth');
     expect(DEFAULT_APP_SETTINGS.permissionMode).toBe('default');
   });
 });

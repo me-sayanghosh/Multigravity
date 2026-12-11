@@ -1,5 +1,6 @@
 import type {
   Account,
+  AccountAuthMethod,
   AccountProject,
   AccountStatus,
   ChangeSet,
@@ -25,6 +26,7 @@ export const IPC_CHANNELS = {
   APP_BOOT_STATE: 'mg:app:boot-state',
   ACCOUNTS_LIST: 'mg:accounts:list',
   ACCOUNTS_ADD: 'mg:accounts:add',
+  ACCOUNTS_CANCEL_AUTH: 'mg:accounts:cancel-auth',
   ACCOUNTS_RENAME: 'mg:accounts:rename',
   ACCOUNTS_REMOVE: 'mg:accounts:remove',
   ACCOUNTS_REAUTH: 'mg:accounts:reauth',
@@ -305,6 +307,10 @@ export interface BootStatePayload {
   settings?: AppSettings;
 }
 
+export interface AddAccountOptions {
+  authMethod?: AccountAuthMethod;
+}
+
 export interface SaveWorkspacePresetInput {
   id?: string;
   name: string;
@@ -332,7 +338,8 @@ export interface MultiGravityBridge {
   downloadUpdate(): Promise<{ ok: true }>;
   installUpdate(): Promise<{ ok: true }>;
   listAccounts(): Promise<Account[]>;
-  addAccount(label: string): Promise<Account>;
+  addAccount(label?: string, options?: AddAccountOptions): Promise<Account>;
+  cancelAccountAuth?: () => Promise<{ ok: boolean }>;
   renameAccount(accountId: string, label: string): Promise<Account>;
   removeAccount(accountId: string): Promise<{ ok: true }>;
   reauthAccount(accountId: string): Promise<Account>;
