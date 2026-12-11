@@ -97,6 +97,15 @@ export function SettingsModal(props: SettingsModalProps) {
 
   if (!open) return null;
 
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const matchingCoreItems = normalizedSearch
+    ? SETTINGS_CORE_NAV_ITEMS.filter(
+        (item) =>
+          item.label.toLowerCase().includes(normalizedSearch) ||
+          item.keywords.some((kw) => kw.includes(normalizedSearch))
+      )
+    : [];
+
   const handleSearchChange = (q: string) => {
     setSearchQuery(q);
     const norm = q.trim().toLowerCase();
@@ -176,6 +185,25 @@ export function SettingsModal(props: SettingsModalProps) {
           </button>
 
           <div className="mgs-content" role="tabpanel">
+            {normalizedSearch && matchingCoreItems.length > 1 && (
+              <div
+                className="mgs-subdrawer"
+                style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}
+                aria-label="Matching settings sections"
+              >
+                <span className="mgs-row-desc">Matches across sections:</span>
+                {matchingCoreItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`mgs-kbd-chip ${activeTab === item.id ? 'mgs-kbd-chip--recording' : ''}`}
+                    onClick={() => setActiveTab(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
             {activeTab === 'general' ? (
               <GeneralSection
                 settings={props.settings}
