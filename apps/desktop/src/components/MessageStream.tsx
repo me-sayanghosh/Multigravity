@@ -6,11 +6,10 @@ import {
   Copy,
   FileDiff,
   FileText,
-  Filter,
   Image as ImageIcon,
   Terminal,
 } from 'lucide-react';
-import type { ChangeSet, Message, MessageRole, PromptAttachment } from '@multigravity/shared';
+import type { ChangeSet, Message, PromptAttachment } from '@multigravity/shared';
 import { formatRelativeTime } from '../lib/formatRelativeTime';
 import { SubagentActivityCard, type SubagentActivityItem } from './SubagentActivityCard';
 
@@ -481,8 +480,6 @@ export function MessageStream({
   changeSet = null,
   onReviewDiff,
 }: MessageStreamProps) {
-  const [roleFilter, setRoleFilter] = useState<'all' | MessageRole>('all');
-  const [searchQuery, setSearchQuery] = useState('');
   const [scrollTop, setScrollTop] = useState(() =>
     Math.max(0, (messages.length - 12) * ESTIMATED_ROW_PX)
   );
@@ -490,35 +487,26 @@ export function MessageStream({
   const [pinnedBottom, setPinnedBottom] = useState(true);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return messages.filter((m) => {
-      if (roleFilter !== 'all' && m.role !== roleFilter) return false;
-      if (q && !m.content.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [messages, roleFilter, searchQuery]);
-
   useEffect(() => {
     if (!pinnedBottom) return;
     const el = scrollerRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
-      setScrollTop(Math.max(0, filtered.length * ESTIMATED_ROW_PX - el.clientHeight));
+      setScrollTop(Math.max(0, messages.length * ESTIMATED_ROW_PX - el.clientHeight));
     } else {
-      setScrollTop(Math.max(0, (filtered.length - 12) * ESTIMATED_ROW_PX));
+      setScrollTop(Math.max(0, (messages.length - 12) * ESTIMATED_ROW_PX));
     }
-  }, [filtered.length, pinnedBottom]);
+  }, [messages.length, pinnedBottom]);
 
   const win = useMemo(
-    () => computeVisibleWindow(filtered.length, scrollTop, viewportHeight),
-    [filtered.length, scrollTop, viewportHeight]
+    () => computeVisibleWindow(messages.length, scrollTop, viewportHeight),
+    [messages.length, scrollTop, viewportHeight]
   );
 
-  const visibleItems = filtered.slice(win.startIndex, win.endIndex);
+  const visibleItems = messages.slice(win.startIndex, win.endIndex);
   const userTurnCount = useMemo(
-    () => (filtered.length <= 40 ? filtered.filter((m) => m.role === 'user').length : 0),
-    [filtered]
+    () => (messages.length <= 40 ? messages.filter((m) => m.role === 'user').length : 0),
+    [messages]
   );
   const lastAssistantId = useMemo(() => {
     for (let idx = visibleItems.length - 1; idx >= 0; idx--) {
@@ -528,8 +516,8 @@ export function MessageStream({
   }, [visibleItems]);
 
   const subagentItems = useMemo<SubagentActivityItem[]>(() => {
-    if (filtered.length > 200) return [];
-    const toolMsgs = filtered.filter((m) => m.role === 'tool');
+    if (messages.length > 200) return [];
+    const toolMsgs = messages.filter((m) => m.role === 'tool');
     if (toolMsgs.length < 2) return [];
     return toolMsgs.slice(-4).map((m, idx) => {
       const firstLine = m.content.split('\n')[0] ?? 'Tool step';
@@ -540,37 +528,10 @@ export function MessageStream({
         status: 'done',
       };
     });
-  }, [filtered]);
+  }, [messages]);
 
   return (
     <div className="mg-stream-container">
-      {messages.length > 0 && (
-        <div className="mg-stream-toolbar" role="search" aria-label="Filter stream output">
-          <div className="mg-filter-pills">
-            <Filter size={12} aria-hidden="true" />
-            {(['all', 'assistant', 'tool', 'system'] as const).map((role) => (
-              <button
-                key={role}
-                type="button"
-                className={`mg-effort-btn ${roleFilter === role ? 'mg-effort-btn--active' : ''}`}
-                aria-pressed={roleFilter === role}
-                onClick={() => setRoleFilter(role)}
-              >
-                {role === 'all' ? 'All' : role[0]!.toUpperCase() + role.slice(1)}
-              </button>
-            ))}
-          </div>
-          <input
-            type="search"
-            aria-label="Search logs"
-            className="mg-input mg-search-input"
-            placeholder="Filter logs..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-      )}
-
       <div
         ref={scrollerRef}
         className="mg-stream"
@@ -585,18 +546,12 @@ export function MessageStream({
           setPinnedBottom(nearBottom);
         }}
       >
-        {filtered.length === 0 ? (
+        {messages.length === 0 ? (
           <div className="mg-stream-empty">
-            {messages.length === 0 ? (
-              <>
-                <div className="mg-stream-empty-title">Ready on {accountLabel}</div>
-                <div>
-                  Attach a workspace folder or ask anything below to start a parallel agent task.
-                </div>
-              </>
-            ) : (
-              'No messages match the current filter.'
-            )}
+            <div className="mg-stream-empty-title">Ready on {accountLabel}</div>
+            <div>
+              Attach a workspace folder or ask anything below to start a parallel agent task.
+            </div>
           </div>
         ) : (
           <div className="mg-stream-stage">

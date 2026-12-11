@@ -54,23 +54,18 @@ describe('TaskView', () => {
           },
         ]}
         onPickFiles={() => {}}
-        onSelectTask={() => {}}
-        onNewTask={() => {}}
-        onExportTask={() => {}}
         onCreateAndSend={() => {}}
         onSendPrompt={() => {}}
         onStopTask={() => {}}
       />
     );
 
-    expect(html).toContain('Work Pro');
     expect(html).toContain('Check auth.ts');
     expect(html).toContain('Reading auth.ts...');
     expect(html).toContain('Stop');
-    expect(html).toContain('New Task');
-    expect(html).toContain('Export MD');
-    expect(html).toContain('Export JSON');
-    expect(html).toContain('Model: gemini-4-hydrogen');
+    expect(html).not.toContain('mg-task-header');
+    expect(html).not.toContain('Export MD');
+    expect(html).not.toContain('Export JSON');
     expect(html).toContain('auth.ts');
     expect(html).toContain('aria-label="Add attachments or context"');
     expect(html).toContain('aria-label="Model and thinking effort"');
@@ -93,15 +88,11 @@ describe('TaskView', () => {
             ignorePatterns: ['node_modules'],
           },
         ]}
-        onSelectTask={() => {}}
-        onNewTask={() => {}}
         onCreateAndSend={() => {}}
         onSendPrompt={() => {}}
         onStopTask={() => {}}
       />
     );
-    expect(draftHtml).toContain('New Task (Draft)');
-    expect(draftHtml).toContain('New task');
     expect(draftHtml).toContain('Ask about portfolio-2.0 on Work Pro');
     expect(draftHtml).toContain('mg-task-view--centered');
     expect(draftHtml).toContain('Execution target: New Worktree');

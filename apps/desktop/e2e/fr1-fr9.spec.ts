@@ -87,7 +87,9 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
       // Switch reasoning intensity (Extra High) via cascading Model menu and attach files via + menu
       await page.getByRole('button', { name: 'Model and thinking effort' }).click();
       await page.getByRole('menuitemradio', { name: 'Extra High' }).click();
-      await expect(page.locator('.mg-task-model-tag')).toContainText('Extra');
+      await expect(page.getByRole('button', { name: 'Model and thinking effort' })).toContainText(
+        'Extra'
+      );
       await page.getByRole('button', { name: 'Add attachments or context' }).click();
       await page.getByRole('menuitem', { name: /Attach Files/i }).click();
       await expect(page.locator('.mg-file-attachment-chip')).toContainText('index.ts');

@@ -90,7 +90,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
 
       // TC-16: New Task draft mode
       await page.getByRole('button', { name: 'New Conversation', exact: true }).click();
-      await expect(page.locator('.mg-task-model-tag')).toHaveText('New task');
+      await expect(page.locator('.mg-task-view--centered')).toBeVisible();
 
       // Start a task that pauses on approval so we can queue follow-ups while busy
       await promptInput.fill('Hold task for queue');

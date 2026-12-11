@@ -10,7 +10,7 @@ describe('MessageStream (FR6)', () => {
     expect(segs[1]).toEqual({ kind: 'code', lang: 'ts', body: 'const a = 1;\n' });
   });
 
-  it('renders collapsible tool calls, code blocks, and filter toolbar', () => {
+  it('renders collapsible tool calls and code blocks without log filter clutter', () => {
     const msgs: Message[] = [
       {
         id: 'm1',
@@ -29,7 +29,8 @@ describe('MessageStream (FR6)', () => {
     ];
 
     const html = renderToStaticMarkup(<MessageStream accountLabel="Work Pro" messages={msgs} />);
-    expect(html).toContain('Filter logs...');
+    expect(html).not.toContain('Filter logs...');
+    expect(html).not.toContain('mg-stream-toolbar');
     expect(html).toContain('<details');
     expect(html).toContain('npm test');
     expect(html).toContain('export const ok = true;');

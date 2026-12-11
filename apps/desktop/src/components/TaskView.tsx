@@ -8,10 +8,9 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { ArrowRight, Code2, Download, FileDiff, Plus, Square } from 'lucide-react';
+import { ArrowRight, Square } from 'lucide-react';
 import {
   DEFAULT_MODEL_ID,
-  getEffortLabel,
   getFolderDisplayName,
   inferAttachmentKindAndMime,
   type Account,
@@ -40,7 +39,6 @@ import { ComposerPlusMenu } from './ComposerPlusMenu';
 import { LocalPermissionsPicker } from './LocalPermissionsPicker';
 import { MessageStream } from './MessageStream';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
-import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
 import { TokenMeter } from './TokenMeter';
 import { VoiceDictationButton } from './VoiceDictationButton';
@@ -90,14 +88,7 @@ interface TaskViewProps {
   onToggleFolderMode?: (folderPath: string) => void;
   onUpdateFolderIgnore?: (folderPath: string, patterns: string[]) => void;
   onRemoveFolder?: (folderPath: string) => void;
-  onSelectTask: (taskId: string) => void;
-  onNewTask?: () => void;
   onOpenDiff?: (taskId: string) => void;
-  onOpenEditor?: (taskId: string) => void;
-  onExportTask?: (
-    taskId: string,
-    format: 'json' | 'markdown'
-  ) => Promise<string | null | void> | string | null | void;
   onCreateAndSend: (
     prompt: string,
     model: string,
@@ -155,11 +146,7 @@ export function TaskView({
   onToggleFolderMode,
   onUpdateFolderIgnore,
   onRemoveFolder,
-  onSelectTask,
-  onNewTask,
   onOpenDiff,
-  onOpenEditor,
-  onExportTask,
   onCreateAndSend,
   onSendPrompt,
   onStopTask,
@@ -171,7 +158,6 @@ export function TaskView({
     useState<LocalPermissionMode>(defaultPermissionMode);
   const [executionMode, setExecutionMode] = useState<WorkspaceExecutionMode>('worktree');
   const [submitting, setSubmitting] = useState(false);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [usageExpanded, setUsageExpanded] = useState(false);
   const [draggingFiles, setDraggingFiles] = useState(false);
@@ -342,129 +328,10 @@ export function TaskView({
       className={`mg-task-view ${isCenteredNewConversation ? 'mg-task-view--centered' : ''}`}
       aria-label={`Workspace for ${account.label}`}
     >
-      <div className="mg-task-header">
-        <div className="mg-task-header-left">
-          <h1 className="mg-task-title">{account.label}</h1>
-          <StatusBadge status={account.status} compact />
-          {tasks.length > 0 && (
-            <>
-              <span className="mg-breadcrumb-sep" aria-hidden="true">
-                /
-              </span>
-              <select
-                aria-label="Select task"
-                className="mg-select"
-                value={activeTask?.id ?? ''}
-                onChange={(e) => {
-                  if (e.target.value) onSelectTask(e.target.value);
-                  else onNewTask?.();
-                }}
-              >
-                {activeTask === null && <option value="">New Task (Draft)</option>}
-                {tasks.map((task) => (
-                  <option key={task.id} value={task.id}>
-                    {task.title} ({task.state})
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          <span className="mg-task-model-tag">
-            {activeTask
-              ? `Model: ${activeTask.model} · ${getEffortLabel(activeTask.effort)}`
-              : 'New task'}
-          </span>
-        </div>
-        <div className="mg-task-header-right">
-          {tasks.length > 0 && activeTask && onNewTask && (
-            <button type="button" className="mg-btn mg-btn--ghost" onClick={onNewTask}>
-              <Plus size={13} aria-hidden="true" />
-              <span>New Task</span>
-            </button>
-          )}
-          {activeTask && (
-            <>
-              {onOpenEditor && (
-                <button
-                  type="button"
-                  className="mg-btn mg-btn--ghost"
-                  onClick={() => onOpenEditor(activeTask.id)}
-                >
-                  <Code2 size={13} aria-hidden="true" />
-                  <span>Code Editor</span>
-                </button>
-              )}
-              <button
-                type="button"
-                className="mg-btn mg-btn--ghost"
-                onClick={() => onOpenDiff?.(activeTask.id)}
-              >
-                <FileDiff size={13} aria-hidden="true" />
-                <span>Review Diff</span>
-              </button>
-              {onExportTask && (
-                <>
-                  <button
-                    type="button"
-                    className="mg-btn mg-btn--ghost"
-                    onClick={() => {
-                      setExportNotice(null);
-                      void Promise.resolve(onExportTask(activeTask.id, 'markdown')).then(
-                        (savedPath) => {
-                          if (typeof savedPath === 'string' && savedPath) {
-                            setExportNotice(`Exported Markdown to ${savedPath}`);
-                          }
-                        }
-                      );
-                    }}
-                  >
-                    <Download size={13} aria-hidden="true" />
-                    <span>Export MD</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="mg-btn mg-btn--ghost"
-                    onClick={() => {
-                      setExportNotice(null);
-                      void Promise.resolve(onExportTask(activeTask.id, 'json')).then(
-                        (savedPath) => {
-                          if (typeof savedPath === 'string' && savedPath) {
-                            setExportNotice(`Exported JSON to ${savedPath}`);
-                          }
-                        }
-                      );
-                    }}
-                  >
-                    <Download size={13} aria-hidden="true" />
-                    <span>Export JSON</span>
-                  </button>
-                </>
-              )}
-            </>
-          )}
-          {activeTask && isRunning && (
-            <button
-              type="button"
-              className="mg-btn mg-btn--danger"
-              onClick={() => void onStopTask(activeTask.id)}
-            >
-              <Square size={12} aria-hidden="true" />
-              <span>Stop</span>
-            </button>
-          )}
-        </div>
-      </div>
-
       <ApprovalPromptBanner
         approvals={pendingApprovals}
         onRespond={(id, approved, edited) => onRespondToApproval?.(id, approved, edited)}
       />
-
-      {exportNotice && (
-        <div className="mg-callout mg-export-notice" role="status" aria-live="polite">
-          {exportNotice}
-        </div>
-      )}
 
       {!isCenteredNewConversation && (
         <MessageStream
@@ -635,6 +502,17 @@ export function TaskView({
                     textareaRef.current?.focus();
                   }}
                 />
+                {activeTask && isRunning && (
+                  <button
+                    type="button"
+                    className="mg-btn mg-btn--danger mg-btn--compact"
+                    aria-label="Stop"
+                    onClick={() => void onStopTask(activeTask.id)}
+                  >
+                    <Square size={11} aria-hidden="true" />
+                    <span>Stop</span>
+                  </button>
+                )}
                 <button
                   type="submit"
                   aria-label={submitting ? 'Sending...' : 'Send'}

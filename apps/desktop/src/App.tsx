@@ -495,6 +495,24 @@ export function App() {
             )}
           </div>
           <div className="mg-topbar-right">
+            {activeAccount && activeTask && activeScreen === 'task' && (
+              <>
+                <button
+                  type="button"
+                  className="mg-btn mg-btn--ghost mg-btn--compact"
+                  onClick={() => void openEditorForTask(activeTask.id)}
+                >
+                  Code Editor
+                </button>
+                <button
+                  type="button"
+                  className="mg-btn mg-btn--ghost mg-btn--compact"
+                  onClick={() => void handleOpenDiff(activeTask.id)}
+                >
+                  Review Diff
+                </button>
+              </>
+            )}
             <StatusBadge status={engineHealth?.compatible ? 'done' : 'idle'} compact />
             <span data-testid="ipc-status" className="mg-ipc-status">
               {booted
@@ -840,18 +858,7 @@ export function App() {
           onToggleFolderMode={handleToggleFolderMode}
           onUpdateFolderIgnore={handleUpdateFolderIgnore}
           onRemoveFolder={handleRemoveFolder}
-          onSelectTask={(taskId) => selectTask(activeAccount.id, taskId)}
-          onNewTask={() => selectNewTask(activeAccount.id)}
           onOpenDiff={(taskId) => void handleOpenDiff(taskId)}
-          onOpenEditor={(taskId) => void openEditorForTask(taskId)}
-          onExportTask={async (taskId, format) => {
-            const res = await window.multigravity?.exportTaskHistory(taskId, {
-              format,
-              includeDiff: true,
-              includeUsage: true,
-            });
-            return res?.savedPath ?? null;
-          }}
           onCreateAndSend={handleCreateAndSend}
           onSendPrompt={handleSendPrompt}
           onStopTask={handleStopTask}
