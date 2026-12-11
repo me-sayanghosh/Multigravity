@@ -35,13 +35,17 @@ test.describe('Multi-Gravity Desktop E2E (FR1–FR9)', () => {
 
     try {
       const page = await app.firstWindow();
-      await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
 
-      // FR1: Navigate to Accounts and add 2 accounts
-      await page.getByRole('button', { name: 'Accounts' }).click();
-      await page.getByLabel('New account label').fill('Work Pro');
-      await page.getByRole('button', { name: 'Add & Sign In' }).click();
+      // FR1: Complete first-run Welcome sign-in via browser OAuth mock, then add a 2nd account
+      await page.getByTestId('welcome-signin-screen').getByRole('button', { name: 'Continue with Google' }).click();
+      await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
       await expect(page.locator('.mg-rail-summary')).toContainText('1/6 accounts');
+
+      await page.getByRole('button', { name: 'Accounts' }).click();
+      await page.getByRole('button', { name: 'Rename' }).first().click();
+      await page.getByLabel('Rename mock@example.com').fill('Work Pro');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(page.locator('.mg-account-item', { hasText: 'Work Pro' })).toBeVisible();
 
       await page.getByLabel('New account label').fill('Client A');
       await page.getByRole('button', { name: 'Add & Sign In' }).click();
