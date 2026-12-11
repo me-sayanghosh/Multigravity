@@ -7,6 +7,7 @@ import { AppCore } from './core/app-core.js';
 import { AgyCliAdapter } from './engine/agy-adapter.js';
 import { MockEngineAdapter } from './engine/mock-adapter.js';
 import { registerAppIpcHandlers } from './ipc-handlers.js';
+import { isAllowedElectronNavigation, resolveRendererHtmlPath } from './window-policy.js';
 
 let mainWindow: BrowserWindow | null = null;
 let appCore: AppCore | null = null;
@@ -35,15 +36,16 @@ function createMainWindow(): BrowserWindow {
     });
   }
 
-  const devUrl =
-    process.env['VITE_DEV_SERVER_URL'] || (app.isPackaged ? undefined : 'http://localhost:5173');
-  if (devUrl && !app.isPackaged && process.env['MG_LOAD_FILE'] !== '1') {
-    void win.loadURL(devUrl).catch(() => {
-      void win.loadFile(path.join(__dirname, '../dist/index.html'));
-    });
-  } else {
-    void win.loadFile(path.join(__dirname, '../dist/index.html'));
-  }
+  const rendererHtmlPath = resolveRendererHtmlPath(__dirname);
+
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, targetUrl) => {
+    if (!isAllowedElectronNavigation(targetUrl, rendererHtmlPath)) {
+      event.preventDefault();
+    }
+  });
+
+  void win.loadFile(rendererHtmlPath);
 
   return win;
 }
