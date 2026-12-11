@@ -113,13 +113,25 @@ npm run build --workspace=@multigravity/shared
 npm run build
 ```
 
-### 1. Run the Desktop App
+### 1. Run the Desktop App (Native Electron — No Localhost Browser)
+
+```bash
+npm start
+```
+
+Or run in watch mode (rebuilds local `dist/` and `dist-electron/` bundles and restarts Electron without opening any `localhost` HTTP server):
 
 ```bash
 npm run dev --workspace=@multigravity/desktop
 ```
 
-This starts Vite on `http://localhost:5173`, waits for the dev server, builds Electron main/preload bundles (`apps/desktop/dist-electron/`), and launches Electron via [`apps/desktop/scripts/dev-electron.mjs`](apps/desktop/scripts/dev-electron.mjs) so edits in `apps/desktop/electron/` or `packages/shared/dist/` automatically rebuild and restart the main process.
+Package cross-platform native installers:
+
+```bash
+npm run pack:mac    # macOS .dmg & Multi-Gravity.app
+npm run pack:win    # Windows NSIS .exe installer
+npm run pack:linux  # Linux AppImage & .deb
+```
 
 ### 2. Run the Blind Relay & Mobile PWA Locally
 
