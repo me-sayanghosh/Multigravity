@@ -259,7 +259,7 @@ export function SettingsSlider({
         aria-label={ariaLabel}
         className="mgs-slider"
         style={{
-          background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${pct}%, rgba(255,255,255,0.16) ${pct}%, rgba(255,255,255,0.16) 100%)`,
+          background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}%, var(--border-strong) ${pct}%, var(--border-strong) 100%)`,
         }}
         onChange={(e) => onChange(Number(e.target.value))}
       />

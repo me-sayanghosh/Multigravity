@@ -803,3 +803,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+.mgs-nav-item:focus-visible,
+.mgs-pill-btn:focus-visible,
+.mgs-toggle:focus-visible,
+.mgs-segmented-btn:focus-visible,
+.mgs-layout-card:focus-visible,
+.mgs-close-btn:focus-visible,
+.mgs-kbd-chip:focus-visible,
+.mgs-profile-btn:focus-visible,
+.mgs-shortcut-trash:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
