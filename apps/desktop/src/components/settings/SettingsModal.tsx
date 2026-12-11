@@ -18,6 +18,7 @@ import { SettingsSectionHeader } from './SettingsControls';
 import { AppearanceSection } from './AppearanceSection';
 import { ApplicationSection } from './ApplicationSection';
 import { GeneralSection } from './GeneralSection';
+import { ShortcutsSection } from './ShortcutsSection';
 import { SETTINGS_CORE_NAV_ITEMS, SettingsSidebar, type SettingsTabId } from './SettingsSidebar';
 
 export interface SettingsModalProps {
@@ -202,6 +203,11 @@ export function SettingsModal(props: SettingsModalProps) {
               />
             ) : activeTab === 'appearance' ? (
               <AppearanceSection
+                settings={props.settings}
+                onUpdateSettings={props.onUpdateSettings}
+              />
+            ) : activeTab === 'shortcuts' ? (
+              <ShortcutsSection
                 settings={props.settings}
                 onUpdateSettings={props.onUpdateSettings}
               />
