@@ -17,6 +17,33 @@
   }
 }
 
+@keyframes mg-welcome-wave-drift {
+  0% {
+    transform: translate3d(-3%, 2%, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(3%, -2%, 0) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-2%, 1%, 0) scale(1.02);
+    opacity: 0.9;
+  }
+}
+
+@keyframes mg-welcome-wave-swell {
+  0% {
+    transform: translate3d(4%, 0%, 0) scale(1.03);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(0.98);
+  }
+  100% {
+    transform: translate3d(2%, 2%, 0) scale(1.05);
+  }
+}
+
 .mg-boot-splash,
 .mg-welcome-screen {
   position: relative;
@@ -35,28 +62,36 @@
 
 .mg-welcome-aurora {
   position: fixed;
-  inset: 0;
+  inset: -8% -6% -10%;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
   background:
-    radial-gradient(ellipse 68% 44% at 24% 96%, rgba(29, 78, 216, 0.32), transparent 68%),
-    radial-gradient(ellipse 56% 42% at 72% 94%, rgba(20, 184, 166, 0.2), transparent 66%),
-    radial-gradient(ellipse 52% 36% at 50% 90%, rgba(30, 64, 175, 0.24), transparent 72%);
+    radial-gradient(ellipse 68% 44% at 24% 94%, rgba(29, 78, 216, 0.34), transparent 68%),
+    radial-gradient(ellipse 56% 42% at 74% 92%, rgba(20, 184, 166, 0.22), transparent 66%),
+    radial-gradient(ellipse 52% 36% at 50% 88%, rgba(30, 64, 175, 0.24), transparent 72%);
+  animation: mg-welcome-wave-drift 14s ease-in-out infinite alternate;
+  will-change: transform, opacity;
 }
 
-.mg-welcome-halftone {
+.mg-welcome-aurora::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 50% 34% at 38% 96%, rgba(56, 189, 248, 0.16), transparent 66%),
+    radial-gradient(ellipse 46% 32% at 68% 90%, rgba(37, 99, 235, 0.18), transparent 64%);
+  animation: mg-welcome-wave-swell 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.mg-welcome-wave-canvas {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 0;
-  background-image: radial-gradient(rgba(147, 197, 253, 0.16) 1px, transparent 1px);
-  background-size: 6px 6px;
-  mask-image: radial-gradient(ellipse 75% 48% at 60% 92%, rgba(0, 0, 0, 0.85), transparent 72%);
-  -webkit-mask-image: radial-gradient(
-    ellipse 75% 48% at 60% 92%,
-    rgba(0, 0, 0, 0.85),
-    transparent 72%
-  );
 }
 
 .mg-welcome-stage {
@@ -357,7 +392,9 @@
 @media (prefers-reduced-motion: reduce) {
   .mg-welcome-stage,
   .mg-welcome-trouble-panel,
-  .mg-welcome-btn-ring {
+  .mg-welcome-btn-ring,
+  .mg-welcome-aurora,
+  .mg-welcome-aurora::after {
     animation: none !important;
   }
 }

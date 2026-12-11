@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, RefreshCw } from 'lucide-react';
 import {
   APP_NAME,
@@ -38,6 +38,120 @@ function MultigravityLogoMark() {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function WelcomeWaveCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let rafId = 0;
+
+    const syncSize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas.clientWidth || window.innerWidth;
+      height = canvas.clientHeight || window.innerHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const drawFrame = (timeSec: number) => {
+      if (width <= 0 || height <= 0) return;
+      ctx.clearRect(0, 0, width, height);
+
+      const startY = Math.floor(height * 0.44);
+      const zoneHeight = Math.max(1, height - startY);
+      const step = 7;
+
+      for (let x = 3; x < width; x += step) {
+        const nx = x / width;
+        const crest1 =
+          0.34 +
+          0.15 * Math.sin(nx * 5.2 + timeSec * 0.85) +
+          0.08 * Math.cos(nx * 9.1 - timeSec * 0.55);
+        const crest2 =
+          0.54 +
+          0.14 * Math.cos(nx * 4.0 - timeSec * 0.65) +
+          0.07 * Math.sin(nx * 7.6 + timeSec * 0.9);
+        const edgeFade = Math.sin(Math.min(1, Math.max(0, nx)) * Math.PI);
+
+        for (let y = startY; y < height; y += step) {
+          const ny = (y - startY) / zoneHeight;
+          const wave1 = Math.max(0, 1 - Math.abs(ny - crest1) * 3.1);
+          const wave2 = Math.max(0, 1 - Math.abs(ny - crest2) * 2.8);
+          const baseFade = Math.pow(ny, 1.45) * 0.42;
+          const energy = Math.min(
+            1,
+            (baseFade + wave1 * 0.62 + wave2 * 0.5) * (0.45 + 0.55 * edgeFade)
+          );
+          if (energy < 0.04) continue;
+
+          const topFade = Math.min(1, ny * 2.6);
+          const alpha = (0.04 + energy * 0.34) * topFade;
+          const radius = 0.55 + energy * 1.05;
+
+          const tealMix = Math.min(1, Math.max(0, nx * 0.72 + wave2 * 0.38 - wave1 * 0.18));
+          const r = Math.round(56 * (1 - tealMix) + 45 * tealMix);
+          const g = Math.round(126 * (1 - tealMix) + 212 * tealMix);
+          const b = Math.round(246 * (1 - tealMix) + 191 * tealMix);
+
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+
+    syncSize();
+    const startMs = performance.now();
+
+    if (reducedMotion) {
+      drawFrame(0);
+    } else {
+      const tick = (now: number) => {
+        drawFrame((now - startMs) / 1000);
+        rafId = window.requestAnimationFrame(tick);
+      };
+      rafId = window.requestAnimationFrame(tick);
+    }
+
+    const onResize = () => {
+      syncSize();
+      if (reducedMotion) drawFrame(0);
+    };
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    observer?.observe(canvas);
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="mg-welcome-wave-canvas"
+      data-testid="welcome-wave-canvas"
+      aria-hidden="true"
+    />
   );
 }
 
@@ -156,7 +270,7 @@ export function WelcomeSignInScreen({
       aria-label={`Welcome to ${APP_NAME}`}
     >
       <div className="mg-welcome-aurora" aria-hidden="true" />
-      <div className="mg-welcome-halftone" aria-hidden="true" />
+      <WelcomeWaveCanvas />
 
       <div className="mg-welcome-stage">
         <div className="mg-welcome-logo">

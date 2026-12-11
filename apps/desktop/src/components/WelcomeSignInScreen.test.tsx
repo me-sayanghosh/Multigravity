@@ -19,6 +19,7 @@ describe('WelcomeSignInScreen', () => {
 
     expect(html).toContain('data-testid="welcome-signin-screen"');
     expect(html).toContain('data-testid="welcome-logo-mark"');
+    expect(html).toContain('data-testid="welcome-wave-canvas"');
     expect(html).toContain('Welcome to MultiGravity!');
     expect(html).toContain('Continue with Google');
     expect(html).toContain('Use Business Account');
