@@ -1,11 +1,13 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import {
+  formatDisplayNameFromEmail,
   getErrorMessage,
   inferAttachmentKindAndMime,
   parseAgyModelsList,
@@ -16,6 +18,7 @@ import {
   type PromptAttachment,
 } from '@multigravity/shared';
 import type {
+  AccountProfileInfo,
   AuthInteractiveOptions,
   AuthInteractiveResult,
   EngineEvent,
@@ -31,6 +34,50 @@ const SUPPORTED_ENGINE_RANGE = '>=1.5.19 <2.0.0';
 
 const MAX_INLINE_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_INLINE_TEXT_BYTES = 256 * 1024;
+
+const execFileAsync = promisify(execFile);
+
+/** Extracts the signed-in email printed by `agy login --status`. */
+export function parseAgyLoginStatusEmail(stdout: string): string | undefined {
+  const match = stdout.match(/Signed\s+in\s+as\s+([^\s()]+@[^\s()]+)/i);
+  const email = match?.[1]?.trim();
+  return email || undefined;
+}
+
+async function tryRunShortCommand(cmd: string, args: readonly string[]): Promise<string | undefined> {
+  try {
+    const { stdout } = await execFileAsync(cmd, args, {
+      encoding: 'utf8',
+      timeout: 1500,
+    });
+    const trimmed = stdout.trim();
+    return trimmed || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Looks up a matching local full name (Git user.name or macOS/Linux `id -F`) for an email
+ * so concatenated Google handles like `sayanghosh1887@gmail.com` resolve cleanly to `"Sayan Ghosh"`.
+ */
+async function resolveCandidateDisplayNameForEmail(email: string): Promise<string | undefined> {
+  const normalizedTarget = email.trim().toLowerCase();
+  if (!normalizedTarget) return undefined;
+
+  const gitEmail = (await tryRunShortCommand('git', ['config', '--get', 'user.email']))?.toLowerCase();
+  if (gitEmail === normalizedTarget) {
+    const gitName = await tryRunShortCommand('git', ['config', '--get', 'user.name']);
+    if (gitName) return gitName;
+  }
+
+  if (process.platform === 'darwin' || process.platform === 'linux') {
+    const fullName = await tryRunShortCommand('id', ['-F']);
+    if (fullName) return fullName;
+  }
+
+  return undefined;
+}
 
 function tryReadInlineAttachment(
   filePath: string | undefined,
@@ -504,16 +551,48 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
             clientInfo: { name: 'multi-gravity', version: '0.1.0' },
           });
           const authResult = (await sendRpc('authenticate', { methodId })) as
-            { email?: unknown; account?: { email?: unknown } } | undefined;
+            | {
+                email?: unknown;
+                name?: unknown;
+                displayName?: unknown;
+                account?: { email?: unknown; name?: unknown; displayName?: unknown };
+              }
+            | undefined;
           const rawEmail =
             typeof authResult?.email === 'string'
               ? authResult.email
               : typeof authResult?.account?.email === 'string'
                 ? authResult.account.email
                 : undefined;
+          const rawDisplayName =
+            typeof authResult?.displayName === 'string'
+              ? authResult.displayName
+              : typeof authResult?.name === 'string'
+                ? authResult.name
+                : typeof authResult?.account?.displayName === 'string'
+                  ? authResult.account.displayName
+                  : typeof authResult?.account?.name === 'string'
+                    ? authResult.account.name
+                    : undefined;
+
+          let email = rawEmail?.trim() || undefined;
+          let displayName = rawDisplayName?.trim() || undefined;
+
+          if (!email || !displayName) {
+            const profile = await this.getAccountProfile(profileFolder).catch(() => ({} as AccountProfileInfo));
+            email = email ?? profile.email;
+            displayName = displayName ?? profile.displayName;
+          }
+
+          if (email && !displayName) {
+            const candidate = await resolveCandidateDisplayNameForEmail(email);
+            displayName = formatDisplayNameFromEmail(email, candidate);
+          }
+
           finish({
             authenticated: true,
-            ...(rawEmail?.trim() ? { email: rawEmail.trim() } : {}),
+            ...(email ? { email } : {}),
+            ...(displayName ? { displayName } : {}),
           });
         } catch (err) {
           if (signal?.aborted) {
@@ -528,6 +607,25 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         }
       })();
     });
+  }
+
+  async getAccountProfile(profileFolder: string): Promise<AccountProfileInfo> {
+    const bin = this.resolveBinaryOrThrow();
+    const out = await runAgyCliCommand(
+      bin,
+      ['login', '--status'],
+      buildIsolatedProfileEnv(profileFolder)
+    );
+    const email = parseAgyLoginStatusEmail(out);
+    if (!email) {
+      return {};
+    }
+    const candidate = await resolveCandidateDisplayNameForEmail(email);
+    const displayName = formatDisplayNameFromEmail(email, candidate);
+    return {
+      email,
+      ...(displayName ? { displayName } : {}),
+    };
   }
 
   async listModels(profileFolder: string): Promise<ModelDescriptor[]> {

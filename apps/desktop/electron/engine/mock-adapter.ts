@@ -7,6 +7,7 @@ import type {
   PromptAttachment,
 } from '@multigravity/shared';
 import type {
+  AccountProfileInfo,
   AuthInteractiveOptions,
   AuthInteractiveResult,
   EngineEvent,
@@ -73,6 +74,14 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
     return {
       authenticated: true,
       email: methodId === 'oauth-business' ? 'enterprise@company.com' : 'mock@example.com',
+      displayName: methodId === 'oauth-business' ? 'Enterprise User' : 'Mock User',
+    };
+  }
+
+  async getAccountProfile(_profileFolder: string): Promise<AccountProfileInfo> {
+    return {
+      email: 'mock@example.com',
+      displayName: 'Mock User',
     };
   }
 

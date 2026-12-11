@@ -25,6 +25,7 @@ import {
   deriveDefaultAccountLabel,
   getErrorMessage,
   isAccountAuthMethod,
+  isGenericAccountLabel,
   MAX_ACCOUNTS,
 } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from '../db/migrations.js';
@@ -248,8 +249,39 @@ export class AppCore {
     });
   }
 
+  private async reconcileGenericAccountLabels(): Promise<void> {
+    if (!this.adapter.getAccountProfile) return;
+    const currentAccounts = this.accounts.list();
+    for (const acc of currentAccounts) {
+      if (!isGenericAccountLabel(acc.label)) continue;
+      try {
+        const profile = await this.adapter.getAccountProfile(acc.profileFolder);
+        if (!profile.email && !profile.displayName) continue;
+        const otherLabels = this.accounts
+          .list()
+          .filter((item) => item.id !== acc.id)
+          .map((item) => item.label);
+        const resolved = deriveDefaultAccountLabel(
+          acc.authMethod ?? 'oauth-personal',
+          otherLabels,
+          profile.email,
+          profile.displayName
+        );
+        if (resolved && !isGenericAccountLabel(resolved) && resolved !== acc.label) {
+          const updated = this.accounts.rename(acc.id, resolved);
+          this.bus.publish({ type: 'account:updated', account: updated });
+        }
+      } catch {
+        // Non-fatal if profile status probe fails
+      }
+    }
+  }
+
   async getBootState(): Promise<BootStatePayload> {
-    const engineHealth = await this.checkEngineHealth();
+    const [engineHealth] = await Promise.all([
+      this.checkEngineHealth(),
+      this.reconcileGenericAccountLabels(),
+    ]);
     return {
       appName: APP_NAME,
       version: this.appVersion,
@@ -366,7 +398,8 @@ export class AppCore {
         deriveDefaultAccountLabel(
           authMethod,
           this.accounts.list().map((a) => a.label),
-          auth.email
+          auth.email,
+          auth.displayName
         );
 
       const account = this.accounts.create({
@@ -466,7 +499,23 @@ export class AppCore {
     } catch {
       // keep existing cache if refresh fails
     }
-    const updated = this.accounts.updateStatus(accountId, 'idle');
+    const updatedStatus = this.accounts.updateStatus(accountId, 'idle');
+    let updated = updatedStatus;
+    if (isGenericAccountLabel(updatedStatus.label) && (auth.email || auth.displayName)) {
+      const otherLabels = this.accounts
+        .list()
+        .filter((item) => item.id !== accountId)
+        .map((item) => item.label);
+      const nextLabel = deriveDefaultAccountLabel(
+        updatedStatus.authMethod ?? 'oauth-personal',
+        otherLabels,
+        auth.email,
+        auth.displayName
+      );
+      if (nextLabel && !isGenericAccountLabel(nextLabel) && nextLabel !== updatedStatus.label) {
+        updated = this.accounts.rename(accountId, nextLabel);
+      }
+    }
     this.bus.publish({ type: 'account:updated', account: updated });
     this.onAuthFocus?.();
     return updated;

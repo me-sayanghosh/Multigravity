@@ -117,22 +117,101 @@ export function isAccountAuthMethod(value: string): value is AccountAuthMethod {
   return (ACCOUNT_AUTH_METHODS as readonly string[]).includes(value);
 }
 
+export function isGenericAccountLabel(label: string): boolean {
+  const trimmed = label.trim();
+  if (!trimmed) return true;
+  if (/^(?:google|business)\s+account(?:\s+\d+)?$/i.test(trimmed)) return true;
+  return trimmed.includes('@');
+}
+
+function normalizeAlphaTokens(input: string): string {
+  return input.toLowerCase().replace(/[^a-z]/g, '');
+}
+
+function emailLocalMatchesCandidateName(localPart: string, candidateName: string): boolean {
+  const cleanLocal = localPart.replace(/\d+/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const words = candidateName
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => w.replace(/[^a-z]/g, ''))
+    .filter(Boolean);
+  if (!cleanLocal || words.length === 0) return false;
+  const joined = words.join('');
+  if (cleanLocal === joined) return true;
+  if (words.length >= 2) {
+    const firstInitialLast = `${words[0]![0]}${words[words.length - 1]}`;
+    const firstLastInitial = `${words[0]}${words[words.length - 1]![0]}`;
+    if (cleanLocal === firstInitialLast || cleanLocal === firstLastInitial) return true;
+  }
+  return false;
+}
+
+/**
+ * Formats an email address into a human-readable display name (never returning the raw email).
+ * When `matchingCandidateName` (e.g., OS real name) matches the email's local part, preserves its exact spacing.
+ */
+export function formatDisplayNameFromEmail(
+  email: string,
+  matchingCandidateName?: string | null
+): string {
+  const trimmedEmail = email.trim();
+  const atIdx = trimmedEmail.indexOf('@');
+  const localPart = (atIdx >= 0 ? trimmedEmail.slice(0, atIdx) : trimmedEmail).trim();
+  if (!localPart) return 'Google Account';
+
+  const candidate = matchingCandidateName?.trim();
+  if (
+    candidate &&
+    !candidate.includes('@') &&
+    normalizeAlphaTokens(candidate).length > 0 &&
+    emailLocalMatchesCandidateName(localPart, candidate)
+  ) {
+    return candidate;
+  }
+
+  const withoutPlus = localPart.split('+')[0] ?? localPart;
+  const spacedCamel = withoutPlus.replace(/([a-z])([A-Z])/g, '$1 $2');
+  const rawTokens = spacedCamel
+    .split(/[._\-\s]+/)
+    .map((t) => t.replace(/\d+$/g, '').replace(/^\d+/g, ''))
+    .filter((t) => /[a-zA-Z]/.test(t));
+
+  if (rawTokens.length === 0) {
+    return 'Google Account';
+  }
+
+  return rawTokens
+    .map((tok) => tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase())
+    .join(' ');
+}
+
 /**
  * Picks a unique default display label when signing in directly without typing a custom name.
+ * Prefers the user's Google/Gmail display name and never falls back to a raw email address.
  */
 export function deriveDefaultAccountLabel(
   authMethod: AccountAuthMethod,
   existingLabels: readonly string[],
-  email?: string | null
+  email?: string | null,
+  displayName?: string | null,
+  matchingCandidateName?: string | null
 ): string {
   const taken = new Set(existingLabels.map((l) => l.trim().toLowerCase()).filter(Boolean));
+  const cleanName = displayName?.trim();
   const emailTrimmed = email?.trim();
-  const base =
-    emailTrimmed && emailTrimmed.length > 0
-      ? emailTrimmed
-      : authMethod === 'oauth-business'
-        ? 'Business Account'
-        : 'Google Account';
+
+  let base: string;
+  if (cleanName && cleanName.length > 0) {
+    base = cleanName.includes('@')
+      ? formatDisplayNameFromEmail(cleanName, matchingCandidateName)
+      : cleanName;
+  } else if (emailTrimmed && emailTrimmed.length > 0) {
+    base = formatDisplayNameFromEmail(emailTrimmed, matchingCandidateName);
+  } else {
+    base = authMethod === 'oauth-business' ? 'Business Account' : 'Google Account';
+  }
+
   if (!taken.has(base.toLowerCase())) {
     return base;
   }

@@ -11,6 +11,7 @@ import {
   isEngineVersionCompatible,
   loadEnginePinConfig,
   locateAgyBinary,
+  parseAgyLoginStatusEmail,
   PINNED_ENGINE_VERSION,
 } from './agy-adapter.js';
 
@@ -215,7 +216,14 @@ rl.on('line', (line) => {
     }
   });
 
-  it('forwards oauth-personal / oauth-business methodId, extracts email, redacts auth errors, and supports abort', async () => {
+  it('parses email addresses from agy login --status output', () => {
+    expect(parseAgyLoginStatusEmail('Signed in as sayanghosh1887@gmail.com (Google OAuth).')).toBe(
+      'sayanghosh1887@gmail.com'
+    );
+    expect(parseAgyLoginStatusEmail('Not signed in.')).toBeUndefined();
+  });
+
+  it('forwards oauth-personal / oauth-business methodId, extracts displayName via ACP or login --status, redacts auth errors, and supports abort', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-acp-auth-bin-'));
     const profileDir = path.join(tmp, 'profile');
     const fakeAgyPath = path.join(tmp, 'fake-agy-auth.mjs');
@@ -224,6 +232,10 @@ rl.on('line', (line) => {
       fakeAgyPath,
       `#!/usr/bin/env node
 import readline from 'node:readline';
+if (process.argv[2] === 'login' && process.argv[3] === '--status') {
+  process.stdout.write(process.env.FAKE_LOGIN_STATUS ?? 'Signed in as alex.rivera@gmail.com (Google OAuth).\\n');
+  process.exit(0);
+}
 const rl = readline.createInterface({ input: process.stdin });
 rl.on('line', (line) => {
   const msg = JSON.parse(line);
@@ -239,6 +251,12 @@ rl.on('line', (line) => {
       }) + '\\n');
     } else if (process.env.FAKE_AUTH_HANG === '1') {
       // keep process open until aborted
+    } else if (process.env.FAKE_AUTH_EMPTY === '1') {
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: {}
+      }) + '\\n');
     } else {
       process.stdout.write(JSON.stringify({
         jsonrpc: '2.0',
@@ -257,7 +275,28 @@ rl.on('line', (line) => {
       const resBiz = await adapter.authenticateInteractive(profileDir, {
         methodId: 'oauth-business',
       });
-      expect(resBiz).toEqual({ authenticated: true, email: 'corp@acme.com' });
+      expect(resBiz).toEqual({
+        authenticated: true,
+        email: 'corp@acme.com',
+        displayName: 'Corp',
+      });
+
+      process.env['FAKE_AUTH_EMPTY'] = '1';
+      const resFallback = await adapter.authenticateInteractive(profileDir, {
+        methodId: 'oauth-personal',
+      });
+      expect(resFallback).toEqual({
+        authenticated: true,
+        email: 'alex.rivera@gmail.com',
+        displayName: 'Alex Rivera',
+      });
+      delete process.env['FAKE_AUTH_EMPTY'];
+
+      const directProfile = await adapter.getAccountProfile(profileDir);
+      expect(directProfile).toEqual({
+        email: 'alex.rivera@gmail.com',
+        displayName: 'Alex Rivera',
+      });
 
       process.env['FAKE_AUTH_FAIL'] = '1';
       const resFail = await adapter.authenticateInteractive(profileDir, {
@@ -276,6 +315,7 @@ rl.on('line', (line) => {
       expect(resCancel).toEqual({ authenticated: false, error: 'Sign-in was cancelled.' });
       delete process.env['FAKE_AUTH_HANG'];
     } finally {
+      delete process.env['FAKE_AUTH_EMPTY'];
       delete process.env['FAKE_AUTH_FAIL'];
       delete process.env['FAKE_AUTH_HANG'];
       fs.rmSync(tmp, { recursive: true, force: true });

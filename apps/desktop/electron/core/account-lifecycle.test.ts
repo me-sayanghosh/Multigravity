@@ -53,16 +53,21 @@ describe('Account lifecycle rules (FR1, FR2)', () => {
 
     try {
       const personal = await core.addAccount(undefined, { authMethod: 'oauth-personal' });
-      expect(personal.label).toBe('mock@example.com');
+      expect(personal.label).toBe('Mock User');
       expect(personal.authMethod).toBe('oauth-personal');
       expect(adapter.lastAuthMethod).toBe('oauth-personal');
       expect(authFocusCount).toBe(1);
 
       const business = await core.addAccount(undefined, { authMethod: 'oauth-business' });
-      expect(business.label).toBe('enterprise@company.com');
+      expect(business.label).toBe('Enterprise User');
       expect(business.authMethod).toBe('oauth-business');
       expect(adapter.lastAuthMethod).toBe('oauth-business');
       expect(authFocusCount).toBe(2);
+
+      // Simulate an already-saved generic or email label and confirm getBootState reconciles it
+      core.accounts.rename(personal.id, 'Google Account');
+      const boot = await core.getBootState();
+      expect(boot.accounts.find((a) => a.id === personal.id)?.label).toBe('Mock User');
 
       // Reauth preserves business methodId and triggers focus handoff
       adapter.lastAuthMethod = null;

@@ -61,9 +61,13 @@ export interface AuthInteractiveOptions {
   signal?: AbortSignal;
 }
 
-export interface AuthInteractiveResult {
-  authenticated: boolean;
+export interface AccountProfileInfo {
   email?: string;
+  displayName?: string;
+}
+
+export interface AuthInteractiveResult extends AccountProfileInfo {
+  authenticated: boolean;
   error?: string;
 }
 
@@ -75,6 +79,7 @@ export interface IAgentEngineAdapter {
     profileFolder: string,
     options?: AuthInteractiveOptions
   ): Promise<AuthInteractiveResult>;
+  getAccountProfile?(profileFolder: string): Promise<AccountProfileInfo>;
   listModels(profileFolder: string): Promise<ModelDescriptor[]>;
   startSession(options: EngineSessionOptions): Promise<EngineSessionHandle>;
 }

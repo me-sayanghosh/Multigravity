@@ -5,11 +5,13 @@ import {
   ACCOUNT_STATUS_META,
   DEFAULT_IGNORE_PATTERNS,
   deriveDefaultAccountLabel,
+  formatDisplayNameFromEmail,
   getErrorMessage,
   getFolderDisplayName,
   inferAttachmentKindAndMime,
   isAccountAuthMethod,
   isAccountStatus,
+  isGenericAccountLabel,
   isLocalPermissionMode,
   LOCAL_PERMISSION_META,
   LOCAL_PERMISSION_MODES,
@@ -177,7 +179,29 @@ describe('core domain entities and account statuses', () => {
       'Google Account 2'
     );
     expect(
-      deriveDefaultAccountLabel('oauth-business', ['dev@company.com'], 'dev@company.com')
-    ).toBe('dev@company.com 2');
+      deriveDefaultAccountLabel(
+        'oauth-personal',
+        [],
+        'sayanghosh1887@gmail.com',
+        undefined,
+        'Sayan Ghosh'
+      )
+    ).toBe('Sayan Ghosh');
+    expect(
+      deriveDefaultAccountLabel(
+        'oauth-personal',
+        [],
+        'john.doe99@gmail.com',
+        undefined,
+        'Sayan Ghosh'
+      )
+    ).toBe('John Doe');
+    expect(
+      deriveDefaultAccountLabel('oauth-business', ['Sayan Ghosh'], 'sayan@acme.com', 'Sayan Ghosh')
+    ).toBe('Sayan Ghosh 2');
+    expect(formatDisplayNameFromEmail('alice_rivera@company.io')).toBe('Alice Rivera');
+    expect(isGenericAccountLabel('Google Account')).toBe(true);
+    expect(isGenericAccountLabel('user@gmail.com')).toBe(true);
+    expect(isGenericAccountLabel('Sayan Ghosh')).toBe(false);
   });
 });

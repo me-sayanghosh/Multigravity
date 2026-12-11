@@ -44,7 +44,11 @@ describe('IAgentEngineAdapter contract', () => {
     const business = await adapter.authenticateInteractive('/tmp/p-biz', {
       methodId: 'oauth-business',
     });
-    expect(business).toEqual({ authenticated: true, email: 'enterprise@company.com' });
+    expect(business).toEqual({
+      authenticated: true,
+      email: 'enterprise@company.com',
+      displayName: 'Enterprise User',
+    });
     expect(adapter.lastAuthMethod).toBe('oauth-business');
 
     adapter.failNextAuthWith = 'Browser sign-in timed out';

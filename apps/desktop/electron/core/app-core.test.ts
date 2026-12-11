@@ -414,7 +414,7 @@ describe('AppCore isolated sign-in and persistence', () => {
         authMethod: 'oauth-business',
       })) as { authMethod: string; label: string };
       expect(autoBusiness.authMethod).toBe('oauth-business');
-      expect(autoBusiness.label).toBe('enterprise@company.com');
+      expect(autoBusiness.label).toBe('Enterprise User');
 
       const cancelAuthHandler = handlers.get(IPC_CHANNELS.ACCOUNTS_CANCEL_AUTH)!;
       expect(await cancelAuthHandler(null)).toEqual({ ok: false });
