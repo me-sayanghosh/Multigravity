@@ -121,6 +121,17 @@ const SLASH_COMMANDS = [
 
 const LARGE_TEXT_PASTE_THRESHOLD = 12_000;
 
+export function shouldSubmitComposerKey(
+  event: Pick<KeyboardEvent<HTMLTextAreaElement>, 'key' | 'shiftKey' | 'metaKey' | 'ctrlKey'>,
+  sendMessageKey: SendMessageKey
+): boolean {
+  if (event.key !== 'Enter') return false;
+  if (sendMessageKey === 'cmd_enter') {
+    return Boolean(event.metaKey || event.ctrlKey);
+  }
+  return !event.shiftKey;
+}
+
 export function TaskView({
   account,
   tasks,
@@ -286,14 +297,7 @@ export function TaskView({
       applySlashCommand(filteredSlash[0]!.command);
       return;
     }
-    if (sendMessageKey === 'cmd_enter') {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        void submitPrompt();
-      }
-      return;
-    }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (shouldSubmitComposerKey(e, sendMessageKey)) {
       e.preventDefault();
       void submitPrompt();
     }
@@ -538,6 +542,7 @@ export function TaskView({
                 <button
                   type="submit"
                   aria-label={submitting ? 'Sending...' : 'Send'}
+                  title={sendMessageKey === 'cmd_enter' ? 'Send (Cmd+Enter)' : 'Send (Enter)'}
                   className={`mg-send-circle ${
                     draft.trim().length > 0 || draftAttachments.length > 0
                       ? 'mg-send-circle--ready'

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Account, Message, Task } from '@multigravity/shared';
-import { TaskView } from './TaskView';
+import { shouldSubmitComposerKey, TaskView } from './TaskView';
 
 describe('TaskView', () => {
   it('renders streaming chat messages, model metadata, stop control, and prompt composer', () => {
@@ -96,5 +96,38 @@ describe('TaskView', () => {
     expect(draftHtml).toContain('Ask about portfolio-2.0 on Work Pro');
     expect(draftHtml).toContain('mg-task-view--centered');
     expect(draftHtml).toContain('Execution target: New Worktree');
+  });
+
+  it('respects sendMessageKey (enter vs cmd_enter) helper in prompt composer', () => {
+    expect(
+      shouldSubmitComposerKey(
+        { key: 'Enter', shiftKey: false, metaKey: false, ctrlKey: false },
+        'enter'
+      )
+    ).toBe(true);
+    expect(
+      shouldSubmitComposerKey(
+        { key: 'Enter', shiftKey: true, metaKey: false, ctrlKey: false },
+        'enter'
+      )
+    ).toBe(false);
+    expect(
+      shouldSubmitComposerKey(
+        { key: 'Enter', shiftKey: false, metaKey: false, ctrlKey: false },
+        'cmd_enter'
+      )
+    ).toBe(false);
+    expect(
+      shouldSubmitComposerKey(
+        { key: 'Enter', shiftKey: false, metaKey: true, ctrlKey: false },
+        'cmd_enter'
+      )
+    ).toBe(true);
+    expect(
+      shouldSubmitComposerKey(
+        { key: 'Enter', shiftKey: false, metaKey: false, ctrlKey: true },
+        'cmd_enter'
+      )
+    ).toBe(true);
   });
 });
