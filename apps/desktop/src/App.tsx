@@ -20,6 +20,7 @@ import { EngineCompatibilityModal } from './components/EngineCompatibilityModal'
 import { OverviewScreen } from './components/OverviewScreen';
 import { ScheduledTasksScreen } from './components/ScheduledTasksScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
+import { SettingsModal } from './components/settings/SettingsModal';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
 import { WelcomeSignInScreen } from './components/WelcomeSignInScreen';
@@ -87,6 +88,7 @@ export function App() {
   const setSettings = useAppStore((s) => s.setSettings);
   const [refreshingModels, setRefreshingModels] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [compatDismissed, setCompatDismissed] = useState(false);
   const [uiError, setUiError] = useState<string | null>(null);
 
@@ -356,11 +358,19 @@ export function App() {
     }
   };
 
+  const allProjects = accounts.flatMap((acc) => projectsByAccount[acc.id] ?? []);
+  const allTasks = accounts.flatMap((acc) => tasksByAccount[acc.id] ?? []);
+
   const compatDialogOpen = Boolean(
     engineHealth?.installed && !engineHealth.compatible && !compatDismissed
   );
   const anyModalOpen =
-    shortcutsOpen || Boolean(pendingTrust) || compatDialogOpen || !booted || accounts.length === 0;
+    settingsOpen ||
+    shortcutsOpen ||
+    Boolean(pendingTrust) ||
+    compatDialogOpen ||
+    !booted ||
+    accounts.length === 0;
 
   useKeyboardNavigation({
     accounts,
@@ -369,9 +379,11 @@ export function App() {
     activeScreen,
     shortcutsOpen,
     modalOpen: anyModalOpen,
+    shortcutOverrides: settings.shortcuts,
     pendingApprovals: activeApprovals,
     onSelectAccount: selectAccount,
     onNavigate: setActiveScreen,
+    onOpenSettings: () => setSettingsOpen(true),
     onNewConversation: () => {
       if (activeAccount) {
         selectNewTask(activeAccount.id);
@@ -384,6 +396,7 @@ export function App() {
     onToggleShortcutsHelp: () => setShortcutsOpen((prev) => !prev),
     onCloseShortcutsHelp: () => setShortcutsOpen(false),
     onCloseModals: () => {
+      setSettingsOpen(false);
       setShortcutsOpen(false);
       setPendingTrust(null);
       setCompatDismissed(true);
@@ -457,6 +470,8 @@ export function App() {
           onNewTask={selectNewTask}
           onNewTaskInFolder={selectNewTaskInFolder}
           onNavigate={setActiveScreen}
+          onOpenSettings={() => setSettingsOpen(true)}
+          settingsOpen={settingsOpen}
         />
       }
       topbarContent={
@@ -915,6 +930,126 @@ export function App() {
         }}
       />
       <ShortcutHelpModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings}
+        appVersion={updateState?.currentVersion ?? '0.1.0'}
+        accounts={accounts}
+        activeAccount={activeAccount}
+        projects={allProjects}
+        tasks={allTasks}
+        modelsByAccount={modelsByAccount}
+        engineHealth={engineHealth}
+        updateState={updateState}
+        pairedDevices={pairedDevices}
+        remoteStatus={remoteStatus}
+        onUpdateSettings={async (patch) => {
+          const next = await window.multigravity?.updateSettings(patch);
+          if (next) setSettings(next);
+          if ('customAgyPath' in patch) {
+            await window.multigravity?.getEngineHealth();
+          }
+        }}
+        onCheckForUpdates={async () => {
+          const next = await window.multigravity?.checkForUpdates();
+          if (next) setUpdateState(next);
+        }}
+        onDownloadUpdate={async () => {
+          await window.multigravity?.downloadUpdate();
+        }}
+        onInstallUpdate={async () => {
+          await window.multigravity?.installUpdate();
+        }}
+        onExportDiagnostics={async () => {
+          const res = await window.multigravity?.exportDiagnosticBundle();
+          return res?.savedPath ?? null;
+        }}
+        onOpenNotificationPreferences={async () => {
+          await window.multigravity?.openNotificationPreferences?.();
+        }}
+        onOpenExternalUrl={async (url) => {
+          await window.multigravity?.openExternalUrl?.(url);
+        }}
+        onCreatePairing={async (relayUrl) => {
+          const bridge = window.multigravity;
+          if (!bridge) throw new Error('Desktop bridge unavailable');
+          return bridge.createPairingSession({ relayUrl });
+        }}
+        onConnectRelay={async (relayUrl) => {
+          const bridge = window.multigravity;
+          if (!bridge) return;
+          const status = await bridge.connectRemoteRelay(relayUrl);
+          setRemoteStatus(status);
+        }}
+        onDisconnectRelay={async () => {
+          const bridge = window.multigravity;
+          if (!bridge) return;
+          const status = await bridge.disconnectRemoteRelay();
+          setRemoteStatus(status);
+        }}
+        onStartDirectRemote={async (bindHost) => {
+          const bridge = window.multigravity;
+          if (!bridge) return;
+          const status = await bridge.startDirectRemote(bindHost);
+          setRemoteStatus(status);
+        }}
+        onStopDirectRemote={async () => {
+          const bridge = window.multigravity;
+          if (!bridge) return;
+          const status = await bridge.stopDirectRemote();
+          setRemoteStatus(status);
+        }}
+        onRenamePairedDevice={async (deviceId, label) => {
+          const bridge = window.multigravity;
+          if (!bridge) return;
+          await bridge.renamePairedDevice(deviceId, label);
+          setPairedDevices(await bridge.listPairedDevices());
+        }}
+        onUpdatePairedDeviceTtl={async (deviceId, ttlMs) => {
+          const bridge = window.multigravity;
+          if (!bridge) return;
+          await bridge.updatePairedDeviceTtl(deviceId, ttlMs);
+          setPairedDevices(await bridge.listPairedDevices());
+        }}
+        onRevokePairedDevice={async (deviceId) => {
+          const bridge = window.multigravity;
+          if (!bridge) return;
+          await bridge.revokePairedDevice(deviceId);
+          setPairedDevices(await bridge.listPairedDevices());
+        }}
+        onAddAccount={async (label, authMethod) => {
+          if (!window.multigravity) return;
+          const created = await window.multigravity.addAccount(label, { authMethod });
+          applyEventBatch([{ type: 'account:updated', account: created }]);
+          selectAccount(created.id);
+        }}
+        onRenameAccount={async (accountId, label) => {
+          await window.multigravity?.renameAccount(accountId, label);
+        }}
+        onReauthAccount={async (accountId) => {
+          await window.multigravity?.reauthAccount(accountId);
+        }}
+        onRemoveAccount={async (accountId) => {
+          await window.multigravity?.removeAccount(accountId);
+        }}
+        onRefreshModels={async (accountId) => {
+          const refreshed = await window.multigravity?.refreshAccountModels(accountId);
+          if (refreshed) setModelsForAccount(accountId, refreshed);
+        }}
+        onConnectProjectFolder={async (accountId) => {
+          await handleConnectFolderForAccount(accountId);
+        }}
+        onDisconnectProjectFolder={async (accountId, folderPath) => {
+          await handleDisconnectAccountFolder(accountId, folderPath);
+        }}
+        onSelectConversation={(accountId, taskId) => {
+          selectAccount(accountId);
+          selectTask(accountId, taskId);
+          setActiveScreen('task');
+          setSettingsOpen(false);
+        }}
+      />
     </AppShell>
   );
 }
