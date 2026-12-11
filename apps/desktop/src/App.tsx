@@ -22,6 +22,7 @@ import { ScheduledTasksScreen } from './components/ScheduledTasksScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
+import { WelcomeSignInScreen } from './components/WelcomeSignInScreen';
 import { WorkspaceCodeEditor } from './components/WorkspaceCodeEditor';
 import { WorkspaceTrustDialog } from './components/WorkspaceTrustDialog';
 import { useEditorAndRemoteState } from './hooks/useEditorAndRemoteState';
@@ -344,7 +345,8 @@ export function App() {
   const compatDialogOpen = Boolean(
     engineHealth?.installed && !engineHealth.compatible && !compatDismissed
   );
-  const anyModalOpen = shortcutsOpen || Boolean(pendingTrust) || compatDialogOpen;
+  const anyModalOpen =
+    shortcutsOpen || Boolean(pendingTrust) || compatDialogOpen || !booted || accounts.length === 0;
 
   useKeyboardNavigation({
     accounts,
@@ -376,6 +378,51 @@ export function App() {
       void window.multigravity?.respondToApproval(approvalId, approved).catch(reportError);
     },
   });
+
+  if (!booted) {
+    return (
+      <main
+        className="mg-boot-splash"
+        data-testid="boot-splash"
+        aria-label={`Loading ${APP_NAME}`}
+      >
+        <div className="mg-welcome-aurora" aria-hidden="true" />
+      </main>
+    );
+  }
+
+  if (accounts.length === 0) {
+    return (
+      <WelcomeSignInScreen
+        engineHealth={engineHealth}
+        customAgyPath={settings.customAgyPath ?? null}
+        onSignIn={async (authMethod) => {
+          const bridge = window.multigravity;
+          if (!bridge) throw new Error('Desktop bridge unavailable');
+          const created = await bridge.addAccount(undefined, { authMethod });
+          applyEventBatch([{ type: 'account:updated', account: created }]);
+          selectAccount(created.id);
+          setActiveScreen('task');
+        }}
+        onCancelSignIn={async () => {
+          await window.multigravity?.cancelAccountAuth?.();
+        }}
+        onRecheckEngine={async () => {
+          const health = await window.multigravity?.getEngineHealth();
+          if (health) applyEventBatch([{ type: 'engine:health', engineHealth: health }]);
+        }}
+        onSaveCustomAgyPath={async (customPath) => {
+          const next = await window.multigravity?.updateSettings({ customAgyPath: customPath });
+          if (next) setSettings(next);
+          const health = await window.multigravity?.getEngineHealth();
+          if (health) applyEventBatch([{ type: 'engine:health', engineHealth: health }]);
+        }}
+        onOpenExternalUrl={async (url) => {
+          await window.multigravity?.openExternalUrl?.(url);
+        }}
+      />
+    );
+  }
 
   return (
     <AppShell
