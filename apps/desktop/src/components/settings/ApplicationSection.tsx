@@ -10,6 +10,7 @@ import {
   type UpdateStatePayload,
 } from '@multigravity/shared';
 import {
+  SettingsActionButton,
   SettingsGroup,
   SettingsRow,
   SettingsSectionHeader,
@@ -42,7 +43,9 @@ export interface ApplicationSectionProps {
 
 export function ApplicationSection({
   settings,
+  appVersion,
   onUpdateSettings,
+  onOpenNotificationPreferences,
   onCreatePairing,
 }: ApplicationSectionProps) {
   const remoteEnabled = Boolean(settings.remoteControlEnabled);
@@ -173,6 +176,33 @@ export function ApplicationSection({
             </div>
           </div>
         )}
+      </SettingsGroup>
+
+      <SettingsGroup title="Notifications">
+        <SettingsRow
+          title="Notification settings"
+          description="To modify notification settings, open your operating system's system preferences."
+          control={
+            <SettingsActionButton
+              label="Open System Preferences"
+              onClick={() => void onOpenNotificationPreferences?.()}
+            />
+          }
+        />
+      </SettingsGroup>
+
+      <SettingsGroup title="Version">
+        <SettingsRow
+          title="App version"
+          control={
+            <span
+              className="mgs-row-desc"
+              style={{ color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}
+            >
+              {appVersion}
+            </span>
+          }
+        />
       </SettingsGroup>
     </div>
   );
