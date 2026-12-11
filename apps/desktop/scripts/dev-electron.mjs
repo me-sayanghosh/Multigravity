@@ -14,6 +14,7 @@ const electronBinary = String(require('electron'));
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const desktopDir = path.resolve(__dirname, '..');
 const electronSrcDir = path.join(desktopDir, 'electron');
+const rendererDistDir = path.join(desktopDir, 'dist');
 const sharedDistDir = path.resolve(desktopDir, '..', '..', 'packages', 'shared', 'dist');
 
 const sharedBuildOptions = {
@@ -176,5 +177,6 @@ process.on('SIGTERM', () => shutdown(0));
 
 await buildElectronBundles();
 attachWatcher(electronSrcDir);
+attachWatcher(rendererDistDir);
 attachWatcher(sharedDistDir);
 spawnElectron();
