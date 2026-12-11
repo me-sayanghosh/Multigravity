@@ -178,6 +178,7 @@ export class AppCore {
     this.notifications = new NotificationService({
       driver: options.notificationDriver,
       accounts: this.accounts,
+      enabled: initialSettings.notificationsEnabled ?? true,
       onFocusTask: (accountId, taskId) => {
         this.bus.publish({ type: 'ui:focus-task', accountId, taskId });
         options.onNotificationFocus?.(accountId, taskId);
@@ -301,6 +302,7 @@ export class AppCore {
   updateSettings(patch: Partial<AppSettings>): AppSettings {
     const next = this.settings.updateSettings(patch);
     this.powerManager.setKeepAwakeEnabled(next.keepAwake);
+    this.notifications.setEnabled(next.notificationsEnabled ?? true);
     if ('customAgyPath' in patch) {
       this.adapter.setCustomBinaryPath?.(next.customAgyPath);
       void this.checkEngineHealth();

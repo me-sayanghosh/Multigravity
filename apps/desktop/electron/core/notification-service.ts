@@ -22,6 +22,7 @@ interface NotificationServiceOptions {
   onFocusTask?: (accountId: string, taskId: string) => void;
   cooldownMs?: number;
   nowFn?: () => number;
+  enabled?: boolean;
 }
 
 /**
@@ -37,6 +38,7 @@ export class NotificationService {
   private readonly lastShownByAccountKind = new Map<string, number>();
   private readonly dedupeKeys = new Set<string>();
   private readonly activeTasks = new Set<string>();
+  private enabled: boolean;
 
   constructor(options: NotificationServiceOptions) {
     this.driver = options.driver ?? createNoopNotificationDriver();
@@ -44,12 +46,26 @@ export class NotificationService {
     this.onFocusTask = options.onFocusTask;
     this.cooldownMs = options.cooldownMs ?? 3000;
     this.nowFn = options.nowFn ?? (() => Date.now());
+    this.enabled = options.enabled ?? true;
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+  }
+
+  isEnabled(): boolean {
+    return this.enabled;
   }
 
   handleEvent(event: AppEvent): boolean {
-    if (!this.driver.isSupported()) {
-      if (event.type === 'task:updated' && event.task.state === 'running') {
+    if (!this.enabled || !this.driver.isSupported()) {
+      if (
+        event.type === 'task:updated' &&
+        (event.task.state === 'running' || event.task.state === 'waiting_approval')
+      ) {
         this.activeTasks.add(event.task.id);
+      } else if (event.type === 'task:updated' && event.task.state === 'done') {
+        this.activeTasks.delete(event.task.id);
       }
       return false;
     }

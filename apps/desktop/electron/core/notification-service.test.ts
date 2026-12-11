@@ -127,6 +127,26 @@ describe('NotificationService (FR13)', () => {
 
       shown[1]!.onClick();
       expect(focusSpy).toHaveBeenCalledWith(acc.id, 't1');
+
+      // Respects disabled state cleanly
+      svc.setEnabled(false);
+      expect(svc.isEnabled()).toBe(false);
+      expect(
+        svc.handleEvent({
+          type: 'approval:requested',
+          approval: {
+            id: 'apr-3',
+            accountId: acc.id,
+            taskId: 't1',
+            title: 'Should be suppressed',
+            kind: 'execute',
+            riskLevel: 'medium',
+            commandOrPath: 'ls',
+            createdAt: 4,
+          },
+        })
+      ).toBe(false);
+      expect(shown).toHaveLength(3);
     } finally {
       conn.close();
     }
