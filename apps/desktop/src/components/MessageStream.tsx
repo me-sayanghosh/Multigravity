@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  Eye,
   FileDiff,
   FileText,
   Image as ImageIcon,
@@ -631,18 +632,28 @@ export function MessageStream({
                   const lines = msg.content.split('\n');
                   const firstLine = lines[0] ?? 'Tool execution';
                   const restOutput = lines.slice(1).join('\n').trim();
-                  const isFileRead = /^File\s+/i.test(firstLine);
+                  const isFileRead = /^(?:File|Read|Viewed?)\s+/i.test(firstLine);
+                  const pillLabel = firstLine.replace(/^(?:File|Read|Viewed?)\s+/i, '');
                   return (
-                    <details key={msg.id} className="mg-msg mg-msg--tool">
-                      <summary className="mg-tool-summary">
-                        <ChevronRight size={13} aria-hidden="true" />
-                        {isFileRead ? (
-                          <FileText size={12} aria-hidden="true" />
-                        ) : (
-                          <Terminal size={12} aria-hidden="true" />
-                        )}
-                        <span className="mg-tool-tag">{isFileRead ? 'Read' : 'Ran'}</span>
-                        <span>{firstLine.replace(/^File\s+/i, '')}</span>
+                    <details key={msg.id} className="mg-msg mg-msg--tool mg-chat-tool-row">
+                      <summary className="mg-chat-tool-summary">
+                        <span className="mg-chat-tool-verb">
+                          {isFileRead ? (
+                            <Eye size={14} aria-hidden="true" />
+                          ) : (
+                            <Terminal size={13} aria-hidden="true" />
+                          )}
+                          <span>{isFileRead ? 'Viewed' : 'Ran'}</span>
+                        </span>
+                        <span className="mg-chat-tool-pill">
+                          <span
+                            className={`mg-chat-tool-badge ${isFileRead ? '' : 'mg-chat-tool-badge--run'}`}
+                            aria-hidden="true"
+                          >
+                            {isFileRead ? <FileText size={11} /> : <Terminal size={11} />}
+                          </span>
+                          <span>{pillLabel}</span>
+                        </span>
                       </summary>
                       <pre className="mg-tool-output">{restOutput || msg.content}</pre>
                     </details>
