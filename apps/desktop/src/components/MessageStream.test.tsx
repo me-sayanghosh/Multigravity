@@ -1,7 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Message } from '@multigravity/shared';
-import { MessageStream, splitCodeBlocks } from './MessageStream';
+import {
+  deriveAccountInitials,
+  extractThoughtAndBody,
+  MessageStream,
+  splitCodeBlocks,
+} from './MessageStream';
 
 describe('MessageStream (FR6)', () => {
   it('splits fenced code blocks safely without raw HTML injection', () => {
@@ -187,5 +192,61 @@ describe('MessageStream (FR6)', () => {
     );
     expect(html).toContain('mg-msg-image-thumb');
     expect(html).toContain('data:image/png;base64,iVBORw0KGgo=');
+  });
+
+  it('renders right-aligned user bubble with context pill, avatar, Thought, Viewed pill, Generating row, and scroll-to-bottom button', () => {
+    expect(deriveAccountInitials('Google Account')).toBe('GA');
+    expect(deriveAccountInitials('dev@acme.com')).toBe('DE');
+    expect(extractThoughtAndBody('<thought>Plan steps</thought>Final answer')).toEqual({
+      thought: 'Plan steps',
+      body: 'Final answer',
+    });
+
+    const html = renderToStaticMarkup(
+      <MessageStream
+        accountLabel="Google Account"
+        projectFolder="/Users/dev/Onboarding Demos"
+        isRunning
+        defaultPinnedBottom={false}
+        messages={[
+          {
+            id: 'u-1',
+            taskId: 't-chat',
+            role: 'user',
+            content: 'Get a detailed project workflow',
+            timestamp: 1,
+          },
+          {
+            id: 'tool-1',
+            taskId: 't-chat',
+            role: 'tool',
+            content: 'File Onboarding Demo\nTranscript loaded',
+            timestamp: 2,
+          },
+          {
+            id: 'a-1',
+            taskId: 't-chat',
+            role: 'assistant',
+            content: '<thought>Synthesizing workflow</thought>### Shaping the AI Chat Experience\n- Clear hierarchy [#2](ref:2)',
+            timestamp: 3,
+          },
+        ]}
+      />
+    );
+
+    expect(html).toContain('mg-chat-context-pill');
+    expect(html).toContain('Onboarding Demos');
+    expect(html).toContain('mg-chat-user-bubble');
+    expect(html).toContain('mg-chat-avatar');
+    expect(html).toContain('>GA<');
+    expect(html).toContain('data-testid="chat-thought-disclosure"');
+    expect(html).toContain('Thought');
+    expect(html).toContain('Viewed');
+    expect(html).toContain('mg-chat-tool-pill');
+    expect(html).toContain('Onboarding Demo');
+    expect(html).toContain('data-testid="chat-generating-indicator"');
+    expect(html).toContain('Generating...');
+    expect(html).toContain('data-testid="chat-scroll-bottom"');
+    expect(html).toContain('aria-label="Scroll to latest message"');
   });
 });

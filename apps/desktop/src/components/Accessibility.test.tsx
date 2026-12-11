@@ -24,6 +24,7 @@ import { ConversationHistoryScreen } from './ConversationHistoryScreen';
 import { DiffReview } from './DiffReview';
 import { EngineCompatibilityModal } from './EngineCompatibilityModal';
 import { LocalPermissionsPicker } from './LocalPermissionsPicker';
+import { MessageStream } from './MessageStream';
 import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { OverviewScreen } from './OverviewScreen';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
@@ -475,5 +476,25 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
     expect(welcomeHtml).toContain('aria-label="Welcome to MultiGravity"');
     expect(welcomeHtml).toContain('aria-label="Sign-in troubleshooting"');
     expect(welcomeHtml).toContain('aria-expanded="true"');
+
+    const streamHtml = renderToStaticMarkup(
+      <MessageStream
+        accountLabel="Work Pro"
+        isRunning
+        defaultPinnedBottom={false}
+        messages={[
+          { id: 'u1', taskId: 't1', role: 'user', content: 'Hello', timestamp: 1 },
+          {
+            id: 'a1',
+            taskId: 't1',
+            role: 'assistant',
+            content: '<thought>Thinking</thought>Response',
+            timestamp: 2,
+          },
+        ]}
+      />
+    );
+    expect(streamHtml).toContain('aria-label="Scroll to latest message"');
+    expect(streamHtml).toContain('role="status"');
   });
 });
