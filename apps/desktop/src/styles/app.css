@@ -2978,3 +2978,184 @@ a:focus-visible,
 .mg-account-profile {
   word-break: break-all;
 }
+
+/* ---- Plugins marketplace ---- */
+.mg-mkt {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mg-mkt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mg-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.mg-segmented-btn {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.mg-segmented-btn--active {
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 1;
+}
+.mg-mkt-featured {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 1.2fr;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.mg-mkt-featured-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 190px;
+  background: radial-gradient(circle at 30% 30%, #1d3a7a, #0d1530 70%);
+}
+.mg-mkt-featured-body {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+}
+.mg-mkt-featured-body h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.mg-mkt-featured-body p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mg-mkt-eyebrow {
+  font-size: 12px;
+}
+.mg-mkt-featured-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mg-mkt-section-title {
+  margin: 8px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mg-mkt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 28px;
+}
+.mg-mkt-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.mg-mkt-row:hover,
+.mg-mkt-row:focus-visible {
+  background: rgba(255, 255, 255, 0.05);
+  outline: none;
+}
+.mg-mkt-row-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.mg-mkt-row-text .mg-muted {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-mkt-logo {
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.mg-mkt-logo--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  background: rgba(110, 168, 254, 0.16);
+  color: #9cc2ff;
+}
+.mg-mkt-add,
+.mg-mkt-added {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.mg-mkt-add:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 1;
+}
+.mg-mkt-added {
+  color: #6ee7a0;
+  cursor: default;
+}
+.mg-mkt-more {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+.mg-mkt-details {
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mg-mkt-details-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mg-mkt-details-head > div {
+  flex: 1;
+}
+.mg-mkt-details-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.mg-mkt-prompts {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+@media (max-width: 760px) {
+  .mg-mkt-grid,
+  .mg-mkt-featured {
+    grid-template-columns: 1fr;
+  }
+}

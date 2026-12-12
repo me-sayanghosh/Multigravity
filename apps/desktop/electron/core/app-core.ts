@@ -1,9 +1,11 @@
 import os from 'node:os';
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type {
   Account,
   InstalledSkill,
   InstalledPlugin,
+  MarketplacePlugin,
   PluginActionResult,
   AccountAuthMethod,
   AccountProject,
@@ -50,6 +52,7 @@ import type { IAgentEngineAdapter } from '../engine/adapter.js';
 import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { SkillsService } from './skills-service.js';
+import { PluginCatalog } from './plugin-catalog.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
 import { collectWorktreeDiff } from '../workspace/diff-collector.js';
 import {
@@ -107,6 +110,7 @@ export class AppCore {
   readonly pairedDevices: PairedDeviceRepository;
   readonly presets: WorkspacePresetRepository;
   readonly skills: SkillsService;
+  readonly pluginCatalog: PluginCatalog;
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly pidRegistry: PidRegistry;
@@ -153,6 +157,12 @@ export class AppCore {
     this.pairedDevices = new PairedDeviceRepository(this.conn.db);
     this.presets = new WorkspacePresetRepository(this.conn.db);
     this.skills = new SkillsService(options.dataDir);
+    this.pluginCatalog = new PluginCatalog(() => [
+      path.join(os.homedir(), '.gemini', 'antigravity', 'cache', 'marketplaces'),
+      ...this.accounts
+        .list()
+        .map((a) => path.join(a.profileFolder, '.gemini', 'antigravity', 'cache', 'marketplaces')),
+    ]);
     this.remoteBridge = new RemoteBridge({
       core: this,
       pairedDevices: this.pairedDevices,
@@ -536,6 +546,20 @@ export class AppCore {
     const install = this.adapter.installPlugin?.bind(this.adapter);
     if (!install) throw new Error('This engine does not support plugins.');
     return this.forEachAccount((a) => install(a.profileFolder, target));
+  }
+
+  listMarketplacePlugins(): MarketplacePlugin[] {
+    return this.pluginCatalog.list();
+  }
+
+  /** Downloads a verified catalog plugin once and installs it on every account. */
+  async installMarketplacePlugin(id: string): Promise<PluginActionResult> {
+    const { dir, cleanup } = await this.pluginCatalog.fetchToTemp(id);
+    try {
+      return await this.installPlugin(dir);
+    } finally {
+      cleanup();
+    }
   }
 
   async setPluginEnabled(name: string, enabled: boolean): Promise<PluginActionResult> {

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   AccountAuthMethod,
   EffortLevel,
@@ -131,7 +133,18 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
 
   async installPlugin(profileFolder: string, target: string): Promise<void> {
     if (target.startsWith('bad')) throw new Error(`unknown marketplace: ${target}`);
-    const name = target.split('@')[0] ?? target;
+    let name = target.split('@')[0] ?? target;
+    if (path.isAbsolute(target)) {
+      // Like agy, a local plugin folder is named by its plugin.json (fallback: folder name).
+      try {
+        const manifest = JSON.parse(fs.readFileSync(path.join(target, 'plugin.json'), 'utf8')) as {
+          name?: string;
+        };
+        name = manifest.name || path.basename(target);
+      } catch {
+        name = path.basename(target);
+      }
+    }
     this.pluginsFor(profileFolder).set(name, {
       name,
       enabled: true,

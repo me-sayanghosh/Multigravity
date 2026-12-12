@@ -513,6 +513,12 @@ export function registerAppIpcHandlers(
       core.uninstallPlugin(assertNonEmptyString(name, 'name'))
     )
   );
+  ipc.handle(IPC_CHANNELS.PLUGINS_CATALOG, () => core.listMarketplacePlugins());
+  ipc.handle(IPC_CHANNELS.PLUGINS_INSTALL_CATALOG, (_e, id: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.PLUGINS_INSTALL_CATALOG, () =>
+      core.installMarketplacePlugin(assertNonEmptyString(id, 'id'))
+    )
+  );
   ipc.handle(IPC_CHANNELS.SKILLS_LIST, () => core.listSkills());
   ipc.handle(IPC_CHANNELS.SKILLS_INSTALL, (_e, link: string) =>
     withIpcErrorLogging(core, IPC_CHANNELS.SKILLS_INSTALL, () =>

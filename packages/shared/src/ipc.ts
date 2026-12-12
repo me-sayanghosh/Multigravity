@@ -29,6 +29,7 @@ import {
   type VoiceModeSettings,
   type WorkspaceFileSuggestion,
   type InstalledPlugin,
+  type MarketplacePlugin,
   type InstalledSkill,
   type PluginActionResult,
   type WorkspacePreset,
@@ -83,6 +84,8 @@ export const IPC_CHANNELS = {
   PLUGINS_INSTALL: 'mg:plugins:install',
   PLUGINS_SET_ENABLED: 'mg:plugins:set-enabled',
   PLUGINS_UNINSTALL: 'mg:plugins:uninstall',
+  PLUGINS_CATALOG: 'mg:plugins:catalog',
+  PLUGINS_INSTALL_CATALOG: 'mg:plugins:install-catalog',
   PRESETS_LIST: 'mg:presets:list',
   PRESETS_SAVE: 'mg:presets:save',
   PRESETS_LAUNCH: 'mg:presets:launch',
@@ -466,6 +469,8 @@ export interface MultiGravityBridge {
     content: string
   ): Promise<ChangeSet | null>;
   listPlugins(): Promise<InstalledPlugin[]>;
+  listMarketplacePlugins(): Promise<MarketplacePlugin[]>;
+  installMarketplacePlugin(id: string): Promise<PluginActionResult>;
   installPlugin(target: string): Promise<PluginActionResult>;
   setPluginEnabled(name: string, enabled: boolean): Promise<PluginActionResult>;
   uninstallPlugin(name: string): Promise<PluginActionResult>;

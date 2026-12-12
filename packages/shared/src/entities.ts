@@ -698,3 +698,21 @@ export interface PluginActionResult {
   succeeded: number;
   failures: Array<{ accountId: string; accountLabel: string; error: string }>;
 }
+
+/** A plugin offered by an Antigravity marketplace catalog (not necessarily installed). */
+export interface MarketplacePlugin {
+  /** `<marketplace>/<name>` — unique across catalogs. */
+  id: string;
+  name: string;
+  displayName: string;
+  version: string;
+  description: string;
+  logo: string | null;
+  marketplace: string;
+  author: string | null;
+  homepage: string | null;
+  keywords: string[];
+  suggestedPrompts: string[];
+  /** Section the plugin is grouped under in the marketplace view. */
+  category: string;
+}

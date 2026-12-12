@@ -602,6 +602,12 @@ export function App() {
         <PluginsScreen
           accountLabels={accounts.map((a) => a.label)}
           loadPlugins={() => window.multigravity?.listPlugins() ?? Promise.resolve([])}
+          loadCatalog={() => window.multigravity?.listMarketplacePlugins() ?? Promise.resolve([])}
+          onInstallCatalog={async (id) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.installMarketplacePlugin(id);
+          }}
           onInstall={async (target) => {
             const bridge = window.multigravity;
             if (!bridge) throw new Error('Desktop bridge unavailable');
