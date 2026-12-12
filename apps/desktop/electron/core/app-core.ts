@@ -55,7 +55,7 @@ import type { IAgentEngineAdapter } from '../engine/adapter.js';
 import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { SkillsService } from './skills-service.js';
-import { PluginCatalog } from './plugin-catalog.js';
+import { PluginCatalog, PluginIntegrityError } from './plugin-catalog.js';
 import { AutomationService } from './automation-service.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
 import { collectWorktreeDiff } from '../workspace/diff-collector.js';
@@ -85,6 +85,8 @@ export interface AppCoreOptions {
   dbPath?: string;
   appVersion?: string;
   adapter: IAgentEngineAdapter;
+  /** Test hook: replaces the marketplace catalog reader/downloader. */
+  pluginCatalog?: PluginCatalog;
   powerDriver?: PowerSaveBlockerDriver;
   updaterDriver?: AutoUpdaterDriver;
   notificationDriver?: NotificationDriver;
@@ -165,12 +167,16 @@ export class AppCore {
     this.presets = new WorkspacePresetRepository(this.conn.db);
     this.skills = new SkillsService(options.dataDir);
     this.automations = new AutomationService(options.dataDir);
-    this.pluginCatalog = new PluginCatalog(() => [
-      path.join(os.homedir(), '.gemini', 'antigravity', 'cache', 'marketplaces'),
-      ...this.accounts
-        .list()
-        .map((a) => path.join(a.profileFolder, '.gemini', 'antigravity', 'cache', 'marketplaces')),
-    ]);
+    this.pluginCatalog =
+      options.pluginCatalog ??
+      new PluginCatalog(() => [
+        path.join(os.homedir(), '.gemini', 'antigravity', 'cache', 'marketplaces'),
+        ...this.accounts
+          .list()
+          .map((a) =>
+            path.join(a.profileFolder, '.gemini', 'antigravity', 'cache', 'marketplaces')
+          ),
+      ]);
     this.remoteBridge = new RemoteBridge({
       core: this,
       pairedDevices: this.pairedDevices,
@@ -562,7 +568,26 @@ export class AppCore {
 
   /** Downloads a verified catalog plugin once and installs it on every account. */
   async installMarketplacePlugin(id: string): Promise<PluginActionResult> {
-    const { dir, cleanup } = await this.pluginCatalog.fetchToTemp(id);
+    let fetched: Awaited<ReturnType<PluginCatalog['fetchToTemp']>>;
+    try {
+      fetched = await this.pluginCatalog.fetchToTemp(id);
+    } catch (err) {
+      if (!(err instanceof PluginIntegrityError)) throw err;
+      // The cached catalog is older than the published package. Let agy resolve it by name
+      // (it has its own up-to-date marketplace data) instead of trusting an unverifiable file.
+      const byName = await this.installPlugin(`${err.plugin.name}@${err.plugin.marketplace}`);
+      if (byName.succeeded > 0) return byName;
+      const hint =
+        'The plugin catalog saved on this computer is out of date for this plugin. Open Antigravity once so it refreshes, then try again.';
+      return {
+        succeeded: 0,
+        failures: byName.failures.map((f) => ({
+          ...f,
+          error: `${hint} (${f.error.split('\n')[0]})`,
+        })),
+      };
+    }
+    const { dir, cleanup } = fetched;
     try {
       return await this.installPlugin(dir);
     } finally {

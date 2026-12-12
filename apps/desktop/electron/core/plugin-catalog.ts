@@ -125,6 +125,14 @@ export function assertAllowedArchiveUrl(rawUrl: string): URL {
   return url;
 }
 
+/** The downloaded package does not match the catalog hash (usually a stale cached catalog). */
+export class PluginIntegrityError extends Error {
+  constructor(readonly plugin: MarketplacePlugin) {
+    super('Downloaded plugin failed its integrity check and was discarded.');
+    this.name = 'PluginIntegrityError';
+  }
+}
+
 export type ArchiveDownloader = (url: URL) => Promise<Buffer>;
 
 const defaultDownloader: ArchiveDownloader = async (url) => {
@@ -213,7 +221,7 @@ export class PluginCatalog {
     const bytes = await this.download(url);
     const digest = createHash('sha256').update(bytes).digest('hex');
     if (digest !== record.archive.sha256) {
-      throw new Error('Downloaded plugin failed its integrity check and was discarded.');
+      throw new PluginIntegrityError(record.plugin);
     }
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-plugin-'));
     const cleanup = () => fs.rmSync(root, { recursive: true, force: true });
