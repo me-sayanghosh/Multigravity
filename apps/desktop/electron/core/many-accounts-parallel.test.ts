@@ -24,7 +24,7 @@ afterEach(() => {
   }
 });
 
-describe('Gate 3 Readiness Checklist', () => {
+describe('Many accounts running in parallel', () => {
   it('onboards up to 6 accounts in well under 2 minutes and executes parallel worktrees with zero cross-account sign-outs', async () => {
     const tmp = makeTempDir('mg-gate3-');
     const dataDir = path.join(tmp, 'appdata');
@@ -33,7 +33,7 @@ describe('Gate 3 Readiness Checklist', () => {
 
     const git = simpleGit(repoDir);
     await git.init();
-    await git.addConfig('user.name', 'Gate 3');
+    await git.addConfig('user.name', 'Parallel accounts');
     await git.addConfig('user.email', 'gate3@example.com');
     fs.writeFileSync(path.join(repoDir, 'main.ts'), 'export const gate = 3;\n');
     await git.add('main.ts');
@@ -69,7 +69,7 @@ describe('Gate 3 Readiness Checklist', () => {
       adapter.failAccountNextPrompt.set(accounts[0]!.id, 'crash');
       adapter.failAccountNextPrompt.set(accounts[1]!.id, 'quota_hit');
 
-      await Promise.all(tasks.map((t, i) => core.sendPrompt(t.id, `Gate 3 task ${i + 1}`)));
+      await Promise.all(tasks.map((t, i) => core.sendPrompt(t.id, `Parallel task ${i + 1}`)));
 
       expect(core.accounts.getById(accounts[0]!.id)?.status).toBe('error');
       expect(core.accounts.getById(accounts[1]!.id)?.status).toBe('quota_hit');

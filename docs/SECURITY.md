@@ -31,5 +31,4 @@ MultiGravity treats multi-account credential isolation, local filesystem bounds,
 
 ## 4. Audit Verification
 
-- P0 Security Audit: [docs/SECURITY_AUDIT_P0.md](SECURITY_AUDIT_P0.md) (`apps/desktop/electron/core/security-audit-p0.test.ts`)
-- P1 Remote Security Audit: [docs/SECURITY_AUDIT_P1.md](SECURITY_AUDIT_P1.md) (`tests/security-audit-p1.test.ts`)
+- Remote control security checks: `tests/remote-security.test.ts`

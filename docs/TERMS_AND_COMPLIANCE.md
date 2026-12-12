@@ -1,6 +1,6 @@
 # Antigravity Terms & Security Compliance Boundaries
 
-> Milestone 0 (Step 002) verification against `Multi-Gravity PRD.pdf` and `https://antigravity.google/terms` (reviewed Nov 28, 2026).
+> Checked against `https://antigravity.google/terms` (reviewed Nov 28, 2026).
 
 ## 1. Key Clauses from Google Antigravity Additional Terms of Service
 

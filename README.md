@@ -71,9 +71,9 @@ Parallel multi-account AI agent command center built on top of the Google Antigr
 | [`apps/relay`](apps/relay)             | `@multigravity/relay` — Stateless blind WebSocket relay server (`RelayServer`) + `web-push` VAPID dispatcher (`PushService`), with `Dockerfile`, `fly.toml`, and `cloudrun.yaml`.                                                                                       |
 | [`apps/pwa`](apps/pwa)                 | `@multigravity/pwa` — Installable offline-capable mobile web companion with IndexedDB/storage pairing persistence, `AuthGateScreen` (PIN/Passkey), `PwaRelayClient`, Service Worker (`public/sw.js`) Web Push + focus routing, live stream, approvals, and diff review. |
 | [`apps/desktop/e2e`](apps/desktop/e2e) | Playwright Electron end-to-end suite (`fr1-fr9.spec.ts`).                                                                                                                                                                                                               |
-| [`tests`](tests)                       | Cross-workspace security audit (`security-audit-p1.test.ts`), Desktop↔Relay↔PWA E2E (`remote-e2e.test.ts`), and final NFR benchmarks (`benchmarks-final.test.ts`).                                                                                                      |
-| [`scripts`](scripts)                   | CLI protocol spikes (`spike-*.mjs`), dual-profile login verification (`verify-dual-login.mjs`), and packaged macOS Finder-env smoke check (`smoke-packaged-mac.mjs`).                                                                                                   |
-| [`docs`](docs)                         | Architecture specs, security audits, user guide, benchmark reports, PRD traceability, and release gate reports.                                                                                                                                                         |
+| [`tests`](tests)                       | Remote-control security checks (`remote-security.test.ts`), Desktop↔Relay↔PWA E2E (`remote-e2e.test.ts`), and performance targets (`performance-targets.test.ts`).                                                                                                      |
+| [`scripts`](scripts)                   | Packaged macOS Finder-env smoke check (`smoke-packaged-mac.mjs`).                                                                                                                                                                                                       |
+| [`docs`](docs)                         | Architecture specs, engine and remote protocol specs, security notes, hosting and user guides.                                                                                                                                                                          |
 
 ---
 
@@ -232,13 +232,9 @@ npm run test:watch
 npm run test:e2e
 ```
 
-### Engine Verification & Smoke Utilities
+### Packaged-app smoke test
 
 ```bash
-# Interactive dual-profile login verification against real `agy` CLI profiles
-node scripts/verify-dual-login.mjs --login a
-node scripts/verify-dual-login.mjs --login b
-
 # Smoke-test packaged macOS app under restricted GUI PATH (/usr/bin:/bin:/usr/sbin:/sbin)
 npm run pack:dir --workspace=@multigravity/desktop
 node scripts/smoke-packaged-mac.mjs
@@ -279,7 +275,3 @@ For full **Fly.io** (`apps/relay/fly.toml`) and **Google Cloud Run** (`apps/rela
 - [`docs/REMOTE_PROTOCOL.md`](docs/REMOTE_PROTOCOL.md) — Wire specification for `mg-e2ee-v1`, pairing URL format, relay frames, and RPC actions.
 - [`docs/RELAY_HOSTING.md`](docs/RELAY_HOSTING.md) — Hosting the blind relay via Docker, Fly.io, or Cloud Run.
 - [`docs/ENGINE_PROTOCOL_SPEC.md`](docs/ENGINE_PROTOCOL_SPEC.md) & [`docs/ENGINE_PIN.json`](docs/ENGINE_PIN.json) — Antigravity CLI (`agy`) protocol details, stream parsing, and version pin.
-- [`docs/CLI_PROBE.md`](docs/CLI_PROBE.md) & [`docs/TERMS_AND_COMPLIANCE.md`](docs/TERMS_AND_COMPLIANCE.md) — Engine CLI discovery notes and compliance guidelines.
-- [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) & [`docs/PRD_TRACEABILITY.md`](docs/PRD_TRACEABILITY.md) — Step-by-step build plan and PRD FR/NFR traceability matrix.
-- [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md), [`docs/NFR_BENCHMARK_P0.md`](docs/NFR_BENCHMARK_P0.md), [`docs/SECURITY_AUDIT_P0.md`](docs/SECURITY_AUDIT_P0.md), [`docs/SECURITY_AUDIT_P1.md`](docs/SECURITY_AUDIT_P1.md) — NFR benchmarks and P0/P1 security audit reports.
-- [`docs/GATE_1_REPORT.md`](docs/GATE_1_REPORT.md), [`docs/GATE_2_REPORT.md`](docs/GATE_2_REPORT.md), [`docs/GATE_3_REPORT.md`](docs/GATE_3_REPORT.md) — Verification gate reports.

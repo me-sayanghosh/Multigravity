@@ -6,7 +6,7 @@ import { useAppStore } from '../../src/store/appStore.js';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
 
-describe('2-account parallel execution integration (Gate 2)', () => {
+describe('2-account parallel execution integration', () => {
   it('runs two engines concurrently while UI switches active accounts without interrupting either', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-parallel2-'));
     const adapter = new MockEngineAdapter();

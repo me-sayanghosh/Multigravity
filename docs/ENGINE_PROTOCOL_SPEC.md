@@ -1,6 +1,6 @@
 # Antigravity CLI (`agy`) Engine Protocol Specification
 
-> Milestone 0 (Step 003) specification derived from `Multi-Gravity PRD.pdf` and official Antigravity CLI documentation (`https://antigravity.google/docs/cli/reference.md`, `headless.md`, `acp.md`, `models.md`, `install.md`). Live binary behavior will be verified in Steps 004–011.
+> Derived from the official Antigravity CLI documentation (`https://antigravity.google/docs/cli/reference.md`, `headless.md`, `acp.md`, `models.md`, `install.md`).
 
 ## 1. Binary Discovery & Installation
 
@@ -48,7 +48,7 @@
 
 - Per-account model discovery: run `agy models` (or ACP capability query) on sign-in; hide or disable models unavailable on that account's plan.
 
-## 4. Profile Isolation Hypothesis (To Verify in Steps 006–007)
+## 4. Profile Isolation
 
 - CLI config lives under `~/.gemini/antigravity-cli/settings.json` and credentials in the OS keyring (`Apple Keychain` on macOS, `Secret Service/D-Bus` on Linux, `Credential Manager` on Windows).
-- Milestone 0 will test whether overriding `HOME` / `XDG_CONFIG_HOME` / `USERPROFILE` / `APPDATA` per account isolates `agy` logins completely, or whether macOS Keychain shares a single `Antigravity CLI` entry unless isolated via keychain/user-data flags or fallback profile wrapper.
+- MultiGravity overrides `HOME` / `XDG_CONFIG_HOME` / `USERPROFILE` / `APPDATA` per account so each `agy` login is isolated in its own profile folder.

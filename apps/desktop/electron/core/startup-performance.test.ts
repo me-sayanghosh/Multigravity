@@ -8,7 +8,7 @@ import { useAppStore } from '../../src/store/appStore.js';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
 
-describe('Milestone 1 prototype performance targets', () => {
+describe('Startup and account-switch performance', () => {
   it('initializes AppCore lazily in < 5000ms and switches accounts in < 100ms under 2 concurrent streams', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-perf1-'));
     try {

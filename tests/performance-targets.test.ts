@@ -33,7 +33,7 @@ async function waitFor(predicate: () => boolean, timeoutMs = 4500): Promise<void
   throw new Error('Timed out waiting for benchmark condition');
 }
 
-describe('Final PRD Performance & Accuracy Benchmark Suite', () => {
+describe('Performance and accuracy targets', () => {
   const cleanups: Array<() => Promise<void>> = [];
 
   afterEach(async () => {
@@ -44,7 +44,7 @@ describe('Final PRD Performance & Accuracy Benchmark Suite', () => {
     }
   });
 
-  it('meets all 6 PRD NFR targets: cold start, 6-agent UI responsiveness, token meter accuracy, and remote latencies', async () => {
+  it('meets the performance targets: cold start, 6-agent UI responsiveness, token meter accuracy, and remote latencies', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-bench-'));
     cleanups.push(async () => {
       fs.rmSync(dataDir, { recursive: true, force: true });
