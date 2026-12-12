@@ -10,6 +10,7 @@ import {
   isLocalPermissionMode,
   type AddAccountOptions,
   type AppSettings,
+  type AutomationInput,
   type CreateTaskInput,
   type EffortLevel,
   type EnqueueTaskInput,
@@ -511,6 +512,25 @@ export function registerAppIpcHandlers(
   ipc.handle(IPC_CHANNELS.PLUGINS_UNINSTALL, (_e, name: string) =>
     withIpcErrorLogging(core, IPC_CHANNELS.PLUGINS_UNINSTALL, () =>
       core.uninstallPlugin(assertNonEmptyString(name, 'name'))
+    )
+  );
+  ipc.handle(IPC_CHANNELS.AUTOMATIONS_LIST, () => core.listAutomations());
+  ipc.handle(IPC_CHANNELS.AUTOMATIONS_CREATE, (_e, input: AutomationInput) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.AUTOMATIONS_CREATE, () => core.createAutomation(input))
+  );
+  ipc.handle(IPC_CHANNELS.AUTOMATIONS_UPDATE, (_e, id: string, patch: Partial<AutomationInput>) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.AUTOMATIONS_UPDATE, () =>
+      core.updateAutomation(assertNonEmptyString(id, 'id'), patch ?? {})
+    )
+  );
+  ipc.handle(IPC_CHANNELS.AUTOMATIONS_DELETE, (_e, id: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.AUTOMATIONS_DELETE, () =>
+      core.deleteAutomation(assertNonEmptyString(id, 'id'))
+    )
+  );
+  ipc.handle(IPC_CHANNELS.AUTOMATIONS_RUN_NOW, (_e, id: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.AUTOMATIONS_RUN_NOW, () =>
+      core.runAutomationNow(assertNonEmptyString(id, 'id'))
     )
   );
   ipc.handle(IPC_CHANNELS.PLUGINS_CATALOG, () => core.listMarketplacePlugins());

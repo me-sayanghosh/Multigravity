@@ -37,6 +37,7 @@ import {
   type WorkspaceRoot,
   type WorkspaceRootMode,
 } from './entities.js';
+import type { Automation, AutomationInput } from './automations.js';
 import type { ModelDescriptor } from './models.js';
 
 export const IPC_CHANNELS = {
@@ -85,6 +86,11 @@ export const IPC_CHANNELS = {
   PLUGINS_SET_ENABLED: 'mg:plugins:set-enabled',
   PLUGINS_UNINSTALL: 'mg:plugins:uninstall',
   PLUGINS_CATALOG: 'mg:plugins:catalog',
+  AUTOMATIONS_LIST: 'mg:automations:list',
+  AUTOMATIONS_CREATE: 'mg:automations:create',
+  AUTOMATIONS_UPDATE: 'mg:automations:update',
+  AUTOMATIONS_DELETE: 'mg:automations:delete',
+  AUTOMATIONS_RUN_NOW: 'mg:automations:run-now',
   PLUGINS_INSTALL_CATALOG: 'mg:plugins:install-catalog',
   PRESETS_LIST: 'mg:presets:list',
   PRESETS_SAVE: 'mg:presets:save',
@@ -470,6 +476,11 @@ export interface MultiGravityBridge {
   ): Promise<ChangeSet | null>;
   listPlugins(): Promise<InstalledPlugin[]>;
   listMarketplacePlugins(): Promise<MarketplacePlugin[]>;
+  listAutomations(): Promise<Automation[]>;
+  createAutomation(input: AutomationInput): Promise<Automation>;
+  updateAutomation(id: string, patch: Partial<AutomationInput>): Promise<Automation>;
+  deleteAutomation(id: string): Promise<void>;
+  runAutomationNow(id: string): Promise<{ taskId: string }>;
   installMarketplacePlugin(id: string): Promise<PluginActionResult>;
   installPlugin(target: string): Promise<PluginActionResult>;
   setPluginEnabled(name: string, enabled: boolean): Promise<PluginActionResult>;

@@ -17,6 +17,8 @@ import type {
   CreateTaskInput,
   DiagnosticBundlePayload,
   EffortLevel,
+  Automation,
+  AutomationInput,
   EngineHealthStatus,
   LocalPermissionMode,
   Message,
@@ -28,6 +30,7 @@ import type {
 } from '@multigravity/shared';
 import {
   APP_NAME,
+  DEFAULT_MODEL_ID,
   deriveDefaultAccountLabel,
   getErrorMessage,
   isAccountAuthMethod,
@@ -53,6 +56,7 @@ import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
 import { SkillsService } from './skills-service.js';
 import { PluginCatalog } from './plugin-catalog.js';
+import { AutomationService } from './automation-service.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
 import { collectWorktreeDiff } from '../workspace/diff-collector.js';
 import {
@@ -111,6 +115,9 @@ export class AppCore {
   readonly presets: WorkspacePresetRepository;
   readonly skills: SkillsService;
   readonly pluginCatalog: PluginCatalog;
+  readonly automations: AutomationService;
+  private automationTimer: NodeJS.Timeout | null = null;
+  private readonly automationsInFlight = new Set<string>();
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly pidRegistry: PidRegistry;
@@ -157,6 +164,7 @@ export class AppCore {
     this.pairedDevices = new PairedDeviceRepository(this.conn.db);
     this.presets = new WorkspacePresetRepository(this.conn.db);
     this.skills = new SkillsService(options.dataDir);
+    this.automations = new AutomationService(options.dataDir);
     this.pluginCatalog = new PluginCatalog(() => [
       path.join(os.homedir(), '.gemini', 'antigravity', 'cache', 'marketplaces'),
       ...this.accounts
@@ -1035,6 +1043,86 @@ export class AppCore {
     return createdTasks;
   }
 
+  listAutomations(): Automation[] {
+    return this.automations.list();
+  }
+
+  createAutomation(input: AutomationInput): Automation {
+    return this.automations.create(input);
+  }
+
+  updateAutomation(id: string, patch: Partial<AutomationInput>): Automation {
+    return this.automations.update(id, patch);
+  }
+
+  deleteAutomation(id: string): void {
+    this.automations.remove(id);
+  }
+
+  /** Account an automation runs on: the one it names, else the least busy account that can take work. */
+  private pickAutomationAccount(automation: Automation): Account {
+    if (automation.accountId) {
+      const named = this.accounts.getById(automation.accountId);
+      if (!named) throw new Error('The account for this automation was removed.');
+      return named;
+    }
+    const usable = this.accounts
+      .list()
+      .filter((a) => a.status !== 'error' && a.status !== 'quota_hit');
+    const idle = usable.find((a) => a.status === 'idle' || a.status === 'done');
+    const pick = idle ?? usable[0];
+    if (!pick) throw new Error('No account is available to run this automation.');
+    return pick;
+  }
+
+  /** Starts the automation's chat now. Used by the scheduler and the "Run now" button. */
+  async runAutomationNow(id: string, at: number = Date.now()): Promise<{ taskId: string }> {
+    const automation = this.automations.get(id);
+    if (!automation) throw new Error('Automation not found.');
+    if (this.automationsInFlight.has(id)) throw new Error('This automation is already starting.');
+    this.automationsInFlight.add(id);
+    try {
+      const account = this.pickAutomationAccount(automation);
+      const folder = automation.projectFolder;
+      const task = await this.createTask({
+        accountId: account.id,
+        title: automation.title,
+        model: DEFAULT_MODEL_ID,
+        effort: 'medium',
+        projectFolder: folder,
+        folders: folder ? [{ folderPath: folder, mode: 'editable' }] : [],
+      });
+      await this.sendPrompt(task.id, automation.prompt);
+      this.automations.recordRun(id, { taskId: task.id }, at);
+      return { taskId: task.id };
+    } catch (err) {
+      this.automations.recordRun(id, { error: getErrorMessage(err) }, at);
+      throw err;
+    } finally {
+      this.automationsInFlight.delete(id);
+    }
+  }
+
+  /** Runs everything that is due. Exposed for tests; the timer calls it every 30 seconds. */
+  async tickAutomations(now: number = Date.now()): Promise<void> {
+    for (const automation of this.automations.due(now)) {
+      try {
+        await this.runAutomationNow(automation.id, now);
+      } catch (err) {
+        this.logger.warn('automations', 'Scheduled automation failed to start', {
+          automationId: automation.id,
+          error: getErrorMessage(err),
+        });
+      }
+    }
+  }
+
+  startAutomationScheduler(intervalMs = 30_000): void {
+    if (this.automationTimer || this.shuttingDown) return;
+    this.automationTimer = setInterval(() => void this.tickAutomations(), intervalMs);
+    this.automationTimer.unref?.();
+  }
+
   async restoreRemoteConnections(): Promise<void> {
     const current = this.settings.getSettings();
     if (current.remoteDirectHost) {
@@ -1057,6 +1145,8 @@ export class AppCore {
   async shutdown(): Promise<void> {
     if (this.shuttingDown) return;
     this.shuttingDown = true;
+    if (this.automationTimer) clearInterval(this.automationTimer);
+    this.automationTimer = null;
     this.cancelAccountAuth();
     await this.remoteBridge.stop();
     this.powerManager.dispose();

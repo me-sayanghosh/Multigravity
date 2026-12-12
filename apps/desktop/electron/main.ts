@@ -222,6 +222,7 @@ app.whenReady().then(async () => {
   mainWindow = createMainWindow();
   if (process.env['MG_SMOKE_BOOT'] !== '1' && process.env['MG_HEADLESS'] !== '1') {
     void appCore.restoreRemoteConnections();
+    appCore.startAutomationScheduler();
   }
 
   if (process.env['MG_SMOKE_BOOT'] === '1') {

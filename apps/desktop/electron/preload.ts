@@ -101,6 +101,11 @@ function createMultiGravityBridge(): MultiGravityBridge {
     setPluginEnabled: (name, enabled) =>
       ipcRenderer.invoke(IPC_CHANNELS.PLUGINS_SET_ENABLED, name, enabled),
     uninstallPlugin: (name) => ipcRenderer.invoke(IPC_CHANNELS.PLUGINS_UNINSTALL, name),
+    listAutomations: () => ipcRenderer.invoke(IPC_CHANNELS.AUTOMATIONS_LIST),
+    createAutomation: (input) => ipcRenderer.invoke(IPC_CHANNELS.AUTOMATIONS_CREATE, input),
+    updateAutomation: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.AUTOMATIONS_UPDATE, id, patch),
+    deleteAutomation: (id) => ipcRenderer.invoke(IPC_CHANNELS.AUTOMATIONS_DELETE, id),
+    runAutomationNow: (id) => ipcRenderer.invoke(IPC_CHANNELS.AUTOMATIONS_RUN_NOW, id),
     listMarketplacePlugins: () => ipcRenderer.invoke(IPC_CHANNELS.PLUGINS_CATALOG),
     installMarketplacePlugin: (id) => ipcRenderer.invoke(IPC_CHANNELS.PLUGINS_INSTALL_CATALOG, id),
     listSkills: () => ipcRenderer.invoke(IPC_CHANNELS.SKILLS_LIST),
