@@ -915,6 +915,40 @@ export class AppCore {
     this.bus.publish({ type: 'task:updated', task: updatedTask });
   }
 
+  renameTask(taskId: string, title: string): Task {
+    this.requireTask(taskId);
+    const task = this.tasks.rename(taskId, title);
+    this.bus.publish({ type: 'task:updated', task });
+    return task;
+  }
+
+  setTaskPinned(taskId: string, pinned: boolean): Task {
+    this.requireTask(taskId);
+    const task = this.tasks.setPinned(taskId, pinned);
+    this.bus.publish({ type: 'task:updated', task });
+    return task;
+  }
+
+  setTaskArchived(taskId: string, archived: boolean): Task {
+    const current = this.requireTask(taskId);
+    if (archived && (current.state === 'running' || current.state === 'waiting_approval')) {
+      throw new Error('Stop this chat before archiving it.');
+    }
+    const task = this.tasks.setArchived(taskId, archived);
+    this.bus.publish({ type: 'task:updated', task });
+    return task;
+  }
+
+  /** Permanently removes a chat and its history; a running session is stopped first. */
+  async deleteTask(taskId: string): Promise<void> {
+    const task = this.requireTask(taskId);
+    await this.supervisor.stopTask(task.id);
+    this.approvals.clearTask(task.id);
+    this.tasks.delete(task.id);
+    this.stateMachine.syncAccountStatus(task.accountId, 'idle');
+    this.bus.publish({ type: 'task:removed', accountId: task.accountId, taskId: task.id });
+  }
+
   async respondToApproval(
     approvalId: string,
     approved: boolean,

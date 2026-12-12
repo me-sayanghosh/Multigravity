@@ -217,6 +217,15 @@ export const MIGRATION_008_ACCOUNT_AUTH_METHOD: Migration = {
   `,
 };
 
+export const MIGRATION_009_TASK_PIN_ARCHIVE: Migration = {
+  version: 9,
+  name: '009_task_pin_archive',
+  sql: `
+    ALTER TABLE tasks ADD COLUMN pinned_at INTEGER;
+    ALTER TABLE tasks ADD COLUMN archived_at INTEGER;
+  `,
+};
+
 export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_001_INITIAL,
   MIGRATION_002_APP_SETTINGS,
@@ -226,4 +235,5 @@ export const ALL_MIGRATIONS: readonly Migration[] = [
   MIGRATION_006_ACCOUNT_PROJECTS,
   MIGRATION_007_TASK_PERMISSION_MODE,
   MIGRATION_008_ACCOUNT_AUTH_METHOD,
+  MIGRATION_009_TASK_PIN_ARCHIVE,
 ];

@@ -344,6 +344,26 @@ export function registerAppIpcHandlers(
       return { ok: true as const };
     })
   );
+  ipc.handle(IPC_CHANNELS.TASKS_RENAME, (_e, taskId: string, title: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_RENAME, () =>
+      core.renameTask(assertNonEmptyString(taskId, 'taskId'), String(title ?? ''))
+    )
+  );
+  ipc.handle(IPC_CHANNELS.TASKS_SET_PINNED, (_e, taskId: string, pinned: boolean) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_SET_PINNED, () =>
+      core.setTaskPinned(assertNonEmptyString(taskId, 'taskId'), Boolean(pinned))
+    )
+  );
+  ipc.handle(IPC_CHANNELS.TASKS_SET_ARCHIVED, (_e, taskId: string, archived: boolean) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_SET_ARCHIVED, () =>
+      core.setTaskArchived(assertNonEmptyString(taskId, 'taskId'), Boolean(archived))
+    )
+  );
+  ipc.handle(IPC_CHANNELS.TASKS_DELETE, (_e, taskId: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.TASKS_DELETE, () =>
+      core.deleteTask(assertNonEmptyString(taskId, 'taskId'))
+    )
+  );
   ipc.handle(IPC_CHANNELS.TASKS_EXPORT, async (_e, taskId: string, options: TaskExportOptions) => {
     const built = buildTaskExportBundle(core, taskId, options);
     const res = await showSaveDialogWithWindow(getMainWindow, {

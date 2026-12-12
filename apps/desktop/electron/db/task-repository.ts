@@ -26,6 +26,8 @@ interface TaskRow {
   project_folder: string | null;
   created_at: number;
   finished_at: number | null;
+  pinned_at?: number | null;
+  archived_at?: number | null;
 }
 
 interface MessageRow {
@@ -65,6 +67,8 @@ function mapTask(row: TaskRow): Task {
     projectFolder: row.project_folder ?? null,
     createdAt: row.created_at,
     finishedAt: row.finished_at,
+    pinnedAt: row.pinned_at ?? null,
+    archivedAt: row.archived_at ?? null,
   };
 }
 
@@ -147,6 +151,39 @@ export class TaskRepository {
         now
       );
     return this.getById(id)!;
+  }
+
+  rename(id: string, title: string): Task {
+    const clean = title.trim().replace(/\s+/g, ' ');
+    if (!clean) throw new Error('A chat needs a name.');
+    this.db.prepare('UPDATE tasks SET title = ? WHERE id = ?').run(clean.slice(0, 200), id);
+    return this.requireExisting(id);
+  }
+
+  setPinned(id: string, pinned: boolean): Task {
+    this.db
+      .prepare('UPDATE tasks SET pinned_at = ? WHERE id = ?')
+      .run(pinned ? Date.now() : null, id);
+    return this.requireExisting(id);
+  }
+
+  setArchived(id: string, archived: boolean): Task {
+    this.db
+      .prepare(
+        'UPDATE tasks SET archived_at = ?, pinned_at = CASE WHEN ? THEN NULL ELSE pinned_at END WHERE id = ?'
+      )
+      .run(archived ? Date.now() : null, archived ? 1 : 0, id);
+    return this.requireExisting(id);
+  }
+
+  delete(id: string): void {
+    this.db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+  }
+
+  private requireExisting(id: string): Task {
+    const task = this.getById(id);
+    if (!task) throw new Error(`Task not found: ${id}`);
+    return task;
   }
 
   clearProjectFolder(accountId: string, folderPath: string): number {

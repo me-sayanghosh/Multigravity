@@ -423,6 +423,10 @@ export interface Task {
   projectFolder?: string | null;
   createdAt: number;
   finishedAt: number | null;
+  /** Set when the chat is pinned to the top of the sidebar. */
+  pinnedAt?: number | null;
+  /** Set when the chat is archived (hidden from the default sidebar). */
+  archivedAt?: number | null;
 }
 
 export interface AccountProject {

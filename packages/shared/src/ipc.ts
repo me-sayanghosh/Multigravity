@@ -57,6 +57,10 @@ export const IPC_CHANNELS = {
   TASKS_UPDATE_CONFIG: 'mg:tasks:update-config',
   TASKS_UPDATE_PERMISSION: 'mg:tasks:update-permission',
   TASKS_STOP: 'mg:tasks:stop',
+  TASKS_RENAME: 'mg:tasks:rename',
+  TASKS_SET_PINNED: 'mg:tasks:set-pinned',
+  TASKS_SET_ARCHIVED: 'mg:tasks:set-archived',
+  TASKS_DELETE: 'mg:tasks:delete',
   TASKS_EXPORT: 'mg:tasks:export',
   QUEUE_LIST: 'mg:queue:list',
   QUEUE_ENQUEUE: 'mg:queue:enqueue',
@@ -326,6 +330,7 @@ export type AppEvent =
   | { type: 'account:project-added'; accountId: string; project: AccountProject }
   | { type: 'account:project-removed'; accountId: string; folderPath: string }
   | { type: 'task:updated'; task: Task }
+  | { type: 'task:removed'; accountId: string; taskId: string }
   | { type: 'message:added'; accountId: string; message: Message }
   | { type: 'messages:replaced'; accountId: string; taskId: string; messages: Message[] }
   | {
@@ -476,6 +481,10 @@ export interface MultiGravityBridge {
   ): Promise<ChangeSet | null>;
   listPlugins(): Promise<InstalledPlugin[]>;
   listMarketplacePlugins(): Promise<MarketplacePlugin[]>;
+  renameTask(taskId: string, title: string): Promise<Task>;
+  setTaskPinned(taskId: string, pinned: boolean): Promise<Task>;
+  setTaskArchived(taskId: string, archived: boolean): Promise<Task>;
+  deleteTask(taskId: string): Promise<void>;
   listAutomations(): Promise<Automation[]>;
   createAutomation(input: AutomationInput): Promise<Automation>;
   updateAutomation(id: string, patch: Partial<AutomationInput>): Promise<Automation>;

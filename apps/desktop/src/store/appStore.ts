@@ -199,6 +199,21 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
       };
     }
 
+    case 'task:removed': {
+      const list = state.tasksByAccount[event.accountId] ?? [];
+      const nextList = list.filter((t) => t.id !== event.taskId);
+      const messagesByTask = { ...state.messagesByTask };
+      delete messagesByTask[event.taskId];
+      const wasActive = state.activeTaskByAccount[event.accountId] === event.taskId;
+      return {
+        tasksByAccount: { ...state.tasksByAccount, [event.accountId]: nextList },
+        messagesByTask,
+        activeTaskByAccount: wasActive
+          ? { ...state.activeTaskByAccount, [event.accountId]: null }
+          : state.activeTaskByAccount,
+      };
+    }
+
     case 'message:added': {
       const list = state.messagesByTask[event.message.taskId] ?? [];
       if (list.some((m) => m.id === event.message.id)) return {};
