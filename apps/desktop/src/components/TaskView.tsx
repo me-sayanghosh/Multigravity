@@ -560,7 +560,6 @@ export function TaskView({
           {interfaceLayout !== 'knowledge' && (
             <WorktreeModePicker
               mode={executionMode}
-              branchName="main"
               locked={Boolean(activeTask)}
               onChangeMode={setExecutionMode}
             />

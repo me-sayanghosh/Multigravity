@@ -21,7 +21,6 @@ import { OverviewScreen } from './components/OverviewScreen';
 import { ScheduledTasksScreen } from './components/ScheduledTasksScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { SettingsModal } from './components/settings/SettingsModal';
-import { StatusBadge } from './components/StatusBadge';
 import { TaskView } from './components/TaskView';
 import { WelcomeSignInScreen } from './components/WelcomeSignInScreen';
 import { WorkspaceCodeEditor } from './components/WorkspaceCodeEditor';
@@ -545,7 +544,22 @@ export function App() {
                   </button>
                 </>
               )}
-            <StatusBadge status={engineHealth?.compatible ? 'done' : 'idle'} compact />
+            <span
+              className={`mg-engine-pill ${
+                booted && engineHealth?.installed && engineHealth.compatible
+                  ? 'mg-engine-pill--ok'
+                  : 'mg-engine-pill--warn'
+              }`}
+              data-testid="engine-status"
+            >
+              {!booted
+                ? 'Connecting'
+                : !engineHealth?.installed
+                  ? 'Engine missing'
+                  : !engineHealth.compatible
+                    ? 'Engine outdated'
+                    : 'Engine ready'}
+            </span>
             <span data-testid="ipc-status" className="mg-ipc-status">
               {booted
                 ? engineHealth?.installed

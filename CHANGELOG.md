@@ -10,6 +10,10 @@ All notable changes across the **MultiGravity** implementation are documented be
 
 ### Fixed
 
+- Assistant replies no longer appear twice while streaming: deltas are applied idempotently and IPC message snapshots merge with live messages.
+- The top bar no longer shows a misleading green "Done" badge for engine health; it now reads "Engine ready / outdated / missing".
+- Removed the hard-coded `main` branch chip next to the execution-target picker (it showed a branch that was never read from git).
+
 - Resuming a task (`session/load`) no longer duplicates the saved conversation in the transcript: replayed history is dropped until the engine confirms the load.
 - Composer permission modes now drive the real `agy` ACP session mode (`auto` -> `auto`, others -> `default`), at session start and live when the picker changes.
 - Signing in the same Google account twice is rejected with the existing account's label.

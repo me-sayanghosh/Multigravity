@@ -19,7 +19,7 @@ const MODE_LABELS: Record<WorkspaceExecutionMode, string> = {
 
 export function WorktreeModePicker({
   mode,
-  branchName = 'main',
+  branchName,
   locked = false,
   defaultOpen = false,
   onChangeMode,
@@ -88,10 +88,12 @@ export function WorktreeModePicker({
         )}
       </div>
 
-      <span className="mg-worktree-branch" title={`Git branch: ${branchName}`}>
-        <GitBranch size={12} aria-hidden="true" />
-        <span>{branchName}</span>
-      </span>
+      {branchName && (
+        <span className="mg-worktree-branch" title={`Git branch: ${branchName}`}>
+          <GitBranch size={12} aria-hidden="true" />
+          <span>{branchName}</span>
+        </span>
+      )}
     </div>
   );
 }
