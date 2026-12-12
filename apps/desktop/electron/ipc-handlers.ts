@@ -534,6 +534,7 @@ export function registerAppIpcHandlers(
       core.uninstallPlugin(assertNonEmptyString(name, 'name'))
     )
   );
+  ipc.handle(IPC_CHANNELS.ACCOUNTS_IDENTITIES, () => core.listAccountIdentities());
   ipc.handle(IPC_CHANNELS.AUTOMATIONS_LIST, () => core.listAutomations());
   ipc.handle(IPC_CHANNELS.AUTOMATIONS_CREATE, (_e, input: AutomationInput) =>
     withIpcErrorLogging(core, IPC_CHANNELS.AUTOMATIONS_CREATE, () => core.createAutomation(input))

@@ -703,6 +703,12 @@ export interface PluginActionResult {
   failures: Array<{ accountId: string; accountLabel: string; error: string }>;
 }
 
+/** Who an account is signed in as, as reported by the engine. */
+export interface AccountIdentity {
+  email?: string;
+  displayName?: string;
+}
+
 /** A plugin offered by an Antigravity marketplace catalog (not necessarily installed). */
 export interface MarketplacePlugin {
   /** `<marketplace>/<name>` — unique across catalogs. */

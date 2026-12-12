@@ -7,18 +7,22 @@ import {
   type AppSettings,
   type EngineHealthStatus,
   type PairedDevice,
+  type AccountIdentity,
   type RemoteBridgeStatus,
   type Task,
   type RemotePairingPayload,
   type UpdateStatePayload,
 } from '@multigravity/shared';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
-import { AccountCard } from './AccountCard';
+import { AccountCard, accountNeedsAttention, formatTokenCount } from './AccountCard';
 import { matchesSearch, ScreenSearchBar } from './ScreenSearchBar';
 
 interface AccountsSettingsProps {
   accounts: Account[];
   tasksByAccount?: Record<string, Task[]>;
+  identities?: Record<string, AccountIdentity>;
+  tokensByAccount?: Record<string, number>;
+  onNewChat?: (accountId: string) => void;
   onOpenTask?: (accountId: string, taskId: string) => void;
   engineHealth: EngineHealthStatus | null;
   settings?: AppSettings;
@@ -47,6 +51,9 @@ interface AccountsSettingsProps {
 export function AccountsSettings({
   accounts,
   tasksByAccount = {},
+  identities = {},
+  tokensByAccount = {},
+  onNewChat,
   onOpenTask,
   engineHealth,
   settings = DEFAULT_APP_SETTINGS,
@@ -83,6 +90,7 @@ export function AccountsSettings({
   const cliMissing = engineHealth !== null && !engineHealth.installed;
 
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'attention'>('all');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(
     () => new Set(accounts.slice(0, 1).map((a) => a.id))
   );
@@ -90,13 +98,30 @@ export function AccountsSettings({
     (tasksByAccount[acc.id] ?? []).some((t) => matchesSearch(query, t.title));
   const visibleAccounts = useMemo(
     () =>
-      accounts.filter(
-        (acc) =>
-          matchesSearch(query, acc.label) ||
+      accounts.filter((acc) => {
+        if (statusFilter === 'attention' && !accountNeedsAttention(acc)) return false;
+        if (
+          statusFilter === 'active' &&
+          acc.status !== 'running' &&
+          acc.status !== 'waiting_approval'
+        ) {
+          return false;
+        }
+        return (
+          matchesSearch(query, acc.label, identities[acc.id]?.email) ||
           (tasksByAccount[acc.id] ?? []).some((t) => matchesSearch(query, t.title, acc.label))
-      ),
-    [accounts, tasksByAccount, query]
+        );
+      }),
+    [accounts, tasksByAccount, identities, query, statusFilter]
   );
+  const stats = useMemo(() => {
+    const running = accounts.filter(
+      (a) => a.status === 'running' || a.status === 'waiting_approval'
+    ).length;
+    const attention = accounts.filter(accountNeedsAttention).length;
+    const tokens = accounts.reduce((sum, a) => sum + (tokensByAccount[a.id] ?? 0), 0);
+    return { running, attention, tokens };
+  }, [accounts, tokensByAccount]);
   const allExpanded =
     visibleAccounts.length > 0 && visibleAccounts.every((a) => expandedIds.has(a.id));
   const toggleExpanded = (id: string) =>
@@ -162,6 +187,27 @@ export function AccountsSettings({
         </div>
       </div>
 
+      {accounts.length > 0 && (
+        <div className="mg-acct-summary" role="group" aria-label="Account summary">
+          <div className="mg-acct-stat">
+            <strong>{accounts.length}</strong>
+            <span className="mg-muted">{accounts.length === 1 ? 'account' : 'accounts'}</span>
+          </div>
+          <div className="mg-acct-stat">
+            <strong>{stats.running}</strong>
+            <span className="mg-muted">working now</span>
+          </div>
+          <div className={`mg-acct-stat ${stats.attention ? 'mg-acct-stat--warn' : ''}`}>
+            <strong>{stats.attention}</strong>
+            <span className="mg-muted">need attention</span>
+          </div>
+          <div className="mg-acct-stat">
+            <strong>{formatTokenCount(stats.tokens)}</strong>
+            <span className="mg-muted">tokens used</span>
+          </div>
+        </div>
+      )}
+
       {cliMissing && (
         <div className="mg-callout mg-callout--warning" role="alert">
           <div className="mg-callout-title">
@@ -224,9 +270,28 @@ export function AccountsSettings({
           value={query}
           onChange={setQuery}
           label="Search accounts"
-          placeholder="Search accounts or their chats..."
+          placeholder="Search by name, email or chat..."
           resultCount={visibleAccounts.length}
         >
+          <span className="mg-segmented" role="group" aria-label="Filter accounts">
+            {(
+              [
+                ['all', 'All'],
+                ['active', 'Working'],
+                ['attention', 'Needs attention'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={statusFilter === key}
+                className={`mg-segmented-btn ${statusFilter === key ? 'mg-segmented-btn--active' : ''}`}
+                onClick={() => setStatusFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </span>
           <button
             type="button"
             className="mg-btn mg-btn--ghost mg-btn--compact"
@@ -245,12 +310,19 @@ export function AccountsSettings({
             No accounts configured. Add as many Google AI Pro accounts as you need above.
           </div>
         ) : visibleAccounts.length === 0 ? (
-          <div className="mg-rail-empty">No accounts or chats match “{query.trim()}”.</div>
+          <div className="mg-rail-empty">
+            {query.trim()
+              ? `No accounts or chats match “${query.trim()}”.`
+              : 'No accounts in this view.'}
+          </div>
         ) : (
           visibleAccounts.map((acc) => (
             <AccountCard
               key={acc.id}
               account={acc}
+              identity={identities[acc.id]}
+              tokens={tokensByAccount[acc.id] ?? 0}
+              onNewChat={onNewChat ? () => onNewChat(acc.id) : undefined}
               tasks={tasksByAccount[acc.id] ?? []}
               expanded={expandedIds.has(acc.id) || (query.trim().length > 0 && hasChatMatch(acc))}
               busy={busyId === acc.id}

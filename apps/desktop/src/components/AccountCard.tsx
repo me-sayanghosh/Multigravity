@@ -1,14 +1,21 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ChevronDown,
   ChevronRight,
   Folder,
   MessageSquare,
   Pencil,
+  Plus,
   RefreshCw,
   Trash2,
 } from 'lucide-react';
-import { getFolderDisplayName, type Account, type Task } from '@multigravity/shared';
+import {
+  getFolderDisplayName,
+  type Account,
+  type AccountIdentity,
+  type Task,
+} from '@multigravity/shared';
 import { formatRelativeTime } from '../lib/formatRelativeTime';
 import { StatusBadge } from './StatusBadge';
 
@@ -42,8 +49,21 @@ export function groupAccountChats(tasks: readonly Task[]): AccountChatGroup[] {
   });
 }
 
+export function formatTokenCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  return String(n);
+}
+
+export function accountNeedsAttention(account: Pick<Account, 'status'>): boolean {
+  return account.status === 'error' || account.status === 'quota_hit';
+}
+
 export interface AccountCardProps {
   account: Account;
+  identity?: AccountIdentity;
+  tokens?: number;
+  onNewChat?: () => void;
   tasks: Task[];
   expanded: boolean;
   busy: boolean;
@@ -62,6 +82,9 @@ export interface AccountCardProps {
 
 export function AccountCard({
   account,
+  identity,
+  tokens = 0,
+  onNewChat,
   tasks,
   expanded,
   busy,
@@ -78,6 +101,11 @@ export function AccountCard({
   onRemove,
 }: AccountCardProps) {
   const [showAll, setShowAll] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const attention = accountNeedsAttention(account);
+  const running = tasks.filter(
+    (t) => t.state === 'running' || t.state === 'waiting_approval'
+  ).length;
   const groups = useMemo(() => groupAccountChats(tasks), [tasks]);
   const initials = account.label
     .split(/\s+/)
@@ -90,7 +118,9 @@ export function AccountCard({
   let remaining = showAll ? Infinity : COLLAPSED_CHAT_LIMIT;
 
   return (
-    <article className={`mg-card mg-account-card ${expanded ? 'mg-account-card--open' : ''}`}>
+    <article
+      className={`mg-card mg-account-card ${expanded ? 'mg-account-card--open' : ''} ${attention ? 'mg-account-card--attention' : ''}`}
+    >
       <div className="mg-account-card-head">
         {editing ? (
           <div className="mg-inline-edit mg-account-card-edit">
@@ -132,32 +162,93 @@ export function AccountCard({
             <span className="mg-account-card-title">
               <strong>{account.label}</strong>
               <span className="mg-muted mg-account-card-sub">
-                {account.authMethod === 'oauth-business' ? 'Business' : 'Google'} · {tasks.length}{' '}
-                {tasks.length === 1 ? 'chat' : 'chats'}
+                {identity?.email ??
+                  (account.authMethod === 'oauth-business' ? 'Business account' : 'Google account')}
               </span>
             </span>
             <StatusBadge status={account.status} />
           </button>
         )}
         <div className="mg-card-actions">
+          {onNewChat && (
+            <button
+              type="button"
+              className="mg-btn"
+              disabled={busy || attention}
+              onClick={onNewChat}
+            >
+              <Plus size={13} aria-hidden="true" />
+              <span>New chat</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={`mg-btn ${attention ? 'mg-btn--primary' : ''}`}
+            disabled={busy || cliMissing}
+            onClick={onReauth}
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>{attention ? 'Sign in again' : 'Re-authenticate'}</span>
+          </button>
           <button type="button" className="mg-btn" disabled={busy} onClick={onStartRename}>
             <Pencil size={13} aria-hidden="true" />
             <span>Rename</span>
-          </button>
-          <button type="button" className="mg-btn" disabled={busy || cliMissing} onClick={onReauth}>
-            <RefreshCw size={13} aria-hidden="true" />
-            <span>Re-authenticate</span>
           </button>
           <button
             type="button"
             className="mg-btn mg-btn--danger"
             disabled={busy}
-            onClick={onRemove}
+            onClick={() => setConfirmRemove(true)}
           >
             <Trash2 size={13} aria-hidden="true" />
             <span>Remove</span>
           </button>
         </div>
+      </div>
+
+      {confirmRemove && (
+        <div
+          className="mg-account-confirm"
+          role="alertdialog"
+          aria-label={`Remove ${account.label}`}
+        >
+          <AlertTriangle size={14} aria-hidden="true" />
+          <span>
+            Remove {account.label}? Its {tasks.length} {tasks.length === 1 ? 'chat' : 'chats'} and
+            sign-in are deleted from this app.
+          </span>
+          <button
+            type="button"
+            className="mg-btn mg-btn--ghost mg-btn--compact"
+            onClick={() => setConfirmRemove(false)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="mg-btn mg-btn--danger mg-btn--compact"
+            disabled={busy}
+            onClick={() => {
+              setConfirmRemove(false);
+              onRemove();
+            }}
+          >
+            Remove account
+          </button>
+        </div>
+      )}
+
+      <div className="mg-account-metrics" aria-label={`${account.label} usage`}>
+        <span>
+          <strong>{tasks.length}</strong> {tasks.length === 1 ? 'chat' : 'chats'}
+        </span>
+        <span>
+          <strong>{running}</strong> running
+        </span>
+        <span>
+          <strong>{formatTokenCount(tokens)}</strong> tokens used
+        </span>
+        <span>{account.authMethod === 'oauth-business' ? 'Business' : 'Personal'}</span>
       </div>
 
       {expanded && (

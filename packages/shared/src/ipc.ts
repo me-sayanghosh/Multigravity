@@ -28,6 +28,7 @@ import {
   type UsageRecord,
   type VoiceModeSettings,
   type WorkspaceFileSuggestion,
+  type AccountIdentity,
   type InstalledPlugin,
   type MarketplacePlugin,
   type InstalledSkill,
@@ -90,6 +91,7 @@ export const IPC_CHANNELS = {
   PLUGINS_SET_ENABLED: 'mg:plugins:set-enabled',
   PLUGINS_UNINSTALL: 'mg:plugins:uninstall',
   PLUGINS_CATALOG: 'mg:plugins:catalog',
+  ACCOUNTS_IDENTITIES: 'mg:accounts:identities',
   AUTOMATIONS_LIST: 'mg:automations:list',
   AUTOMATIONS_CREATE: 'mg:automations:create',
   AUTOMATIONS_UPDATE: 'mg:automations:update',
@@ -485,6 +487,7 @@ export interface MultiGravityBridge {
   setTaskPinned(taskId: string, pinned: boolean): Promise<Task>;
   setTaskArchived(taskId: string, archived: boolean): Promise<Task>;
   deleteTask(taskId: string): Promise<void>;
+  listAccountIdentities(): Promise<Record<string, AccountIdentity>>;
   listAutomations(): Promise<Automation[]>;
   createAutomation(input: AutomationInput): Promise<Automation>;
   updateAutomation(id: string, patch: Partial<AutomationInput>): Promise<Automation>;

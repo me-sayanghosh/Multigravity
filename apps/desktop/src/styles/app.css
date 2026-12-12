@@ -3477,3 +3477,65 @@ a:focus-visible,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---- Accounts page: summary, metrics, attention ---- */
+.mg-acct-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.mg-acct-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.mg-acct-stat strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+.mg-acct-stat span {
+  font-size: 12px;
+}
+.mg-acct-stat--warn {
+  border-color: rgba(255, 170, 60, 0.45);
+  background: rgba(255, 170, 60, 0.08);
+}
+.mg-account-card--attention {
+  border-color: rgba(255, 170, 60, 0.4);
+}
+.mg-account-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 0 14px 12px 54px;
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+.mg-account-metrics strong {
+  font-weight: 600;
+}
+.mg-account-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 14px 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  background: rgba(255, 90, 90, 0.1);
+  border: 1px solid rgba(255, 90, 90, 0.35);
+}
+.mg-account-confirm > span {
+  flex: 1;
+  min-width: 200px;
+}
+@media (max-width: 760px) {
+  .mg-acct-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

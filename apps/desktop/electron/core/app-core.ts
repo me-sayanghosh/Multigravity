@@ -17,6 +17,7 @@ import type {
   CreateTaskInput,
   DiagnosticBundlePayload,
   EffortLevel,
+  AccountIdentity,
   Automation,
   AutomationInput,
   EngineHealthStatus,
@@ -1100,6 +1101,26 @@ export class AppCore {
       createdTasks.push(task);
     }
     return createdTasks;
+  }
+
+  /** Google identity of every account (read from its isolated profile; never throws). */
+  async listAccountIdentities(): Promise<Record<string, AccountIdentity>> {
+    const probe = this.adapter.getAccountProfile?.bind(this.adapter);
+    if (!probe) return {};
+    const out: Record<string, AccountIdentity> = {};
+    await Promise.all(
+      this.accounts.list().map(async (acc) => {
+        try {
+          const info = await probe(acc.profileFolder);
+          if (info.email || info.displayName) {
+            out[acc.id] = { email: info.email, displayName: info.displayName };
+          }
+        } catch {
+          /* not signed in yet */
+        }
+      })
+    );
+    return out;
   }
 
   listAutomations(): Automation[] {

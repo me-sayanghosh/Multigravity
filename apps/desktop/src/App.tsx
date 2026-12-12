@@ -6,6 +6,7 @@ import {
   getFolderDisplayName,
   summarizeChatTitle,
   type Account,
+  type AccountIdentity,
   type EffortLevel,
   type LocalPermissionMode,
   type PromptAttachment,
@@ -65,6 +66,7 @@ export function App() {
   const changeSetsByTask = useAppStore((s) => s.changeSetsByTask);
   const usageByTask = useAppStore((s) => s.usageByTask);
   const accountTokensByAccount = useAppStore((s) => s.accountTokensByAccount);
+  const [accountIdentities, setAccountIdentities] = useState<Record<string, AccountIdentity>>({});
   const queueByAccount = useAppStore((s) => s.queueByAccount);
   const approvalsById = useAppStore((s) => s.approvalsById);
   const activeAccountId = useAppStore((s) => s.activeAccountId);
@@ -102,6 +104,21 @@ export function App() {
   const accounts = accountOrder
     .map((id) => accountsById[id])
     .filter((a): a is Account => Boolean(a));
+  const accountIdsKey = accounts.map((a) => a.id).join(',');
+  useEffect(() => {
+    if (activeScreen !== 'accounts') return;
+    let cancelled = false;
+    void window.multigravity
+      ?.listAccountIdentities()
+      .then((map) => {
+        if (!cancelled) setAccountIdentities(map);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeScreen, accountIdsKey]);
+
   const activeAccount = activeAccountId ? (accountsById[activeAccountId] ?? null) : null;
   const activeTasks = activeAccount ? (tasksByAccount[activeAccount.id] ?? []) : [];
   const activeProjects = activeAccount ? (projectsByAccount[activeAccount.id] ?? []) : [];
@@ -678,6 +695,13 @@ export function App() {
         <AccountsSettings
           accounts={accounts}
           tasksByAccount={tasksByAccount}
+          identities={accountIdentities}
+          tokensByAccount={accountTokensByAccount}
+          onNewChat={(accountId) => {
+            selectAccount(accountId);
+            selectNewTaskInFolder(accountId, null);
+            setActiveScreen('task');
+          }}
           onOpenTask={(accountId, taskId) => {
             selectTask(accountId, taskId);
             setActiveScreen('task');
