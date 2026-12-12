@@ -497,6 +497,16 @@ export function registerAppIpcHandlers(
         )
       )
   );
+  ipc.handle(IPC_CHANNELS.SKILLS_LIST, () => core.listSkills());
+  ipc.handle(IPC_CHANNELS.SKILLS_INSTALL, (_e, link: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.SKILLS_INSTALL, () =>
+      core.installSkillFromGithub(assertNonEmptyString(link, 'link'))
+    )
+  );
+  ipc.handle(IPC_CHANNELS.SKILLS_REMOVE, (_e, name: string) => {
+    core.removeSkill(assertNonEmptyString(name, 'name'));
+    return { ok: true };
+  });
   ipc.handle(IPC_CHANNELS.PRESETS_LIST, () => core.presets.list());
   ipc.handle(IPC_CHANNELS.PRESETS_SAVE, (_e, input: SaveWorkspacePresetInput) =>
     core.presets.save(input)

@@ -665,3 +665,13 @@ export function summarizeChatTitle(prompt: string, maxLength = 48): string {
   const lastSpace = cut.lastIndexOf(' ');
   return `${(lastSpace > maxLength * 0.5 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.-]+$/, '')}…`;
 }
+
+/** A skill from the shared, account-independent library. */
+export interface InstalledSkill {
+  name: string;
+  description: string;
+  /** GitHub link it was installed from; null when it was dropped into the folder manually. */
+  sourceUrl: string | null;
+  installedAt: number;
+  path: string;
+}

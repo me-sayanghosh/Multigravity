@@ -2,6 +2,7 @@ import os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import type {
   Account,
+  InstalledSkill,
   AccountAuthMethod,
   AccountProject,
   AddAccountOptions,
@@ -46,6 +47,7 @@ import { openSqliteDatabase, type SqliteConnection } from '../db/sqlite.js';
 import type { IAgentEngineAdapter } from '../engine/adapter.js';
 import { ModelCatalogService } from '../engine/model-catalog.js';
 import { ProfileDirectoryManager } from '../engine/profile-manager.js';
+import { SkillsService } from './skills-service.js';
 import { EngineProcessSupervisor } from '../engine/supervisor.js';
 import { collectWorktreeDiff } from '../workspace/diff-collector.js';
 import {
@@ -102,6 +104,7 @@ export class AppCore {
   readonly usage: UsageRepository;
   readonly pairedDevices: PairedDeviceRepository;
   readonly presets: WorkspacePresetRepository;
+  readonly skills: SkillsService;
   readonly worktrees: GitWorktreeManager;
   readonly profiles: ProfileDirectoryManager;
   readonly pidRegistry: PidRegistry;
@@ -147,6 +150,7 @@ export class AppCore {
     this.usage = new UsageRepository(this.conn.db);
     this.pairedDevices = new PairedDeviceRepository(this.conn.db);
     this.presets = new WorkspacePresetRepository(this.conn.db);
+    this.skills = new SkillsService(options.dataDir);
     this.remoteBridge = new RemoteBridge({
       core: this,
       pairedDevices: this.pairedDevices,
@@ -214,6 +218,8 @@ export class AppCore {
       }
       this.notifications.handleEvent(event);
     });
+
+    this.syncSkillsToAllProfiles();
 
     // Recover from any unclean shutdown before UI mounts
     this.tasks.markInterruptedTasksAsError();
@@ -431,6 +437,7 @@ export class AppCore {
         authMethod,
       });
 
+      this.skills.syncProfile(profileFolder);
       this.bus.publish({ type: 'account:updated', account });
       this.onAuthFocus?.();
 
@@ -469,6 +476,34 @@ export class AppCore {
       })
     );
     return lookups.find((acc): acc is Account => acc !== undefined);
+  }
+
+  listSkills(): InstalledSkill[] {
+    return this.skills.list();
+  }
+
+  async installSkillFromGithub(link: string): Promise<InstalledSkill[]> {
+    const installed = await this.skills.installFromGithub(link);
+    this.syncSkillsToAllProfiles();
+    return installed;
+  }
+
+  removeSkill(name: string): void {
+    this.skills.remove(name);
+  }
+
+  /** Every account profile reads the same shared skill library. */
+  private syncSkillsToAllProfiles(): void {
+    for (const account of this.accounts.list()) {
+      try {
+        this.skills.syncProfile(account.profileFolder);
+      } catch (err) {
+        this.logger.warn('skills', 'Failed to sync skills to profile', {
+          accountId: account.id,
+          error: getErrorMessage(err),
+        });
+      }
+    }
   }
 
   renameAccount(accountId: string, label: string): Account {
@@ -724,6 +759,7 @@ export class AppCore {
 
     try {
       if (!this.supervisor.hasTaskSession(task.id)) {
+        this.skills.syncProfile(account.profileFolder);
         const dirs = this.resolveTaskWorkingDirs(task.id);
         await this.supervisor.startTaskSession({
           accountId: account.id,

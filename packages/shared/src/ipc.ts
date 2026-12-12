@@ -28,6 +28,7 @@ import {
   type UsageRecord,
   type VoiceModeSettings,
   type WorkspaceFileSuggestion,
+  type InstalledSkill,
   type WorkspacePreset,
   type WorkspacePresetSlot,
   type WorkspaceRoot,
@@ -73,6 +74,9 @@ export const IPC_CHANNELS = {
   EDITOR_LIST_FILES: 'mg:editor:list-files',
   EDITOR_READ_FILE: 'mg:editor:read-file',
   EDITOR_WRITE_FILE: 'mg:editor:write-file',
+  SKILLS_LIST: 'mg:skills:list',
+  SKILLS_INSTALL: 'mg:skills:install',
+  SKILLS_REMOVE: 'mg:skills:remove',
   PRESETS_LIST: 'mg:presets:list',
   PRESETS_SAVE: 'mg:presets:save',
   PRESETS_LAUNCH: 'mg:presets:launch',
@@ -455,6 +459,9 @@ export interface MultiGravityBridge {
     relativePath: string,
     content: string
   ): Promise<ChangeSet | null>;
+  listSkills(): Promise<InstalledSkill[]>;
+  installSkillFromGithub(link: string): Promise<InstalledSkill[]>;
+  removeSkill(name: string): Promise<{ ok: true }>;
   listWorkspacePresets(): Promise<WorkspacePreset[]>;
   saveWorkspacePreset(input: SaveWorkspacePresetInput): Promise<WorkspacePreset>;
   launchWorkspacePreset(presetId: string): Promise<Task[]>;
