@@ -2732,3 +2732,37 @@ a:focus-visible,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.mg-screen-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+.mg-screen-search-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.mg-screen-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.mg-screen-search-clear:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.08);
+}
+.mg-screen-search-count {
+  font-size: 12px;
+  white-space: nowrap;
+}

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUpRight, Square } from 'lucide-react';
 import {
   EFFORT_META,
@@ -8,6 +8,7 @@ import {
   type TokenMeterSnapshot,
   type WorkspacePreset,
 } from '@multigravity/shared';
+import { matchesSearch, ScreenSearchBar } from './ScreenSearchBar';
 import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
 import { formatTokenCount } from './TokenMeter';
@@ -64,6 +65,23 @@ export function OverviewScreen({
   onRemoveQueued,
 }: OverviewScreenProps) {
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const [query, setQuery] = useState('');
+
+  // Keep each card's global index so the ⌘1…⌘9 account shortcuts stay stable while filtering
+  const visibleAccounts = useMemo(
+    () =>
+      accounts
+        .map((account, index) => ({ account, index }))
+        .filter(({ account }) =>
+          matchesSearch(
+            query,
+            account.label,
+            account.status,
+            ...(tasksByAccount[account.id] ?? []).flatMap((t) => [t.title, t.state, t.model])
+          )
+        ),
+    [accounts, tasksByAccount, query]
+  );
 
   const handleGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const container = gridRef.current;
@@ -90,13 +108,25 @@ export function OverviewScreen({
         </div>
       </div>
 
+      {accounts.length > 0 && (
+        <ScreenSearchBar
+          value={query}
+          onChange={setQuery}
+          label="Search overview"
+          placeholder="Search accounts, tasks, or status..."
+          resultCount={visibleAccounts.length}
+        />
+      )}
+
       {accounts.length === 0 ? (
         <div className="mg-rail-empty">
           No accounts configured yet. Add accounts from the sidebar to monitor them here.
         </div>
+      ) : visibleAccounts.length === 0 ? (
+        <div className="mg-rail-empty">No accounts or tasks match “{query.trim()}”.</div>
       ) : (
         <div ref={gridRef} className="mg-overview-grid" onKeyDown={handleGridKeyDown}>
-          {accounts.map((account, idx) => {
+          {visibleAccounts.map(({ account, index: idx }) => {
             const tasks = tasksByAccount[account.id] ?? [];
             const selectedTaskId = activeTaskByAccount[account.id];
             const currentTask =

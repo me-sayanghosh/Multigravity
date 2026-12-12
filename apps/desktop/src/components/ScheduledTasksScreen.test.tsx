@@ -12,7 +12,7 @@ describe('ScheduledTasksScreen', () => {
     const html = renderToStaticMarkup(<ScheduledTasksScreen onRunTaskNow={() => {}} />);
 
     expect(html).toContain('Scheduled Tasks');
-    expect(html).toContain('Search tasks...');
+    expect(html).toContain('Search tasks, prompts, or cadence...');
     expect(html).toContain('Check CI status for open PRs, fix, merge');
     expect(html).toContain('Hourly');
     expect(html).toContain('Daily around 8:00 AM');

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Play, Plus, Search, Trash2 } from 'lucide-react';
+import { Play, Plus, Trash2 } from 'lucide-react';
+import { matchesSearch, ScreenSearchBar } from './ScreenSearchBar';
 
 const STORAGE_KEY = 'multigravity.scheduledTasks.v1';
 
@@ -81,13 +82,7 @@ export function filterScheduledTasks(
   items: readonly ScheduledTaskItem[],
   query: string
 ): ScheduledTaskItem[] {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return [...items];
-  return items.filter(
-    (item) =>
-      item.title.toLowerCase().includes(normalized) ||
-      item.cadence.toLowerCase().includes(normalized)
-  );
+  return items.filter((item) => matchesSearch(query, item.title, item.prompt, item.cadence));
 }
 
 interface ScheduledTasksScreenProps {
@@ -199,17 +194,13 @@ export function ScheduledTasksScreen({ onRunTaskNow, initialTasks }: ScheduledTa
         </form>
       )}
 
-      <div className="mg-history-search-wrap">
-        <Search size={14} className="mg-history-search-icon" aria-hidden="true" />
-        <input
-          type="search"
-          aria-label="Search scheduled tasks"
-          className="mg-input mg-history-search"
-          placeholder="Search tasks..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
+      <ScreenSearchBar
+        value={query}
+        onChange={setQuery}
+        label="Search scheduled tasks"
+        placeholder="Search tasks, prompts, or cadence..."
+        resultCount={visibleTasks.length}
+      />
 
       <ul className="mg-scheduled-list">
         {visibleTasks.map((task) => (

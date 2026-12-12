@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, Folder, History, Plus, Search } from 'lucide-react';
+import { ArrowUpRight, Folder, History, Plus } from 'lucide-react';
+import { ScreenSearchBar } from './ScreenSearchBar';
 import {
   getFolderDisplayName,
   type Account,
@@ -86,18 +87,13 @@ export function ConversationHistoryScreen({
         </button>
       </div>
 
-      <div className="mg-history-toolbar">
-        <div className="mg-history-search-wrap">
-          <Search size={14} className="mg-history-search-icon" aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Search conversations"
-            className="mg-input mg-history-search"
-            placeholder="Search conversations, projects, or accounts..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+      <ScreenSearchBar
+        value={query}
+        onChange={setQuery}
+        label="Search conversations"
+        placeholder="Search conversations, projects, or accounts..."
+        resultCount={rows.length}
+      >
         {accounts.length > 1 && (
           <select
             aria-label="Filter by account"
@@ -113,7 +109,7 @@ export function ConversationHistoryScreen({
             ))}
           </select>
         )}
-      </div>
+      </ScreenSearchBar>
 
       {rows.length === 0 ? (
         <div className="mg-ag-empty-card">
