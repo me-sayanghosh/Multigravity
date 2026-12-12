@@ -4,11 +4,14 @@ All notable changes across the **MultiGravity** implementation are documented be
 
 ## [Unreleased]
 
+### Added
+
+- Several conversations of the same account now run in parallel (one engine process per task, like Antigravity). The account badge reflects the most urgent sibling task (approval needed > running > done), and stopping one task leaves the others untouched.
+
 ### Fixed
 
 - Resuming a task (`session/load`) no longer duplicates the saved conversation in the transcript: replayed history is dropped until the engine confirms the load.
 - Composer permission modes now drive the real `agy` ACP session mode (`auto` -> `auto`, others -> `default`), at session start and live when the picker changes.
-- Sending a prompt on a second task while an account's engine is mid-turn is refused with guidance instead of silently killing the running task and leaving it stuck as running.
 - Signing in the same Google account twice is rejected with the existing account's label.
 
 ## [1.1.0] - 2026-12-02

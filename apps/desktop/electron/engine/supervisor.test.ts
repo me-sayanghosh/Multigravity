@@ -33,8 +33,8 @@ describe('EngineProcessSupervisor', () => {
 
     // Crash account A on next prompt while running account B concurrently
     adapter.failNextPromptWith = 'crash';
-    const pA = supervisor.sendPrompt('acc-a', 'trigger crash');
-    const pB = supervisor.sendPrompt('acc-b', 'healthy task');
+    const pA = supervisor.sendPrompt('task-a', 'trigger crash');
+    const pB = supervisor.sendPrompt('task-b', 'healthy task');
     await Promise.all([pA, pB]);
 
     expect(supervisor.hasActiveSession('acc-a')).toBe(false);
@@ -49,6 +49,19 @@ describe('EngineProcessSupervisor', () => {
     );
     expect(bDone).toBe(true);
     expect(aExit).toBe(true);
+
+    // A second task on the same account gets its own engine and does not disturb siblings
+    await supervisor.startTaskSession({
+      accountId: 'acc-b',
+      taskId: 'task-b2',
+      profileFolder: '/tmp/p-b',
+      cwd: '/tmp/r-b2',
+      model: 'gemini-4-hydrogen',
+      effort: 'medium',
+    });
+    expect(supervisor.listAccountTaskIds('acc-b').sort()).toEqual(['task-b', 'task-b2']);
+    await supervisor.stopTask('task-b2');
+    expect(supervisor.hasTaskSession('task-b')).toBe(true);
 
     await supervisor.stopAll();
     expect(supervisor.activeCount()).toBe(0);

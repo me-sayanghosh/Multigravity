@@ -85,6 +85,14 @@ export class ApprovalManager {
     return Array.from(this.pending.values()).sort((a, b) => a.createdAt - b.createdAt);
   }
 
+  clearTask(taskId: string): void {
+    for (const [id, item] of this.pending.entries()) {
+      if (item.taskId === taskId) {
+        this.pending.delete(id);
+      }
+    }
+  }
+
   clearAccount(accountId: string): void {
     for (const [id, item] of this.pending.entries()) {
       if (item.accountId === accountId) {

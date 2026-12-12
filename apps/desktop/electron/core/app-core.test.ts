@@ -72,14 +72,14 @@ describe('AppCore isolated sign-in and persistence', () => {
     }
   });
 
-  it('refuses to start a second task on an account whose engine is mid-turn', async () => {
-    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-busy-'));
+  it('runs two tasks of one account in parallel without disturbing each other', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-par-'));
     const adapter = new MockEngineAdapter();
     adapter.requirePermissionOnPrompt = true;
     const core = new AppCore({ dataDir, adapter });
 
     try {
-      const account = await core.addAccount('Busy');
+      const account = await core.addAccount('Parallel');
       const mk = (title: string) =>
         core.createTask({
           accountId: account.id,
@@ -91,16 +91,28 @@ describe('AppCore isolated sign-in and persistence', () => {
       const a = await mk('First');
       const b = await mk('Second');
 
-      const first = core.sendPrompt(a.id, 'long running work');
+      const first = core.sendPrompt(a.id, 'work A');
       await vi.waitFor(() => expect(core.approvals.listPending()).toHaveLength(1));
+      const second = core.sendPrompt(b.id, 'work B');
+      await vi.waitFor(() => expect(core.approvals.listPending()).toHaveLength(2));
 
-      await expect(core.sendPrompt(b.id, 'steal the engine')).rejects.toThrow(
-        /still working on "First"/
-      );
+      expect(core.supervisor.activeCount()).toBe(2);
       expect(core.tasks.getById(a.id)?.state).toBe('waiting_approval');
+      expect(core.tasks.getById(b.id)?.state).toBe('waiting_approval');
 
-      await core.respondToApproval(core.approvals.listPending()[0]!.id, true);
+      const [approvalA, approvalB] = core.approvals.listPending();
+      await core.respondToApproval(approvalA!.id, true);
       await first;
+      expect(core.tasks.getById(a.id)?.state).toBe('done');
+      // Task B is still waiting, so the account badge must not claim it is done
+      expect(core.tasks.getById(b.id)?.state).toBe('waiting_approval');
+      expect(core.accounts.getById(account.id)?.status).toBe('waiting_approval');
+
+      await core.stopTask(b.id);
+      expect(core.tasks.getById(b.id)?.state).toBe('cancelled');
+      expect(core.accounts.getById(account.id)?.status).toBe('idle');
+      expect(core.approvals.get(approvalB!.id)).toBeNull();
+      await second.catch(() => undefined);
     } finally {
       await core.shutdown();
       fs.rmSync(dataDir, { recursive: true, force: true });

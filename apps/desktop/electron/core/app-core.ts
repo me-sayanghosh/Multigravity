@@ -240,7 +240,7 @@ export class AppCore {
         const mode =
           task?.permissionMode ?? this.settings.getSettings().permissionMode ?? 'default';
         if (shouldAutoApproveForMode(event.request, mode, allowedRoots)) {
-          void this.supervisor.respondToPermission(accountId, event.request.id, true);
+          void this.supervisor.respondToPermission(taskId, event.request.id, true);
           return;
         }
         const approval = this.approvals.register(event.request, accountId, taskId, allowedRoots);
@@ -676,13 +676,10 @@ export class AppCore {
     model: string,
     effort: EffortLevel
   ): Promise<Task> {
-    const existing = this.requireTask(taskId);
+    this.requireTask(taskId);
     const updated = this.tasks.updateModelAndEffort(taskId, model, effort);
-    if (
-      this.supervisor.getActiveTaskId(existing.accountId) === taskId &&
-      this.supervisor.hasActiveSession(existing.accountId)
-    ) {
-      await this.supervisor.setModelAndEffort(existing.accountId, updated.model, updated.effort);
+    if (this.supervisor.hasTaskSession(taskId)) {
+      await this.supervisor.setModelAndEffort(taskId, updated.model, updated.effort);
     }
     this.bus.publish({ type: 'task:updated', task: updated });
     return updated;
@@ -692,13 +689,10 @@ export class AppCore {
     taskId: string,
     permissionMode: LocalPermissionMode
   ): Promise<Task> {
-    const existing = this.requireTask(taskId);
+    this.requireTask(taskId);
     const updated = this.tasks.updatePermissionMode(taskId, permissionMode);
-    if (
-      this.supervisor.getActiveTaskId(existing.accountId) === taskId &&
-      this.supervisor.hasActiveSession(existing.accountId)
-    ) {
-      await this.supervisor.setPermissionMode(existing.accountId, permissionMode);
+    if (this.supervisor.hasTaskSession(taskId)) {
+      await this.supervisor.setPermissionMode(taskId, permissionMode);
     }
     this.bus.publish({ type: 'task:updated', task: updated });
     return updated;
@@ -711,19 +705,6 @@ export class AppCore {
   ): Promise<void> {
     const task = this.requireTask(taskId);
     const account = this.requireAccount(task.accountId);
-
-    // One engine process runs per account. Starting another task's session here would kill the
-    // in-flight turn silently and leave that task stuck in "running", so refuse with guidance.
-    const activeTaskId = this.supervisor.getActiveTaskId(account.id);
-    if (activeTaskId && activeTaskId !== task.id) {
-      const active = this.tasks.getById(activeTaskId);
-      if (active && (active.state === 'running' || active.state === 'waiting_approval')) {
-        throw new Error(
-          `Account "${account.label}" is still working on "${active.title}". ` +
-            'Wait for it to finish, stop it, or add this prompt to the account queue.'
-        );
-      }
-    }
 
     const attachmentMeta =
       attachments.length > 0
@@ -747,7 +728,7 @@ export class AppCore {
     this.tokenMeter.beginTurn(task.id);
 
     try {
-      if (!this.supervisor.hasActiveSession(account.id) || activeTaskId !== task.id) {
+      if (!this.supervisor.hasTaskSession(task.id)) {
         const dirs = this.resolveTaskWorkingDirs(task.id);
         await this.supervisor.startTaskSession({
           accountId: account.id,
@@ -762,7 +743,7 @@ export class AppCore {
         });
       }
 
-      await this.supervisor.sendPrompt(account.id, prompt, attachments);
+      await this.supervisor.sendPrompt(task.id, prompt, attachments);
     } catch (err) {
       // Transition account & task out of 'running' if launching or sending to the engine fails
       const message = getErrorMessage(err);
@@ -784,16 +765,11 @@ export class AppCore {
   async stopTask(taskId: string): Promise<void> {
     const task = this.tasks.getById(taskId);
     if (!task) return;
-    await this.supervisor.stopAccount(task.accountId);
+    await this.supervisor.stopTask(task.id);
+    this.approvals.clearTask(task.id);
     const updatedTask = this.tasks.updateState(task.id, 'cancelled');
-    const updatedAccount = this.accounts.updateStatus(task.accountId, 'idle');
+    this.stateMachine.syncAccountStatus(task.accountId, 'idle');
     this.bus.publish({ type: 'task:updated', task: updatedTask });
-    this.bus.publish({
-      type: 'account:status',
-      accountId: updatedAccount.id,
-      status: updatedAccount.status,
-      timestamp: Date.now(),
-    });
   }
 
   async respondToApproval(
@@ -817,7 +793,7 @@ export class AppCore {
       approved,
       editedCommand
     );
-    await this.supervisor.respondToPermission(approval.accountId, approvalId, approved);
+    await this.supervisor.respondToPermission(approval.taskId, approvalId, approved);
   }
 
   listMessages(taskId: string): Message[] {

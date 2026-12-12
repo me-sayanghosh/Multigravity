@@ -213,6 +213,9 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
       },
       async stop() {
         stopped = true;
+        // Like the real adapter, unblock any in-flight turn waiting on a permission answer
+        for (const resolve of pendingPermissions.values()) resolve(false);
+        pendingPermissions.clear();
         emit({ type: 'exit', code: 0, signal: null });
       },
     };

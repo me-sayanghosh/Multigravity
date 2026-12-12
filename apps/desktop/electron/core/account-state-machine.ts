@@ -20,16 +20,36 @@ export class AccountStateMachine {
     private readonly bus: AppEventBus
   ) {}
 
-  transitionAccountAndTask(accountId: string, taskId: string, status: AccountStatus): void {
-    const account = this.accounts.updateStatus(accountId, status);
-    const taskState: TaskState = status === 'idle' ? 'done' : status;
-    const task = this.tasks.updateState(taskId, taskState);
+  /**
+   * An account can run several tasks at once, so its badge reflects the most urgent sibling:
+   * approval needed > running > the requested terminal status (done/idle/error/quota).
+   */
+  resolveAccountStatus(accountId: string, requested: AccountStatus): AccountStatus {
+    if (requested === 'error' || requested === 'quota_hit') return requested;
+    const siblings = this.tasks.listByAccount(accountId);
+    if (siblings.some((t) => t.state === 'waiting_approval')) return 'waiting_approval';
+    if (siblings.some((t) => t.state === 'running')) return 'running';
+    return requested;
+  }
+
+  /** Persists + publishes the aggregate account status after a task state change. */
+  syncAccountStatus(accountId: string, requested: AccountStatus): void {
+    const account = this.accounts.updateStatus(
+      accountId,
+      this.resolveAccountStatus(accountId, requested)
+    );
     this.bus.publish({
       type: 'account:status',
       accountId,
       status: account.status,
       timestamp: Date.now(),
     });
+  }
+
+  transitionAccountAndTask(accountId: string, taskId: string, status: AccountStatus): void {
+    const taskState: TaskState = status === 'idle' ? 'done' : status;
+    const task = this.tasks.updateState(taskId, taskState);
+    this.syncAccountStatus(accountId, status);
     this.bus.publish({ type: 'task:updated', task });
   }
 
@@ -147,15 +167,9 @@ export class AccountStateMachine {
         const task = this.tasks.getById(taskId);
         if (task && task.state !== 'quota_hit' && task.state !== 'error') {
           const nextStatus: AccountStatus = event.stopReason === 'cancelled' ? 'idle' : 'done';
-          const account = this.accounts.updateStatus(accountId, nextStatus);
           const taskState: TaskState = event.stopReason === 'cancelled' ? 'cancelled' : 'done';
           const updatedTask = this.tasks.updateState(taskId, taskState);
-          this.bus.publish({
-            type: 'account:status',
-            accountId,
-            status: account.status,
-            timestamp: Date.now(),
-          });
+          this.syncAccountStatus(accountId, nextStatus);
           this.bus.publish({ type: 'task:updated', task: updatedTask });
         }
         break;
