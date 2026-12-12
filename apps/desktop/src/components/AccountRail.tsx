@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Puzzle,
   Sparkles,
   Folder,
   FolderPlus,
@@ -243,6 +244,14 @@ export function AccountRail({
         >
           <Sparkles size={14} aria-hidden="true" />
           <span>Skills</span>
+        </button>
+        <button
+          type="button"
+          className={`mg-nav-btn ${activeScreen === 'plugins' ? 'mg-nav-btn--active' : ''}`}
+          onClick={() => onNavigate('plugins')}
+        >
+          <Puzzle size={14} aria-hidden="true" />
+          <span>Plugins</span>
         </button>
       </div>
 

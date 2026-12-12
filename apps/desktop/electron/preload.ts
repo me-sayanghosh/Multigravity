@@ -96,6 +96,11 @@ function createMultiGravityBridge(): MultiGravityBridge {
         relativePath,
         content
       ),
+    listPlugins: () => ipcRenderer.invoke(IPC_CHANNELS.PLUGINS_LIST),
+    installPlugin: (target) => ipcRenderer.invoke(IPC_CHANNELS.PLUGINS_INSTALL, target),
+    setPluginEnabled: (name, enabled) =>
+      ipcRenderer.invoke(IPC_CHANNELS.PLUGINS_SET_ENABLED, name, enabled),
+    uninstallPlugin: (name) => ipcRenderer.invoke(IPC_CHANNELS.PLUGINS_UNINSTALL, name),
     listSkills: () => ipcRenderer.invoke(IPC_CHANNELS.SKILLS_LIST),
     installSkillFromGithub: (link) => ipcRenderer.invoke(IPC_CHANNELS.SKILLS_INSTALL, link),
     removeSkill: (name) => ipcRenderer.invoke(IPC_CHANNELS.SKILLS_REMOVE, name),

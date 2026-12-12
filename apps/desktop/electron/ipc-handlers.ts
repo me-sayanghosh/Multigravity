@@ -497,6 +497,22 @@ export function registerAppIpcHandlers(
         )
       )
   );
+  ipc.handle(IPC_CHANNELS.PLUGINS_LIST, () => core.listPlugins());
+  ipc.handle(IPC_CHANNELS.PLUGINS_INSTALL, (_e, target: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.PLUGINS_INSTALL, () =>
+      core.installPlugin(assertNonEmptyString(target, 'target'))
+    )
+  );
+  ipc.handle(IPC_CHANNELS.PLUGINS_SET_ENABLED, (_e, name: string, enabled: boolean) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.PLUGINS_SET_ENABLED, () =>
+      core.setPluginEnabled(assertNonEmptyString(name, 'name'), Boolean(enabled))
+    )
+  );
+  ipc.handle(IPC_CHANNELS.PLUGINS_UNINSTALL, (_e, name: string) =>
+    withIpcErrorLogging(core, IPC_CHANNELS.PLUGINS_UNINSTALL, () =>
+      core.uninstallPlugin(assertNonEmptyString(name, 'name'))
+    )
+  );
   ipc.handle(IPC_CHANNELS.SKILLS_LIST, () => core.listSkills());
   ipc.handle(IPC_CHANNELS.SKILLS_INSTALL, (_e, link: string) =>
     withIpcErrorLogging(core, IPC_CHANNELS.SKILLS_INSTALL, () =>

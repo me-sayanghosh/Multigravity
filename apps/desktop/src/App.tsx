@@ -20,6 +20,7 @@ import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
 import { OverviewScreen } from './components/OverviewScreen';
 import { ScheduledTasksScreen } from './components/ScheduledTasksScreen';
+import { PluginsScreen } from './components/PluginsScreen';
 import { SkillsScreen } from './components/SkillsScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { SettingsModal } from './components/settings/SettingsModal';
@@ -484,6 +485,8 @@ export function App() {
               <strong>Scheduled Tasks</strong>
             ) : activeScreen === 'skills' ? (
               <strong>Skills</strong>
+            ) : activeScreen === 'plugins' ? (
+              <strong>Plugins</strong>
             ) : activeScreen === 'accounts' ? (
               <strong>Accounts &amp; Settings</strong>
             ) : activeScreen === 'overview' ? (
@@ -593,6 +596,26 @@ export function App() {
             }
             setActiveScreen('task');
             void handleCreateAndSend(prompt, DEFAULT_MODEL_ID, 'medium');
+          }}
+        />
+      ) : activeScreen === 'plugins' ? (
+        <PluginsScreen
+          accountLabels={accounts.map((a) => a.label)}
+          loadPlugins={() => window.multigravity?.listPlugins() ?? Promise.resolve([])}
+          onInstall={async (target) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.installPlugin(target);
+          }}
+          onSetEnabled={async (name, enabled) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.setPluginEnabled(name, enabled);
+          }}
+          onUninstall={async (name) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.uninstallPlugin(name);
           }}
         />
       ) : activeScreen === 'skills' ? (

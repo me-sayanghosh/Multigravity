@@ -3,6 +3,7 @@ import type {
   AccountAuthMethod,
   EffortLevel,
   EngineHealthStatus,
+  EnginePluginInfo,
   ModelDescriptor,
   PromptAttachment,
 } from '@multigravity/shared';
@@ -111,6 +112,43 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
         },
       },
     ];
+  }
+
+  private readonly pluginsByProfile = new Map<string, Map<string, EnginePluginInfo>>();
+
+  private pluginsFor(profileFolder: string): Map<string, EnginePluginInfo> {
+    let plugins = this.pluginsByProfile.get(profileFolder);
+    if (!plugins) {
+      plugins = new Map();
+      this.pluginsByProfile.set(profileFolder, plugins);
+    }
+    return plugins;
+  }
+
+  async listPlugins(profileFolder: string): Promise<EnginePluginInfo[]> {
+    return [...this.pluginsFor(profileFolder).values()];
+  }
+
+  async installPlugin(profileFolder: string, target: string): Promise<void> {
+    if (target.startsWith('bad')) throw new Error(`unknown marketplace: ${target}`);
+    const name = target.split('@')[0] ?? target;
+    this.pluginsFor(profileFolder).set(name, {
+      name,
+      enabled: true,
+      version: '1.0.0',
+      source: target.split('@')[1] ?? null,
+      skills: [`${name}-skill`],
+    });
+  }
+
+  async setPluginEnabled(profileFolder: string, name: string, enabled: boolean): Promise<void> {
+    const plugin = this.pluginsFor(profileFolder).get(name);
+    if (!plugin) throw new Error(`plugin "${name}" not found or invalid`);
+    plugin.enabled = enabled;
+  }
+
+  async uninstallPlugin(profileFolder: string, name: string): Promise<void> {
+    this.pluginsFor(profileFolder).delete(name);
   }
 
   async startSession(options: EngineSessionOptions): Promise<EngineSessionHandle> {

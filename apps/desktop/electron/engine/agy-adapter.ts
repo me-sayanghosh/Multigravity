@@ -13,6 +13,7 @@ import {
   parseAgyModelsList,
   type AccountAuthMethod,
   type EffortLevel,
+  type EnginePluginInfo,
   type EngineHealthStatus,
   type LocalPermissionMode,
   type ModelDescriptor,
@@ -314,6 +315,41 @@ export function buildIsolatedProfileEnv(
  */
 export function mapPermissionModeToAcpMode(mode: LocalPermissionMode | undefined): string {
   return mode === 'auto' ? 'auto' : 'default';
+}
+
+/** Plugin names/targets are passed as argv: refuse anything that could be read as a flag. */
+export function assertSafePluginArg(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.startsWith('-') || /[\0\r\n]/.test(trimmed)) {
+    throw new Error('Invalid plugin name or target.');
+  }
+  return trimmed;
+}
+
+export function parseAgyPluginList(stdout: string): EnginePluginInfo[] {
+  const start = stdout.indexOf('[');
+  if (start < 0) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stdout.slice(start));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const plugins: EnginePluginInfo[] = [];
+  for (const raw of parsed as Array<Record<string, unknown>>) {
+    if (typeof raw?.['name'] !== 'string') continue;
+    plugins.push({
+      name: raw['name'],
+      enabled: raw['enabled'] !== false,
+      version: typeof raw['version'] === 'string' ? raw['version'] : null,
+      source: typeof raw['source'] === 'string' ? raw['source'] : null,
+      skills: Array.isArray(raw['skills'])
+        ? (raw['skills'] as unknown[]).filter((x): x is string => typeof x === 'string')
+        : [],
+    });
+  }
+  return plugins;
 }
 
 export function classifyAgyError(
@@ -649,6 +685,31 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
     const bin = this.resolveBinaryOrThrow();
     const out = await runAgyCliCommand(bin, ['models'], buildIsolatedProfileEnv(profileFolder));
     return parseAgyModelsList(out);
+  }
+
+  private runPluginCommand(profileFolder: string, args: string[]): Promise<string> {
+    const bin = this.resolveBinaryOrThrow();
+    return runAgyCliCommand(bin, ['plugin', ...args], buildIsolatedProfileEnv(profileFolder));
+  }
+
+  async listPlugins(profileFolder: string): Promise<EnginePluginInfo[]> {
+    const out = await this.runPluginCommand(profileFolder, ['list', '--json']);
+    return parseAgyPluginList(out);
+  }
+
+  async installPlugin(profileFolder: string, target: string): Promise<void> {
+    await this.runPluginCommand(profileFolder, ['install', assertSafePluginArg(target)]);
+  }
+
+  async setPluginEnabled(profileFolder: string, name: string, enabled: boolean): Promise<void> {
+    await this.runPluginCommand(profileFolder, [
+      enabled ? 'enable' : 'disable',
+      assertSafePluginArg(name),
+    ]);
+  }
+
+  async uninstallPlugin(profileFolder: string, name: string): Promise<void> {
+    await this.runPluginCommand(profileFolder, ['uninstall', assertSafePluginArg(name)]);
   }
 
   async startSession(options: EngineSessionOptions): Promise<EngineSessionHandle> {

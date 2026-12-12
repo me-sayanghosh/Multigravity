@@ -675,3 +675,26 @@ export interface InstalledSkill {
   installedAt: number;
   path: string;
 }
+
+/** One plugin as reported by `agy plugin list --json` for a single account profile. */
+export interface EnginePluginInfo {
+  name: string;
+  enabled: boolean;
+  version: string | null;
+  source: string | null;
+  skills: string[];
+}
+
+/** A plugin merged across all accounts. */
+export interface InstalledPlugin extends EnginePluginInfo {
+  /** Labels of accounts that have it installed. */
+  installedOn: string[];
+  /** Labels of accounts where it is installed but disabled. */
+  disabledOn: string[];
+}
+
+export interface PluginActionResult {
+  /** Number of accounts the action succeeded for. */
+  succeeded: number;
+  failures: Array<{ accountId: string; accountLabel: string; error: string }>;
+}

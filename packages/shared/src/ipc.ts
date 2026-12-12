@@ -28,7 +28,9 @@ import {
   type UsageRecord,
   type VoiceModeSettings,
   type WorkspaceFileSuggestion,
+  type InstalledPlugin,
   type InstalledSkill,
+  type PluginActionResult,
   type WorkspacePreset,
   type WorkspacePresetSlot,
   type WorkspaceRoot,
@@ -77,6 +79,10 @@ export const IPC_CHANNELS = {
   SKILLS_LIST: 'mg:skills:list',
   SKILLS_INSTALL: 'mg:skills:install',
   SKILLS_REMOVE: 'mg:skills:remove',
+  PLUGINS_LIST: 'mg:plugins:list',
+  PLUGINS_INSTALL: 'mg:plugins:install',
+  PLUGINS_SET_ENABLED: 'mg:plugins:set-enabled',
+  PLUGINS_UNINSTALL: 'mg:plugins:uninstall',
   PRESETS_LIST: 'mg:presets:list',
   PRESETS_SAVE: 'mg:presets:save',
   PRESETS_LAUNCH: 'mg:presets:launch',
@@ -459,6 +465,10 @@ export interface MultiGravityBridge {
     relativePath: string,
     content: string
   ): Promise<ChangeSet | null>;
+  listPlugins(): Promise<InstalledPlugin[]>;
+  installPlugin(target: string): Promise<PluginActionResult>;
+  setPluginEnabled(name: string, enabled: boolean): Promise<PluginActionResult>;
+  uninstallPlugin(name: string): Promise<PluginActionResult>;
   listSkills(): Promise<InstalledSkill[]>;
   installSkillFromGithub(link: string): Promise<InstalledSkill[]>;
   removeSkill(name: string): Promise<{ ok: true }>;

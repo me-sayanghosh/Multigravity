@@ -4,6 +4,7 @@ import type {
   EffortLevel,
   EngineHealthStatus,
   LocalPermissionMode,
+  EnginePluginInfo,
   ModelDescriptor,
   PromptAttachment,
 } from '@multigravity/shared';
@@ -83,4 +84,8 @@ export interface IAgentEngineAdapter {
   getAccountProfile?(profileFolder: string): Promise<AccountProfileInfo>;
   listModels(profileFolder: string): Promise<ModelDescriptor[]>;
   startSession(options: EngineSessionOptions): Promise<EngineSessionHandle>;
+  listPlugins?(profileFolder: string): Promise<EnginePluginInfo[]>;
+  installPlugin?(profileFolder: string, target: string): Promise<void>;
+  setPluginEnabled?(profileFolder: string, name: string, enabled: boolean): Promise<void>;
+  uninstallPlugin?(profileFolder: string, name: string): Promise<void>;
 }

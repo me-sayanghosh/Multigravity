@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type {
   Account,
   InstalledSkill,
+  InstalledPlugin,
+  PluginActionResult,
   AccountAuthMethod,
   AccountProject,
   AddAccountOptions,
@@ -476,6 +478,84 @@ export class AppCore {
       })
     );
     return lookups.find((acc): acc is Account => acc !== undefined);
+  }
+
+  /** Plugins are per-profile in agy; merge them so the UI shows one list for all accounts. */
+  async listPlugins(): Promise<InstalledPlugin[]> {
+    const adapter = this.adapter;
+    if (!adapter.listPlugins) return [];
+    const merged = new Map<string, InstalledPlugin>();
+    await Promise.all(
+      this.accounts.list().map(async (account) => {
+        try {
+          for (const plugin of await adapter.listPlugins!(account.profileFolder)) {
+            const entry = merged.get(plugin.name) ?? {
+              ...plugin,
+              installedOn: [],
+              disabledOn: [],
+            };
+            entry.installedOn.push(account.label);
+            if (!plugin.enabled) entry.disabledOn.push(account.label);
+            merged.set(plugin.name, entry);
+          }
+        } catch (err) {
+          this.logger.warn('plugins', 'Failed to list plugins for account', {
+            accountId: account.id,
+            error: getErrorMessage(err),
+          });
+        }
+      })
+    );
+    return [...merged.values()]
+      .map((p) => ({ ...p, enabled: p.disabledOn.length < p.installedOn.length }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private async forEachAccount(
+    action: (account: Account) => Promise<void>
+  ): Promise<PluginActionResult> {
+    const result: PluginActionResult = { succeeded: 0, failures: [] };
+    await Promise.all(
+      this.accounts.list().map(async (account) => {
+        try {
+          await action(account);
+          result.succeeded += 1;
+        } catch (err) {
+          result.failures.push({
+            accountId: account.id,
+            accountLabel: account.label,
+            error: getErrorMessage(err),
+          });
+        }
+      })
+    );
+    return result;
+  }
+
+  async installPlugin(target: string): Promise<PluginActionResult> {
+    const install = this.adapter.installPlugin?.bind(this.adapter);
+    if (!install) throw new Error('This engine does not support plugins.');
+    return this.forEachAccount((a) => install(a.profileFolder, target));
+  }
+
+  async setPluginEnabled(name: string, enabled: boolean): Promise<PluginActionResult> {
+    const setEnabled = this.adapter.setPluginEnabled?.bind(this.adapter);
+    if (!setEnabled) throw new Error('This engine does not support plugins.');
+    const installed = await this.listPlugins();
+    const holders = new Set(installed.find((p) => p.name === name)?.installedOn ?? []);
+    const result: PluginActionResult = { succeeded: 0, failures: [] };
+    const part = await this.forEachAccount(async (a) => {
+      if (holders.has(a.label)) await setEnabled(a.profileFolder, name, enabled);
+    });
+    result.succeeded = part.succeeded;
+    result.failures = part.failures;
+    return result;
+  }
+
+  async uninstallPlugin(name: string): Promise<PluginActionResult> {
+    const uninstall = this.adapter.uninstallPlugin?.bind(this.adapter);
+    if (!uninstall) throw new Error('This engine does not support plugins.');
+    return this.forEachAccount((a) => uninstall(a.profileFolder, name));
   }
 
   listSkills(): InstalledSkill[] {
