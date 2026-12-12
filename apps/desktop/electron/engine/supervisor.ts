@@ -1,4 +1,4 @@
-import type { EffortLevel, PromptAttachment } from '@multigravity/shared';
+import type { EffortLevel, LocalPermissionMode, PromptAttachment } from '@multigravity/shared';
 import type { PidRegistry } from '../core/orphan-cleanup.js';
 import type {
   EngineEvent,
@@ -121,6 +121,12 @@ export class EngineProcessSupervisor {
     const slot = this.slots.get(accountId);
     if (!slot) return;
     await slot.handle.setModelAndEffort(model, effort);
+  }
+
+  async setPermissionMode(accountId: string, mode: LocalPermissionMode): Promise<void> {
+    const slot = this.slots.get(accountId);
+    if (!slot) return;
+    await slot.handle.setPermissionMode?.(mode);
   }
 
   async stopAccount(accountId: string): Promise<void> {

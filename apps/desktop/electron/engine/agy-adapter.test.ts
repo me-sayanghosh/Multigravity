@@ -10,6 +10,7 @@ import {
   getCandidateAgyPaths,
   isEngineVersionCompatible,
   loadEnginePinConfig,
+  mapPermissionModeToAcpMode,
   locateAgyBinary,
   parseAgyLoginStatusEmail,
   PINNED_ENGINE_VERSION,
@@ -159,6 +160,66 @@ rl.on('line', (line) => {
     expect(events.some((e) => e.type === 'turn_done')).toBe(true);
 
     await handle.stop();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it('drops replayed history on session/load and applies ACP mode from permission mode', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-acp-load-'));
+    const profileDir = path.join(tmp, 'profile');
+    fs.mkdirSync(profileDir, { recursive: true });
+    const fakeAgyPath = path.join(tmp, 'fake-agy.mjs');
+    const modeLog = path.join(tmp, 'modes.log');
+
+    fs.writeFileSync(
+      fakeAgyPath,
+      `#!/usr/bin/env node
+import fs from 'node:fs';
+import readline from 'node:readline';
+const out = (o) => process.stdout.write(JSON.stringify(o) + '\\n');
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', (line) => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') out({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1 } });
+  else if (msg.method === 'session/load') {
+    for (const text of ['OLD user turn', 'OLD agent turn']) {
+      out({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } } } });
+    }
+    out({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'conv-old' } });
+  } else if (msg.method === 'session/set_config_option') {
+    if (msg.params.configId === 'mode') fs.appendFileSync(${JSON.stringify(modeLog)}, msg.params.value + '\\n');
+    out({ jsonrpc: '2.0', id: msg.id, result: {} });
+  } else if (msg.method === 'session/prompt') {
+    out({ jsonrpc: '2.0', method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'NEW' } } } });
+    out({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
+  }
+});
+`,
+      { mode: 0o755 }
+    );
+
+    const adapter = new AgyCliAdapter(fakeAgyPath);
+    const handle = await adapter.startSession({
+      accountId: 'acc-1',
+      taskId: 'task-1',
+      profileFolder: profileDir,
+      cwd: tmp,
+      model: 'gemini-4-hydrogen',
+      effort: 'low',
+      permissionMode: 'auto',
+      conversationId: 'conv-old',
+    });
+    const deltas: string[] = [];
+    handle.onEvent((ev) => {
+      if (ev.type === 'text_delta') deltas.push(ev.delta);
+    });
+    await handle.sendPrompt('hello');
+    await handle.setPermissionMode?.('request_review');
+    await handle.stop();
+
+    expect(deltas).toEqual(['NEW']);
+    expect(fs.readFileSync(modeLog, 'utf8').trim().split('\n')).toEqual(['auto', 'default']);
+    expect(mapPermissionModeToAcpMode('turbo')).toBe('default');
+    expect(mapPermissionModeToAcpMode(undefined)).toBe('default');
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 

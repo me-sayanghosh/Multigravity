@@ -52,6 +52,7 @@ export interface EngineSessionHandle {
   sendPrompt(prompt: string, attachments?: readonly PromptAttachment[]): Promise<void>;
   respondToPermission(requestId: string, approved: boolean): Promise<void>;
   setModelAndEffort(model: string, effort: EffortLevel): Promise<void>;
+  setPermissionMode?(mode: LocalPermissionMode): Promise<void>;
   stop(): Promise<void>;
   onEvent(listener: (event: EngineEvent) => void): () => void;
 }

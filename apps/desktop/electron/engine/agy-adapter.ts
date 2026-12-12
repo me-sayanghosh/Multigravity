@@ -14,6 +14,7 @@ import {
   type AccountAuthMethod,
   type EffortLevel,
   type EngineHealthStatus,
+  type LocalPermissionMode,
   type ModelDescriptor,
   type PromptAttachment,
 } from '@multigravity/shared';
@@ -304,6 +305,15 @@ export function buildIsolatedProfileEnv(
     XDG_CONFIG_HOME: p.join(profileFolder, '.config'),
     XDG_DATA_HOME: p.join(profileFolder, '.local', 'share'),
   };
+}
+
+/**
+ * Maps MultiGravity's composer permission picker onto agy's ACP session modes
+ * (`default` | `accept-edits` | `auto` | `plan`). `request_review` and `turbo` stay on `default`:
+ * review always prompts, and turbo is enforced by `--dangerously-skip-permissions` at spawn.
+ */
+export function mapPermissionModeToAcpMode(mode: LocalPermissionMode | undefined): string {
+  return mode === 'auto' ? 'auto' : 'default';
 }
 
 export function classifyAgyError(
@@ -668,6 +678,11 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       for (const listener of listeners) listener(event);
     };
 
+    // `session/load` replays the whole saved history as session/update notifications BEFORE its
+    // response arrives. Those turns are already persisted by MultiGravity, so drop them to avoid
+    // duplicated assistant/user messages in the transcript.
+    let replayingHistory = Boolean(options.conversationId);
+
     const pendingPermissions = new Map<
       string,
       { rpcId: string | number; allowOptionId: string; denyOptionId: string }
@@ -698,6 +713,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         }
 
         if (method === 'session/update') {
+          if (replayingHistory) return;
           const ev = parseAcpNotification(params);
           if (ev) emit(ev);
         }
@@ -739,9 +755,11 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
           }
     )) as { sessionId?: string };
 
+    replayingHistory = false;
     const sessionId = sessionResult.sessionId ?? options.conversationId ?? randomUUID();
 
     await this.applyConfigOptions(sendRpc, sessionId, options.model, options.effort);
+    await this.applySessionMode(sendRpc, sessionId, options.permissionMode);
     emit({ type: 'session_ready', conversationId: sessionId });
 
     return {
@@ -757,6 +775,9 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
       },
       setModelAndEffort: async (model: string, effort: EffortLevel) => {
         await this.applyConfigOptions(sendRpc, sessionId, model, effort);
+      },
+      setPermissionMode: async (mode: LocalPermissionMode) => {
+        await this.applySessionMode(sendRpc, sessionId, mode);
       },
       respondToPermission: async (requestId: string, approved: boolean) => {
         const pending = pendingPermissions.get(requestId);
@@ -837,6 +858,23 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         });
       },
     };
+  }
+
+  private async applySessionMode(
+    sendRpc: (method: string, params: unknown) => Promise<unknown>,
+    sessionId: string,
+    permissionMode: LocalPermissionMode | undefined
+  ): Promise<void> {
+    const modeId = mapPermissionModeToAcpMode(permissionMode);
+    try {
+      await sendRpc('session/set_config_option', { sessionId, configId: 'mode', value: modeId });
+    } catch {
+      try {
+        await sendRpc('session/set_mode', { sessionId, modeId });
+      } catch {
+        // Mode switching unsupported on this build: MultiGravity's own approval gate still applies
+      }
+    }
   }
 
   private async applyConfigOptions(

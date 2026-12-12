@@ -662,8 +662,14 @@ export class AppCore {
     taskId: string,
     permissionMode: LocalPermissionMode
   ): Promise<Task> {
-    this.requireTask(taskId);
+    const existing = this.requireTask(taskId);
     const updated = this.tasks.updatePermissionMode(taskId, permissionMode);
+    if (
+      this.supervisor.getActiveTaskId(existing.accountId) === taskId &&
+      this.supervisor.hasActiveSession(existing.accountId)
+    ) {
+      await this.supervisor.setPermissionMode(existing.accountId, permissionMode);
+    }
     this.bus.publish({ type: 'task:updated', task: updated });
     return updated;
   }
