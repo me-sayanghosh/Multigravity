@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import type { ApprovalRequestPayload } from '@multigravity/shared';
 import { assessApprovalRisk } from '../core/approval-manager.js';
 import type { EngineEvent } from './adapter.js';
-import { classifyAgyError } from './agy-adapter.js';
 
 function normalizeRawPermissionKind(rawKind: string | undefined): ApprovalRequestPayload['kind'] {
   if (rawKind === 'delete') return 'delete';
@@ -119,73 +118,4 @@ export function parseAcpPermissionParams(
       createdAt: Date.now(),
     },
   };
-}
-
-export function parseStreamJsonLine(line: string): EngineEvent[] {
-  const trimmed = line.trim();
-  if (!trimmed) return [];
-  let obj: Record<string, unknown>;
-  try {
-    obj = JSON.parse(trimmed) as Record<string, unknown>;
-  } catch {
-    return [];
-  }
-
-  const eventType = obj['event'];
-  if (eventType === 'init' && typeof obj['conversation_id'] === 'string') {
-    return [{ type: 'session_ready', conversationId: obj['conversation_id'] }];
-  }
-
-  if (eventType === 'step_update') {
-    const step = obj['step_update'] as Record<string, unknown> | undefined;
-    if (!step) return [];
-    const out: EngineEvent[] = [];
-    if (typeof step['text_delta'] === 'string' && step['text_delta'].length > 0) {
-      out.push({ type: 'text_delta', delta: step['text_delta'] });
-    }
-    if (step['step_type'] === 'tool') {
-      const toolInfo = step['tool_info'] as
-        { name?: string; output?: string; error?: unknown } | undefined;
-      out.push({
-        type: 'tool_call',
-        toolCallId: `step-${String(step['step_index'] ?? randomUUID())}`,
-        title:
-          toolInfo?.name ?? (typeof step['tool_name'] === 'string' ? step['tool_name'] : 'tool'),
-        status: toolInfo?.error ? 'failed' : step['state'] === 'DONE' ? 'done' : 'running',
-        output: toolInfo?.output,
-      });
-    }
-    return out;
-  }
-
-  if (eventType === 'result') {
-    const res = obj['result'] as Record<string, unknown> | undefined;
-    if (!res) return [];
-    const status = String(res['status'] ?? 'SUCCESS');
-    const errorMsg = typeof res['error'] === 'string' ? res['error'] : '';
-    if (status === 'ERROR' && errorMsg) {
-      const cls = classifyAgyError(undefined, errorMsg);
-      if (cls === 'auth_required') return [{ type: 'auth_required', message: errorMsg }];
-      if (cls === 'quota_hit') return [{ type: 'quota_hit', message: errorMsg }];
-      return [{ type: 'error', code: 'STREAM_ERROR', message: errorMsg }];
-    }
-    const usageObj = res['usage'] as Record<string, unknown> | undefined;
-    return [
-      {
-        type: 'turn_done',
-        stopReason: status === 'SUCCESS' ? 'end_turn' : status.toLowerCase(),
-        usage: usageObj
-          ? {
-              tokensIn: Number(usageObj['input_tokens'] ?? 0),
-              tokensOut: Number(usageObj['output_tokens'] ?? 0),
-              thinkingTokens: Number(usageObj['thinking_tokens'] ?? 0),
-              cacheReadTokens: Number(usageObj['cache_read_tokens'] ?? 0),
-              totalTokens: Number(usageObj['total_tokens'] ?? 0),
-            }
-          : undefined,
-      },
-    ];
-  }
-
-  return [];
 }

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  parseAcpNotification,
-  parseAcpPermissionParams,
-  parseStreamJsonLine,
-} from './stream-parser.js';
+import { parseAcpNotification, parseAcpPermissionParams } from './stream-parser.js';
 
-describe('ACP and stream-json parsers', () => {
+describe('ACP parsers', () => {
   it('translates ACP session/update notifications into typed EngineEvents', () => {
     expect(
       parseAcpNotification({
@@ -54,37 +50,6 @@ describe('ACP and stream-json parsers', () => {
     );
     expect(req.request.kind).toBe('delete');
     expect(req.request.riskLevel).toBe('high');
-  });
-
-  it('parses stream-json init, step_update, result, and quota_hit errors cleanly', () => {
-    expect(
-      parseStreamJsonLine(JSON.stringify({ event: 'init', conversation_id: 'conv-1' }))
-    ).toEqual([{ type: 'session_ready', conversationId: 'conv-1' }]);
-
-    expect(
-      parseStreamJsonLine(
-        JSON.stringify({
-          event: 'step_update',
-          step_update: {
-            step_index: 2,
-            state: 'ACTIVE',
-            step_type: 'agent_response',
-            text_delta: 'hi',
-          },
-        })
-      )
-    ).toEqual([{ type: 'text_delta', delta: 'hi' }]);
-
-    expect(
-      parseStreamJsonLine(
-        JSON.stringify({
-          event: 'result',
-          result: { status: 'ERROR', error: 'Quota limit reached for account' },
-        })
-      )
-    ).toEqual([{ type: 'quota_hit', message: 'Quota limit reached for account' }]);
-
-    expect(parseStreamJsonLine('not-valid-json')).toEqual([]);
   });
 
   it('parses real agy acp rawOutput, content fallback, used/size usage_update, and rawInput.CommandLine permissions', () => {

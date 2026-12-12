@@ -64,16 +64,6 @@ export function resolveDefaultNewTaskEffort(supportedEfforts: readonly EffortLev
   return supportedEfforts[0] ?? 'fixed';
 }
 
-/**
- * Resolves the concrete CLI/ACP variant model ID for a base model + effort pair.
- */
-export function resolveModelVariantId(model: ModelDescriptor, effort: EffortLevel): string {
-  if (!model.adjustable) {
-    return model.variantIds.fixed ?? model.baseId;
-  }
-  return model.variantIds[effort] ?? model.variantIds[model.defaultNewTaskEffort] ?? model.baseId;
-}
-
 const ANSI_CSI_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'g');
 
 /**

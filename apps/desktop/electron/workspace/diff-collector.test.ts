@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { simpleGit } from 'simple-git';
 import { describe, expect, it } from 'vitest';
-import { collectWorktreeDiff, readWorktreeFileSides } from './diff-collector.js';
+import { collectWorktreeDiff } from './diff-collector.js';
 
 describe('GitDiffCollector (FR8)', () => {
   it('detects added, modified, and deleted files in a task worktree with accurate diffs', async () => {
@@ -31,10 +31,6 @@ describe('GitDiffCollector (FR8)', () => {
       expect(byPath.get('brandNew.ts')?.status).toBe('added');
       expect(collected.diff).toContain('const x = 42;');
       expect(collected.diff).toContain('export const added = true;');
-
-      const sides = await readWorktreeFileSides(repo, 'keep.ts');
-      expect(sides.before).toBe('const x = 1;\n');
-      expect(sides.after).toBe('const x = 42;\n');
     } finally {
       fs.rmSync(repo, { recursive: true, force: true });
     }

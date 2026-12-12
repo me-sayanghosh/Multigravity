@@ -9,7 +9,6 @@ import WsWebSocket from 'ws';
 import { type AppEvent, type Message } from '@multigravity/shared';
 import { AppCore } from '../apps/desktop/electron/core/app-core.js';
 import { RemoteBridge } from '../apps/desktop/electron/core/remote-bridge.js';
-import { computeVariancePercent } from '../apps/desktop/electron/core/token-meter.js';
 import { MockEngineAdapter } from '../apps/desktop/electron/engine/mock-adapter.js';
 import { MessageStream } from '../apps/desktop/src/components/MessageStream.js';
 import { useAppStore } from '../apps/desktop/src/store/appStore.js';
@@ -237,3 +236,8 @@ describe('Performance and accuracy targets', () => {
     );
   });
 });
+
+function computeVariancePercent(estimated: number, reported: number): number {
+  if (reported <= 0) return estimated <= 0 ? 0 : 100;
+  return (Math.abs(estimated - reported) / reported) * 100;
+}

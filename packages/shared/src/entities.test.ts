@@ -18,7 +18,6 @@ import {
   summarizeChatTitle,
   inferAttachmentKindAndMime,
   isAccountAuthMethod,
-  isAccountStatus,
   isAppearanceContrastMode,
   isAppearanceThemeMode,
   isConversationStepDetail,
@@ -48,9 +47,7 @@ describe('core domain entities and account statuses', () => {
       expect(meta.status).toBe(status);
       expect(meta.label.length).toBeGreaterThan(0);
       expect(meta.iconName.length).toBeGreaterThan(0);
-      expect(isAccountStatus(status)).toBe(true);
     }
-    expect(isAccountStatus('unknown')).toBe(false);
   });
 
   it('provides metadata and validation for all LocalPermissionMode values', () => {

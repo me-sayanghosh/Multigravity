@@ -12,11 +12,6 @@ export function estimateTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
-export function computeVariancePercent(estimated: number, reported: number): number {
-  if (reported <= 0) return estimated <= 0 ? 0 : 100;
-  return (Math.abs(estimated - reported) / reported) * 100;
-}
-
 interface TurnMeterState {
   folderWeights: Map<string, number>;
   interimUsage: EngineUsageSnapshot | null;

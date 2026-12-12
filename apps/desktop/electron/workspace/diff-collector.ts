@@ -88,20 +88,3 @@ export async function collectWorktreeDiff(worktreePath: string): Promise<Collect
     diff: diffChunks.filter(Boolean).join('\n\n'),
   };
 }
-
-export async function readWorktreeFileSides(
-  worktreePath: string,
-  relFilePath: string
-): Promise<{ before: string; after: string }> {
-  const resolved = path.resolve(worktreePath);
-  const git = simpleGit(resolved);
-  const before = await git.show([`HEAD:${relFilePath}`]).catch(() => '');
-  const fullAfterPath = path.resolve(resolved, relFilePath);
-  const rel = path.relative(resolved, fullAfterPath);
-  const safe = rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
-  const after =
-    safe && fs.existsSync(fullAfterPath) && fs.statSync(fullAfterPath).isFile()
-      ? fs.readFileSync(fullAfterPath, 'utf8')
-      : '';
-  return { before, after };
-}

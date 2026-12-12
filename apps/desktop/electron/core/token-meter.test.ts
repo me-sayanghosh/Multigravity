@@ -4,7 +4,6 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
-import { computeVariancePercent } from './token-meter.js';
 
 const tempDirs: string[] = [];
 
@@ -73,3 +72,8 @@ describe('TokenMeterService (FR11)', () => {
     }
   });
 });
+
+function computeVariancePercent(estimated: number, reported: number): number {
+  if (reported <= 0) return estimated <= 0 ? 0 : 100;
+  return (Math.abs(estimated - reported) / reported) * 100;
+}

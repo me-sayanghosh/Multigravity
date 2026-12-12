@@ -5,7 +5,6 @@ import {
   getEffortMenuLabel,
   parseAgyModelsList,
   resolveDefaultNewTaskEffort,
-  resolveModelVariantId,
 } from './models.js';
 
 const SAMPLE_AGY_MODELS = [
@@ -36,7 +35,6 @@ describe('model and effort catalog', () => {
     expect(hydrogen?.adjustable).toBe(true);
     expect(hydrogen?.supportedEfforts).toEqual(['low', 'medium', 'high', 'xhigh']);
     expect(hydrogen?.defaultNewTaskEffort).toBe('medium');
-    expect(resolveModelVariantId(hydrogen!, 'xhigh')).toBe('gemini-4-hydrogen-xhigh');
   });
 
   it('marks Carbon orchestrator and single-variant models as fixed with disabled reason', () => {
@@ -50,7 +48,6 @@ describe('model and effort catalog', () => {
 
     expect(gpt?.adjustable).toBe(false);
     expect(gpt?.supportedEfforts).toEqual(['fixed']);
-    expect(resolveModelVariantId(gpt!, 'fixed')).toBe('gpt-oss-120b-medium');
   });
 
   it('prefers medium for new tasks when available', () => {
