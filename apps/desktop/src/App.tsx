@@ -20,6 +20,7 @@ import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
 import { OverviewScreen } from './components/OverviewScreen';
 import { ScheduledTasksScreen } from './components/ScheduledTasksScreen';
+import { SkillsScreen } from './components/SkillsScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { TaskView } from './components/TaskView';
@@ -481,6 +482,8 @@ export function App() {
               <strong>Conversation History</strong>
             ) : activeScreen === 'scheduled' ? (
               <strong>Scheduled Tasks</strong>
+            ) : activeScreen === 'skills' ? (
+              <strong>Skills</strong>
             ) : activeScreen === 'accounts' ? (
               <strong>Accounts &amp; Settings</strong>
             ) : activeScreen === 'overview' ? (
@@ -591,6 +594,20 @@ export function App() {
             setActiveScreen('task');
             void handleCreateAndSend(prompt, DEFAULT_MODEL_ID, 'medium');
           }}
+        />
+      ) : activeScreen === 'skills' ? (
+        <SkillsScreen
+          accountCount={accounts.length}
+          loadSkills={() => window.multigravity?.listSkills() ?? Promise.resolve([])}
+          onInstall={async (link) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.installSkillFromGithub(link);
+          }}
+          onRemove={async (name) => {
+            await window.multigravity?.removeSkill(name);
+          }}
+          onOpenExternal={(url) => void window.multigravity?.openExternalUrl?.(url)}
         />
       ) : activeScreen === 'accounts' ? (
         <AccountsSettings

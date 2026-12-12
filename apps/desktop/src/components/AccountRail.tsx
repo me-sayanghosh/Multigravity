@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Sparkles,
   Folder,
   FolderPlus,
   History,
@@ -234,6 +235,14 @@ export function AccountRail({
         >
           <LayoutGrid size={14} aria-hidden="true" />
           <span>Overview</span>
+        </button>
+        <button
+          type="button"
+          className={`mg-nav-btn ${activeScreen === 'skills' ? 'mg-nav-btn--active' : ''}`}
+          onClick={() => onNavigate('skills')}
+        >
+          <Sparkles size={14} aria-hidden="true" />
+          <span>Skills</span>
         </button>
       </div>
 
