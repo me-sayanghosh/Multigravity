@@ -15,6 +15,7 @@ import {
   formatDisplayNameFromEmail,
   getErrorMessage,
   getFolderDisplayName,
+  summarizeChatTitle,
   inferAttachmentKindAndMime,
   isAccountAuthMethod,
   isAccountStatus,
@@ -261,5 +262,25 @@ describe('core domain entities and account statuses', () => {
     expect(DEFAULT_BROWSER_SETTINGS.restoreFocusOnOAuth).toBe(true);
     expect(LIGHT_THEME_PRESETS['Default Light']?.accent).toBe('#2F75C3');
     expect(DARK_THEME_PRESETS['Default Dark']?.background).toBe('#070708');
+  });
+});
+
+describe('summarizeChatTitle', () => {
+  it('turns the first prompt into a short readable chat name', () => {
+    expect(summarizeChatTitle('fix the login bug')).toBe('Fix the login bug');
+    expect(summarizeChatTitle('')).toBe('New chat');
+    expect(summarizeChatTitle('   \n  ')).toBe('New chat');
+    expect(summarizeChatTitle('Refactor the auth module. Then add tests for it.')).toBe(
+      'Refactor the auth module'
+    );
+    expect(summarizeChatTitle('```js\nx\n```\nExplain this snippet please')).toBe(
+      'Explain this snippet please'
+    );
+    const long = summarizeChatTitle(
+      'Please migrate the entire billing service to the new payment provider and update docs'
+    );
+    expect(long.length).toBeLessThanOrEqual(48);
+    expect(long.endsWith('…')).toBe(true);
+    expect(long).not.toMatch(/\s…$/);
   });
 });

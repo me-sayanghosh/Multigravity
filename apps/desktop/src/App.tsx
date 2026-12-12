@@ -4,6 +4,7 @@ import {
   DEFAULT_MODEL_ID,
   getErrorMessage,
   getFolderDisplayName,
+  summarizeChatTitle,
   type Account,
   type EffortLevel,
   type LocalPermissionMode,
@@ -293,7 +294,7 @@ export function App() {
     try {
       const task = await bridge.createTask({
         accountId: activeAccount.id,
-        title: prompt.slice(0, 48),
+        title: summarizeChatTitle(prompt),
         model,
         effort,
         permissionMode: settings.permissionMode ?? 'default',
@@ -840,7 +841,7 @@ export function App() {
             try {
               await window.multigravity.enqueueTask({
                 accountId: activeAccount.id,
-                title: prompt.slice(0, 48),
+                title: summarizeChatTitle(prompt),
                 prompt,
                 model,
                 effort,

@@ -640,3 +640,28 @@ export function getFolderDisplayName(folderPath: string): string {
   const parts = folderPath.split(/[\\/]/).filter(Boolean);
   return parts[parts.length - 1] ?? folderPath;
 }
+
+/**
+ * Builds the short chat name shown in the sidebar, history and top bar from the first prompt:
+ * strips markdown/code fences/URLs, uses the first meaningful line and trims at a word boundary.
+ */
+export function summarizeChatTitle(prompt: string, maxLength = 48): string {
+  const cleaned = prompt
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/[`*_>#~]+/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+  const firstLine =
+    cleaned
+      .split(/\r?\n/)
+      .map((line) => line.replace(/\s+/g, ' ').trim())
+      .find((line) => line.length > 0) ?? '';
+  if (!firstLine) return 'New chat';
+  const sentence = firstLine.split(/(?<=[.!?])\s/)[0] ?? firstLine;
+  const base = sentence.length >= 12 ? sentence : firstLine;
+  const capitalized = base.charAt(0).toUpperCase() + base.slice(1);
+  if (capitalized.length <= maxLength) return capitalized.replace(/[.!?]+$/, '');
+  const cut = capitalized.slice(0, maxLength - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > maxLength * 0.5 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.-]+$/, '')}…`;
+}
