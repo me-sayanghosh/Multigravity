@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { IpcMain } from 'electron';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { IPC_CHANNELS } from '@multigravity/shared';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { registerAppIpcHandlers } from '../ipc-handlers.js';
@@ -66,6 +66,41 @@ describe('AppCore isolated sign-in and persistence', () => {
 
       const updated = await core.updateTaskPermissionMode(task.id, 'request_review');
       expect(updated.permissionMode).toBe('request_review');
+    } finally {
+      await core.shutdown();
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses to start a second task on an account whose engine is mid-turn', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-busy-'));
+    const adapter = new MockEngineAdapter();
+    adapter.requirePermissionOnPrompt = true;
+    const core = new AppCore({ dataDir, adapter });
+
+    try {
+      const account = await core.addAccount('Busy');
+      const mk = (title: string) =>
+        core.createTask({
+          accountId: account.id,
+          title,
+          model: 'gemini-4-hydrogen',
+          effort: 'medium',
+          folders: [],
+        });
+      const a = await mk('First');
+      const b = await mk('Second');
+
+      const first = core.sendPrompt(a.id, 'long running work');
+      await vi.waitFor(() => expect(core.approvals.listPending()).toHaveLength(1));
+
+      await expect(core.sendPrompt(b.id, 'steal the engine')).rejects.toThrow(
+        /still working on "First"/
+      );
+      expect(core.tasks.getById(a.id)?.state).toBe('waiting_approval');
+
+      await core.respondToApproval(core.approvals.listPending()[0]!.id, true);
+      await first;
     } finally {
       await core.shutdown();
       fs.rmSync(dataDir, { recursive: true, force: true });

@@ -682,6 +682,19 @@ export class AppCore {
     const task = this.requireTask(taskId);
     const account = this.requireAccount(task.accountId);
 
+    // One engine process runs per account. Starting another task's session here would kill the
+    // in-flight turn silently and leave that task stuck in "running", so refuse with guidance.
+    const activeTaskId = this.supervisor.getActiveTaskId(account.id);
+    if (activeTaskId && activeTaskId !== task.id) {
+      const active = this.tasks.getById(activeTaskId);
+      if (active && (active.state === 'running' || active.state === 'waiting_approval')) {
+        throw new Error(
+          `Account "${account.label}" is still working on "${active.title}". ` +
+            'Wait for it to finish, stop it, or add this prompt to the account queue.'
+        );
+      }
+    }
+
     const attachmentMeta =
       attachments.length > 0
         ? {
@@ -704,7 +717,6 @@ export class AppCore {
     this.tokenMeter.beginTurn(task.id);
 
     try {
-      const activeTaskId = this.supervisor.getActiveTaskId(account.id);
       if (!this.supervisor.hasActiveSession(account.id) || activeTaskId !== task.id) {
         const dirs = this.resolveTaskWorkingDirs(task.id);
         await this.supervisor.startTaskSession({
