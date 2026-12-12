@@ -261,7 +261,7 @@ export function AccountsSettings({
           disabled={!newLabel.trim() || cliMissing || busyId !== null}
         >
           <UserPlus size={14} aria-hidden="true" />
-          <span>{busyId === '__add__' ? 'Signing in via browser...' : 'Add & Sign In'}</span>
+          <span>{busyId === '__add__' ? 'Signing in with Google...' : 'Add & Sign In'}</span>
         </button>
       </form>
 

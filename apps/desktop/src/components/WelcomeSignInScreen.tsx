@@ -290,11 +290,7 @@ export function WelcomeSignInScreen({
             onClick={() => void handleStartSignIn('oauth-personal')}
           >
             <GoogleGIcon />
-            <span>
-              {pendingMethod === 'oauth-personal'
-                ? 'Continue in Browser...'
-                : 'Continue with Google'}
-            </span>
+            <span>Continue with Google</span>
             {pendingMethod === 'oauth-personal' && (
               <span
                 className="mg-welcome-btn-loader"
@@ -315,11 +311,7 @@ export function WelcomeSignInScreen({
             disabled={pendingMethod !== null}
             onClick={() => void handleStartSignIn('oauth-business')}
           >
-            <span>
-              {pendingMethod === 'oauth-business'
-                ? 'Continue in Browser...'
-                : 'Use Business Account'}
-            </span>
+            <span>Use Business Account</span>
             {pendingMethod === 'oauth-business' && (
               <span
                 className="mg-welcome-btn-loader"
@@ -334,8 +326,8 @@ export function WelcomeSignInScreen({
           {pendingMethod && (
             <span className="mg-sr-only" role="status" aria-live="polite">
               {pendingMethod === 'oauth-business'
-                ? 'Continue Business Account sign-in in your browser.'
-                : 'Continue Google sign-in in your browser.'}
+                ? 'Finish Business Account sign-in in your browser.'
+                : 'Finish Google sign-in in your browser.'}
             </span>
           )}
 
@@ -393,8 +385,8 @@ export function WelcomeSignInScreen({
             </div>
 
             <p className="mg-welcome-trouble-copy">
-              Clicking Continue with Google opens your default browser to authenticate through
-              Google&apos;s OAuth flow inside an isolated profile folder.
+              Clicking Continue with Google opens Google&apos;s sign-in page in your default
+              browser, through Google&apos;s OAuth flow inside an isolated profile folder.
             </p>
 
             {cliMissing && (

@@ -17,6 +17,7 @@ All notable changes across the **MultiGravity** implementation are documented be
 - **Home screen:** greeting with the Antigravity mark, account and folder chips; the decorative gradient was removed.
 - **Automations** replace the demo-only Scheduled Tasks: hourly, daily or weekly prompts stored on disk and started by a scheduler while the app is open, with Run now, per-run chat link and error reporting.
 - **Flexible sidebar:** rename, pin, archive/restore and delete chats from a hover menu or right-click, a Pinned section, an Archived-only view, and a sidebar you can drag (or arrow-key) to any width between 220 and 520 px.
+- **Direct Google sign-in:** adding a personal account now opens Google's sign-in page straight away instead of the engine's local "Welcome to Antigravity" page, and the button stays "Continue with Google" while waiting.
 - **Plugin install fix:** when the cached marketplace catalog is older than the published package (hash mismatch), install now falls back to `agy` by name instead of showing an integrity error.
 - **Accounts page v2:** summary strip (accounts, working now, need attention, tokens), real Google email on each card, status filter, per-card usage metrics, New chat shortcut, "Sign in again" for broken accounts and an inline remove confirmation.
 - **Accounts page redesign:** collapsible account cards, each with its own chat history grouped by project folder.

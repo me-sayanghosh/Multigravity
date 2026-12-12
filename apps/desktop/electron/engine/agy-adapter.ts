@@ -28,6 +28,7 @@ import type {
   EngineSessionOptions,
   IAgentEngineAdapter,
 } from './adapter.js';
+import { createBrowserInterceptor, startGoogleLogin } from './direct-google-signin.js';
 import { redactSecrets } from './profile-manager.js';
 import { parseAcpNotification, parseAcpPermissionParams } from './stream-parser.js';
 
@@ -541,9 +542,16 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
 
     const bin = this.resolveBinaryOrThrow();
     fs.mkdirSync(profileFolder, { recursive: true, mode: 0o700 });
+    // Personal accounts skip the engine's local "Welcome to Antigravity" page and go straight to
+    // Google. Business sign-in still needs that page to choose the account type.
+    const interceptor = methodId === 'oauth-personal' ? createBrowserInterceptor() : null;
+    const env = buildIsolatedProfileEnv(profileFolder);
+    if (interceptor) env['PATH'] = `${interceptor.shimDir}${path.delimiter}${env['PATH'] ?? ''}`;
+    const loginAbort = new AbortController();
+
     return new Promise((resolve, reject) => {
       const child = spawn(bin, ['acp'], {
-        env: buildIsolatedProfileEnv(profileFolder),
+        env,
         stdio: ['pipe', 'pipe', 'pipe'],
         ...getAgySpawnOptions(bin),
       });
@@ -559,6 +567,8 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         if (settled) return;
         settled = true;
         signal?.removeEventListener('abort', onAbort);
+        loginAbort.abort();
+        interceptor?.dispose();
         rejectAllPending(new Error('Auth session closed'));
         if (!child.killed) {
           child.kill('SIGTERM');
@@ -575,6 +585,8 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         if (settled) return;
         settled = true;
         signal?.removeEventListener('abort', onAbort);
+        loginAbort.abort();
+        interceptor?.dispose();
         rejectAllPending(new Error('Auth session failed'));
         reject(err);
       });
@@ -590,6 +602,19 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
           });
         }
       });
+
+      if (interceptor) {
+        void interceptor
+          .nextOnboardingUrl()
+          .then((url) =>
+            startGoogleLogin(url, loginAbort.signal, () => interceptor.openInBrowser(url)).catch(
+              () => {
+                if (!settled) interceptor.openInBrowser(url);
+              }
+            )
+          )
+          .catch(() => undefined);
+      }
 
       void (async () => {
         try {

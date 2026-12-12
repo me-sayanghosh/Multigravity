@@ -55,7 +55,7 @@ describe('WelcomeSignInScreen', () => {
     expect(html).toContain('Antigravity Help');
   });
 
-  it('renders inline loading spinner beside Continue in Browser without a separate pending box', () => {
+  it('renders inline loading spinner beside Continue with Google without a separate pending box', () => {
     const html = renderToStaticMarkup(
       <WelcomeSignInScreen
         engineHealth={{
@@ -70,7 +70,8 @@ describe('WelcomeSignInScreen', () => {
       />
     );
 
-    expect(html).toContain('Continue in Browser...');
+    expect(html).toContain('Continue with Google');
+    expect(html).not.toContain('Continue in Browser');
     expect(html).toContain('data-testid="welcome-browser-loader"');
     expect(html).toContain('mg-welcome-btn-ring');
     expect(html).toContain('aria-busy="true"');
