@@ -50,6 +50,8 @@ import { WorktreeModePicker, type WorkspaceExecutionMode } from './WorktreeModeP
 
 interface TaskViewProps {
   account: Account;
+  accounts?: Account[];
+  onSelectAccount?: (accountId: string) => void;
   tasks: Task[];
   activeTaskId: string | null;
   messages: Message[];
@@ -134,6 +136,8 @@ export function shouldSubmitComposerKey(
 
 export function TaskView({
   account,
+  accounts = [],
+  onSelectAccount,
   tasks,
   activeTaskId,
   messages,
@@ -374,6 +378,8 @@ export function TaskView({
         {isCenteredNewConversation && (
           <AntigravityWelcomeStage
             account={account}
+            accounts={accounts}
+            onSelectAccount={onSelectAccount}
             draftFolders={draftFolders}
             onPickFolders={onPickFolders}
           />

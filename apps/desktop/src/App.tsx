@@ -853,6 +853,8 @@ export function App() {
       ) : activeAccount && activeScreen === 'task' ? (
         <TaskView
           account={activeAccount}
+          accounts={accounts}
+          onSelectAccount={selectAccount}
           tasks={activeTasks}
           activeTaskId={activeTaskId}
           messages={activeMessages}

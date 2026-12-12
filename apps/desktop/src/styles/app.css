@@ -3253,3 +3253,43 @@ a:focus-visible,
   background: rgba(255, 255, 255, 0.08);
   opacity: 0.8;
 }
+
+/* ---- Home: greeting + context chips (Antigravity-style, no decorative aura) ---- */
+.mg-ag-stage-aura {
+  display: none;
+}
+.mg-ag-greeting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 28px;
+  text-align: center;
+}
+.mg-ag-mark {
+  color: rgba(255, 255, 255, 0.16);
+}
+.mg-ag-greeting-text {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  max-width: 640px;
+}
+.mg-ag-stage-top-row {
+  justify-content: flex-start;
+}
+.mg-ag-account-menu {
+  min-width: 220px;
+}
+.mg-ag-stage-header .mg-ag-stage-top-row {
+  justify-content: flex-start;
+}
+.mg-ag-account-menu .mg-ag-project-menu-add {
+  color: inherit;
+  width: 100%;
+}
+.mg-ag-account-menu .mg-ag-project-menu-add[aria-checked='true'] {
+  background: rgba(110, 168, 254, 0.12);
+}

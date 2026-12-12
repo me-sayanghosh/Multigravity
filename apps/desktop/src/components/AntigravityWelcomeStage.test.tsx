@@ -13,7 +13,7 @@ describe('AntigravityWelcomeStage', () => {
     expect(html).toContain('Add Google AI Pro Account');
   });
 
-  it('renders connected project folder name without an account pill', () => {
+  it('greets the account by name, shows the folder and has no account pill', () => {
     const account: Account = {
       id: 'acc-1',
       label: 'Work Pro',
@@ -32,7 +32,8 @@ describe('AntigravityWelcomeStage', () => {
     );
 
     expect(html).toContain('antigravity');
-    expect(html).not.toContain('Work Pro');
+    expect(html).toContain('Welcome back, Work Pro');
+    expect(html).not.toContain('aria-label="Account: Work Pro"');
     expect(html).not.toContain('mg-ag-account-pill');
     expect(html).not.toContain('Add Google AI Pro Account');
   });
