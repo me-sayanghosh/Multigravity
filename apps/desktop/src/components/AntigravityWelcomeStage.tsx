@@ -77,18 +77,11 @@ export function AntigravityWelcomeStage({
           )}
         </div>
 
-        {account ? (
-          <span className="mg-ag-account-pill" title={`Active account: ${account.label}`}>
-            <span className="mg-ag-account-dot" aria-hidden="true" />
-            <span>{account.label}</span>
-          </span>
-        ) : (
-          onAddAccount && (
-            <button type="button" className="mg-ag-signin-pill" onClick={onAddAccount}>
-              <UserPlus size={13} aria-hidden="true" />
-              <span>Add Google AI Pro Account</span>
-            </button>
-          )
+        {!account && onAddAccount && (
+          <button type="button" className="mg-ag-signin-pill" onClick={onAddAccount}>
+            <UserPlus size={13} aria-hidden="true" />
+            <span>Add Google AI Pro Account</span>
+          </button>
         )}
       </div>
     </div>

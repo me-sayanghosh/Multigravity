@@ -486,21 +486,16 @@ export function App() {
               <strong>Multi-Account Overview</strong>
             ) : activeAccount ? (
               <>
-                <span>{activeAccount.label}</span>
-                {(activeTask?.projectFolder ?? activeProjectPath) && (
-                  <>
-                    <span className="mg-breadcrumb-sep" aria-hidden="true">
-                      /
-                    </span>
-                    <span className="mg-topbar-folder">
-                      {getFolderDisplayName(activeTask?.projectFolder ?? activeProjectPath ?? '')}
-                    </span>
-                  </>
-                )}
+                <span className="mg-topbar-folder">
+                  {getFolderDisplayName(activeTask?.projectFolder ?? activeProjectPath ?? '') ||
+                    'General'}
+                </span>
                 <span className="mg-breadcrumb-sep" aria-hidden="true">
                   /
                 </span>
-                <strong>{activeTask ? activeTask.title : 'New Task'}</strong>
+                <strong className="mg-topbar-chat" title={activeTask?.title}>
+                  {activeTask ? activeTask.title : 'New chat'}
+                </strong>
                 {activeScreen === 'diff' && (
                   <>
                     <span className="mg-breadcrumb-sep" aria-hidden="true">
@@ -544,37 +539,14 @@ export function App() {
                   </button>
                 </>
               )}
-            <span
-              className={`mg-engine-pill ${
-                booted && engineHealth?.installed && engineHealth.compatible
-                  ? 'mg-engine-pill--ok'
-                  : 'mg-engine-pill--warn'
-              }`}
-              data-testid="engine-status"
-            >
-              {!booted
-                ? 'Connecting'
-                : !engineHealth?.installed
-                  ? 'Engine missing'
-                  : !engineHealth.compatible
-                    ? 'Engine outdated'
-                    : 'Engine ready'}
-            </span>
-            <span data-testid="ipc-status" className="mg-ipc-status">
+            {/* Engine version stays available to assistive tech and Settings > Application */}
+            <span data-testid="ipc-status" className="mg-visually-hidden">
               {booted
                 ? engineHealth?.installed
                   ? `agy ${engineHealth.version ?? 'unknown'}`
                   : 'agy CLI missing'
                 : 'Connecting...'}
             </span>
-            <button
-              type="button"
-              className="mg-btn mg-btn--ghost mg-btn--compact"
-              aria-label="Keyboard shortcuts (Cmd+/)"
-              onClick={() => setShortcutsOpen(true)}
-            >
-              Shortcuts
-            </button>
           </div>
         </>
       }
