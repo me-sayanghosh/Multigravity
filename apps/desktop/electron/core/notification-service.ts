@@ -27,7 +27,7 @@ interface NotificationServiceOptions {
 
 /**
  * Emits throttled, deduplicated native desktop notifications on task_done,
- * approval_needed, and quota_hit events with click-to-focus routing (FR13).
+ * approval_needed, and quota_hit events with click-to-focus routing.
  */
 export class NotificationService {
   private readonly driver: NotificationDriver;

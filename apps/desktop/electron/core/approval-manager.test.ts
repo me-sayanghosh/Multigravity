@@ -5,7 +5,7 @@ import {
   shouldAutoApproveForMode,
 } from './approval-manager.js';
 
-describe('ApprovalManager (FR8)', () => {
+describe('ApprovalManager', () => {
   it('flags delete, outside-root paths, and destructive shell commands as high risk', () => {
     expect(assessApprovalRisk('execute', 'rm -rf ./src')).toEqual({
       kind: 'delete',

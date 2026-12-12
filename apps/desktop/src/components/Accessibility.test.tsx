@@ -116,7 +116,7 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
     expect(css).toContain('var(--focus-ring)');
   });
 
-  it('verifies landmarks, dialog semantics, keyboard navigation, and accessible labels across all P0/P1/P2 views', () => {
+  it('verifies landmarks, dialog semantics, keyboard navigation, and accessible labels across all views', () => {
     const account: Account = {
       id: 'acc-1',
       label: 'Work Pro',

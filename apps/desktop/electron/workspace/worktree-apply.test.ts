@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { WorktreeApplyConflictError, applyWorktreeChangesToTarget } from './worktree-apply.js';
 import { GitWorktreeManager } from './worktree-manager.js';
 
-describe('WorktreeApplyService (FR8 / FR9)', () => {
+describe('WorktreeApplyService', () => {
   it('applies approved worktree modifications and new files cleanly to the target repo', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-apply-ok-'));
     const repoDir = path.join(tmp, 'repo');

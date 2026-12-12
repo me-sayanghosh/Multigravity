@@ -13,7 +13,7 @@ import {
 import { openSqliteDatabase } from './sqlite.js';
 
 describe('001_initial_entities migration', () => {
-  it('creates all PRD entity tables with indexes and cascade deletes', () => {
+  it('creates all entity tables with indexes and cascade deletes', () => {
     const conn = openSqliteDatabase(':memory:');
     try {
       const applied = conn.runMigrations(ALL_MIGRATIONS);

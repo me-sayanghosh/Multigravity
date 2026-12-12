@@ -61,7 +61,7 @@ describe('core domain entities and account statuses', () => {
     expect(isLocalPermissionMode('invalid')).toBe(false);
   });
 
-  it('constructs all 7 PRD entities with account/task keying and no secret fields', () => {
+  it('constructs all 7 entities with account/task keying and no secret fields', () => {
     const account: Account = {
       id: 'acc-1',
       label: 'Work Pro',

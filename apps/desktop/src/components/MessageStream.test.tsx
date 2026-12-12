@@ -8,7 +8,7 @@ import {
   splitCodeBlocks,
 } from './MessageStream';
 
-describe('MessageStream (FR6)', () => {
+describe('MessageStream', () => {
   it('splits fenced code blocks safely without raw HTML injection', () => {
     const segs = splitCodeBlocks('Here is code:\n```ts\nconst a = 1;\n```\nDone.');
     expect(segs).toHaveLength(3);

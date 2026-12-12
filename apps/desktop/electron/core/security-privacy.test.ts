@@ -29,7 +29,7 @@ afterEach(() => {
   }
 });
 
-describe('P0 Security & Privacy Audit Checks', () => {
+describe('Security and privacy checks', () => {
   it('enforces per-account profile isolation, rejects traversal, and applies 0700 permissions', () => {
     const dir = makeTempDir('mg-sec-prof-');
     const pm = new ProfileDirectoryManager(dir);

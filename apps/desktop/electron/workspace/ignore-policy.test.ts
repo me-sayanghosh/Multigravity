@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isPathIgnored, isPathWithinRoots, loadFolderIgnoreRules } from './ignore-policy.js';
 
-describe('Workspace ignore policy and boundary guardrails (FR7)', () => {
+describe('Workspace ignore policy and boundary guardrails', () => {
   it('merges .gitignore with per-task ignore patterns and excludes matched files/dirs', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-ignore-'));
     try {

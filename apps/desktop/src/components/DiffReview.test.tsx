@@ -4,7 +4,7 @@ import type { ChangeSet } from '@multigravity/shared';
 import { inferMonacoLanguage } from '../lib/monacoLanguage';
 import { DiffReview, parsePatchToSideBySide, reconstructBeforeAfterFromPatch } from './DiffReview';
 
-describe('DiffReview (FR8)', () => {
+describe('DiffReview', () => {
   it('parses unified patch into side-by-side before/after rows and reconstructs Monaco strings', () => {
     const patch = [
       'diff --git a/app.ts b/app.ts',

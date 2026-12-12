@@ -19,7 +19,7 @@ afterEach(() => {
   }
 });
 
-describe('TokenMeterService (FR11)', () => {
+describe('TokenMeterService', () => {
   it('attributes per-folder-read usage, persists task/account totals, and reconciles with < 10% variance', async () => {
     const dataDir = makeTempDir('mg-meter-');
     const core = new AppCore({ dataDir, adapter: new MockEngineAdapter() });

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { _electron as electron, expect, test } from '@playwright/test';
 import { firstWindowAccountView } from './helpers';
 
-test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
+test.describe('MultiGravity Desktop E2E', () => {
   test('onboards 2 accounts, attaches git folder, handles approval & diff review end-to-end', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-e2e-'));
     const dataDir = path.join(tmpDir, 'appdata');
@@ -37,7 +37,7 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
     try {
       const page = await firstWindowAccountView(app);
 
-      // FR1: Complete first-run Welcome sign-in via browser OAuth mock, then add a 2nd account
+      // Complete first-run Welcome sign-in via browser OAuth mock, then add a 2nd account
       await page
         .getByTestId('welcome-signin-screen')
         .getByRole('button', { name: 'Continue with Google' })
@@ -58,7 +58,7 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
       // Switch to Work Pro from rail
       await page.locator('.mg-account-item', { hasText: 'Work Pro' }).click();
 
-      // FR4/FR9: Connect folder directly from account row in sidebar + confirm Workspace Trust dialog
+      // Connect folder directly from account row in sidebar + confirm Workspace Trust dialog
       await page.getByRole('button', { name: 'Connect folder for Work Pro' }).click();
       await expect(page.getByText('Trust Workspace Folder?')).toBeVisible();
       await page.getByRole('button', { name: 'Trust & Attach' }).click();
@@ -68,11 +68,11 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
         page.getByRole('button', { name: /Toggle mode for repo, currently editable/i })
       ).toBeVisible();
 
-      // FR3/FR5: Select model/effort and send prompt scoped inside connected project folder
+      // Select model/effort and send prompt scoped inside connected project folder
       await page.getByLabel('Prompt input').fill('Implement feature flag');
       await page.getByRole('button', { name: 'Send' }).click();
 
-      // FR6: Risky action approval banner appears -> Approve
+      // Risky action approval banner appears -> Approve
       await expect(page.getByText('Approval needed')).toBeVisible();
       await page.getByRole('button', { name: 'Approve' }).click();
 
@@ -95,7 +95,7 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
       await page.getByRole('menuitem', { name: /Attach Files/i }).click();
       await expect(page.locator('.mg-file-attachment-chip')).toContainText('index.ts');
 
-      // Simulate an agent edit inside the task worktree & verify FR7/FR8 Diff Review + Apply
+      // Simulate an agent edit inside the task worktree & verify Diff Review + Apply
       const worktreesDir = path.join(dataDir, 'worktrees');
       const entries = fs.readdirSync(worktreesDir);
       expect(entries.length).toBe(1);

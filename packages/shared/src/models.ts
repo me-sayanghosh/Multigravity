@@ -56,7 +56,7 @@ function isFixedOrchestratorModel(modelId: string): boolean {
 
 /**
  * Selects the default effort for a newly created task:
- * Medium where available to limit token usage (PRD p. 8), otherwise highest/fixed.
+ * Medium where available to limit token usage, otherwise highest/fixed.
  */
 export function resolveDefaultNewTaskEffort(supportedEfforts: readonly EffortLevel[]): EffortLevel {
   if (supportedEfforts.includes('medium')) return 'medium';

@@ -8,7 +8,7 @@ import { AppCore } from './app-core.js';
 
 const ACCOUNT_COUNT = 6;
 
-describe('Account lifecycle rules (FR1, FR2)', () => {
+describe('Account lifecycle rules', () => {
   it('enforces 6-account cap, case-insensitive unique labels, reauth, and full cleanup on remove', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-acc-life-'));
     const core = new AppCore({ dataDir, adapter: new MockEngineAdapter() });

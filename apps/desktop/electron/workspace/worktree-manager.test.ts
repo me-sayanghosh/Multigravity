@@ -5,7 +5,7 @@ import { simpleGit } from 'simple-git';
 import { describe, expect, it } from 'vitest';
 import { GitWorktreeManager } from './worktree-manager.js';
 
-describe('GitWorktreeManager (FR9)', () => {
+describe('GitWorktreeManager', () => {
   it('creates isolated worktrees per task on separate branches and removes them cleanly', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-wt-'));
     const repoDir = path.join(tmp, 'repo');

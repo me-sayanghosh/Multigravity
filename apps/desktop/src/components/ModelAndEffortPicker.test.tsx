@@ -45,7 +45,7 @@ const TEST_MODELS: ModelDescriptor[] = [
   },
 ];
 
-describe('ModelAndEffortPicker (FR4)', () => {
+describe('ModelAndEffortPicker', () => {
   it('renders compact trigger pill and cascading Model + Thinking effort menus when open', () => {
     const html = renderToStaticMarkup(
       <ModelAndEffortPicker

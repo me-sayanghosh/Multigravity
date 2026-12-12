@@ -1,6 +1,6 @@
 /**
  * Core domain entities and account status definitions for MultiGravity.
- * Covers all 7 entities from the PRD Data Model, strictly keyed by accountId / taskId.
+ * Core entities, strictly keyed by accountId / taskId.
  */
 
 export const ACCOUNT_STATUSES = [

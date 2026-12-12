@@ -8,7 +8,7 @@ interface QueueDispatchDelegate {
 
 /**
  * Manages strict per-account FIFO task queues and dispatches the next queued item
- * when an account transitions back to an idle/done state (FR14).
+ * when an account transitions back to an idle/done state.
  */
 export class AccountTaskQueueService {
   private readonly dispatchingAccounts = new Set<string>();

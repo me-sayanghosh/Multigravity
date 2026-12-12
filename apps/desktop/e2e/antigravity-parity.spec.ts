@@ -24,7 +24,7 @@ function createTempGitRepo(baseDir: string, name: string, files: Record<string, 
 }
 
 test.describe('Antigravity Parity E2E Workflows', () => {
-  test('TC-11/12/16/17/29/30/31/39: @ mentions, / slash commands, queue, overview presets, sidebar filter & shortcuts', async () => {
+  test('@ mentions, / slash commands, queue, overview presets, sidebar filter & shortcuts', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-parity-ui-'));
     const dataDir = path.join(tmpDir, 'appdata');
     const repoDir = createTempGitRepo(tmpDir, 'payments-api', {
@@ -68,7 +68,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await expect(page.getByText('Trust Workspace Folder?')).toBeVisible();
       await page.getByRole('button', { name: 'Trust & Attach' }).click();
 
-      // TC-12: Slash command autocomplete (/plan)
+      // Slash command autocomplete (/plan)
       const promptInput = page.getByLabel('Prompt input');
       await promptInput.fill('/pl');
       const slashOption = page.getByRole('option', { name: /\/plan/i });
@@ -76,7 +76,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await promptInput.press('Enter');
       await expect(promptInput).toHaveValue('/plan ');
 
-      // TC-11: @ workspace file mention autocomplete
+      // @ workspace file mention autocomplete
       await promptInput.fill('/plan Audit @auth');
       const mentionOption = page.getByRole('option', { name: /@src\/auth\.ts/i });
       await expect(mentionOption).toBeVisible();
@@ -92,7 +92,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await page.getByRole('button', { name: 'Approve' }).click();
       await expect(page.getByText(/Echo: \/plan Audit @src\/auth\.ts/)).toBeVisible();
 
-      // TC-16: New Task draft mode
+      // New Task draft mode
       await page.getByRole('button', { name: 'New Conversation', exact: true }).click();
       await expect(page.locator('.mg-task-view--centered')).toBeVisible();
 
@@ -101,7 +101,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByText('Approval needed')).toBeVisible();
 
-      // TC-29: Task Queue drawer enqueue + reorder + remove + auto-dispatch
+      // Task Queue drawer enqueue + reorder + remove + auto-dispatch
       await page.getByRole('button', { name: 'Add attachments or context' }).click();
       await page.getByRole('menuitem', { name: /Task Queue/i }).click();
       const queueInput = page.getByLabel('Queue prompt for Work Pro');
@@ -123,7 +123,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await page.locator('.mg-rail-subtask', { hasText: 'Update release notes' }).click();
       await expect(page.getByText(/Echo: Update release notes/)).toBeVisible();
 
-      // TC-17: Cross-level sidebar filter
+      // Cross-level sidebar filter
       await page.getByRole('button', { name: 'Filter conversations' }).click();
       const filterInput = page.getByLabel('Filter sidebar conversations');
       await filterInput.fill('payments-api');
@@ -133,7 +133,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await filterInput.fill('');
       await page.getByRole('button', { name: 'Filter conversations' }).click();
 
-      // TC-30 & TC-31: Overview Grid + Workspace Preset save & launch
+      // Overview Grid + Workspace Preset save & launch
       await page.getByRole('button', { name: 'Overview' }).click();
       await expect(page.getByText('Overview (2 accounts)')).toBeVisible();
       await page.getByLabel('Workspace preset name').fill('Morning Stack');
@@ -143,7 +143,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await page.getByRole('button', { name: 'Launch Preset' }).click();
       await expect(page.getByLabel('Prompt input')).toBeVisible();
 
-      // TC-39: Keyboard Shortcuts modal open & Escape close
+      // Keyboard Shortcuts modal open & Escape close
       const modKey = process.platform === 'darwin' ? 'Meta' : 'Control';
       await page.keyboard.press(`${modKey}+/`);
       await expect(page.getByRole('dialog')).toBeVisible();
@@ -155,7 +155,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
     }
   });
 
-  test('TC-18/25/26: Parallel worktree isolation, Code Editor save/live diff & conflict rollback', async () => {
+  test('Parallel worktree isolation, Code Editor save/live diff & conflict rollback', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-parity-wt-'));
     const dataDir = path.join(tmpDir, 'appdata');
     const repoDir = createTempGitRepo(tmpDir, 'shared-monorepo', {
@@ -189,7 +189,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await page.getByLabel('New account label').fill('Account Two');
       await page.getByRole('button', { name: 'Add & Sign In' }).click();
 
-      // TC-18: Attach same repo on both accounts and run parallel tasks
+      // Attach same repo on both accounts and run parallel tasks
       for (const [idx, label] of ['Account One', 'Account Two'].entries()) {
         await page.locator('.mg-account-item', { hasText: label }).click();
         await page.getByRole('button', { name: `Connect folder for ${label}` }).click();
@@ -207,7 +207,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       const wtDirs = fs.readdirSync(worktreesDir);
       expect(wtDirs.length).toBe(2);
 
-      // TC-26: Open Code Editor on Account Two, open src/config.ts tab, edit via Monaco & Save
+      // Open Code Editor on Account Two, open src/config.ts tab, edit via Monaco & Save
       await page.getByRole('button', { name: 'Code Editor' }).click();
       await expect(page.getByText('Code Editor: Task for Account Two')).toBeVisible();
       await page.locator('.mg-diff-file-btn', { hasText: 'src/config.ts' }).click();
@@ -232,7 +232,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
       await expect(page.locator('.monaco-diff-editor')).toContainText(/timeoutMs/);
       await expect(page.locator('.monaco-diff-editor')).toContainText(/5000/);
 
-      // TC-25: Mutate base repo src/config.ts externally -> Approve & Apply must reject conflict safely
+      // Mutate base repo src/config.ts externally -> Approve & Apply must reject conflict safely
       fs.writeFileSync(path.join(repoDir, 'src/config.ts'), 'export const timeoutMs = 9999;\n');
       execFileSync('git', ['add', 'src/config.ts'], { cwd: repoDir });
       execFileSync('git', ['commit', '-m', 'external base change'], { cwd: repoDir });

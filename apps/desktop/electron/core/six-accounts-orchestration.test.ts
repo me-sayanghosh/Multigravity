@@ -9,7 +9,7 @@ import { AppCore } from './app-core.js';
 
 const ACCOUNT_COUNT = 6;
 
-describe('6-account concurrent task orchestration and resume (FR3)', () => {
+describe('6-account concurrent task orchestration and resume', () => {
   it('runs 6 concurrent account engines on isolated worktrees and supports stop + resume across restart', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-six-'));
     const repoDir = path.join(tmp, 'repo');

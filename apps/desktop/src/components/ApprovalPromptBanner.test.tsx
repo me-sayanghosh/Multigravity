@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ApprovalPromptBanner } from './ApprovalPromptBanner';
 
-describe('ApprovalPromptBanner (FR8)', () => {
+describe('ApprovalPromptBanner', () => {
   it('renders high-risk delete command with Approve, Reject, and Inspect/Edit buttons', () => {
     const html = renderToStaticMarkup(
       <ApprovalPromptBanner

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { AppCore } from '../core/app-core.js';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 
-describe('Parallel task worktree isolation (FR9)', () => {
+describe('Parallel task worktree isolation', () => {
   it('gives two parallel accounts separate editable worktrees on the same repo without overwriting each other', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-parallel-wt-'));
     const repoDir = path.join(tmp, 'shared-repo');

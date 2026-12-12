@@ -19,7 +19,7 @@ interface TurnMeterState {
 }
 
 /**
- * Tracks live per-turn, per-folder-read, and per-account token usage (FR11)
+ * Tracks live per-turn, per-folder-read, and per-account token usage
  * and reconciles against engine-reported usage metrics.
  */
 export class TokenMeterService {

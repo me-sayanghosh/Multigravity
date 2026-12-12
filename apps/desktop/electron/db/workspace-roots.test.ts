@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { AppCore } from '../core/app-core.js';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 
-describe('WorkspaceRootRepository (FR7)', () => {
+describe('WorkspaceRootRepository', () => {
   it('persists multiple editable and read-only folders per task with ignore patterns', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-roots-'));
     const core = new AppCore({ dataDir, adapter: new MockEngineAdapter() });

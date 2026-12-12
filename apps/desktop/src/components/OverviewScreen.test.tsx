@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ACCOUNT_STATUSES, type Account, type Task } from '@multigravity/shared';
 import { OverviewScreen, computeOverviewFocusIndex } from './OverviewScreen';
 
-describe('OverviewScreen (FR12)', () => {
+describe('OverviewScreen', () => {
   it('renders live cards for 1-6 accounts with status, task, effort, token meter, and quick Stop/Open', () => {
     const accounts: Account[] = ACCOUNT_STATUSES.map((status, idx) => ({
       id: `acc-${idx + 1}`,

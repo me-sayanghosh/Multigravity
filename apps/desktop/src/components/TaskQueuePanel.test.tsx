@@ -15,7 +15,7 @@ const makeItem = (id: string, title: string, position: number): QueuedTaskItem =
   createdAt: position + 1,
 });
 
-describe('TaskQueuePanel (FR14)', () => {
+describe('TaskQueuePanel', () => {
   it('renders ordered queue items with move up/down, cancel, and enqueue controls', () => {
     const items = [makeItem('q1', 'First queued task', 0), makeItem('q2', 'Second queued task', 1)];
     const html = renderToStaticMarkup(

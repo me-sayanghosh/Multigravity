@@ -5,7 +5,7 @@ import { simpleGit } from 'simple-git';
 import { describe, expect, it } from 'vitest';
 import { collectWorktreeDiff } from './diff-collector.js';
 
-describe('GitDiffCollector (FR8)', () => {
+describe('GitDiffCollector', () => {
   it('detects added, modified, and deleted files in a task worktree with accurate diffs', async () => {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-diff-'));
     try {
