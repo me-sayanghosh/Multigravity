@@ -96,24 +96,6 @@
   margin: 0 auto 10px;
 }
 
-.mg-ag-stage-aura {
-  position: absolute;
-  left: -48px;
-  right: -48px;
-  top: -72px;
-  height: 260px;
-  border-radius: 48px;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(circle at 20% 45%, var(--mg-ag-aura-blue), transparent 55%),
-    radial-gradient(circle at 52% 25%, var(--mg-ag-aura-coral), transparent 52%),
-    radial-gradient(circle at 82% 55%, var(--mg-ag-aura-amber), transparent 55%),
-    radial-gradient(circle at 68% 85%, var(--mg-ag-aura-green), transparent 50%);
-  filter: blur(40px);
-  animation: mg-ag-aura-breathe 9s ease-in-out infinite;
-}
-
 .mg-ag-stage-top-row {
   position: relative;
   z-index: 2;
@@ -200,8 +182,6 @@
   font-size: 11px;
   color: var(--text-muted);
 }
-
-.mg-ag-account-pill,
 .mg-ag-signin-pill {
   display: inline-flex;
   align-items: center;
@@ -226,13 +206,6 @@
 
 .mg-ag-signin-pill:hover {
   background: var(--tone-active-bg);
-}
-
-.mg-ag-account-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tone-success-fg);
 }
 
 .mg-ag-onboarding-banner {
@@ -352,12 +325,6 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-}
-
-.mg-history-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .mg-history-search-wrap {
@@ -621,12 +588,6 @@
     padding: 16px 4px 28px;
   }
 
-  .mg-ag-stage-aura {
-    left: -16px;
-    right: -16px;
-    height: 190px;
-  }
-
   .mg-worktree-drawer {
     flex-wrap: wrap;
     gap: 8px;
@@ -646,7 +607,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mg-ag-centered-stage,
-  .mg-ag-stage-aura,
   .mg-ag-project-menu,
   .mg-worktree-popover,
   .mg-ag-onboarding-banner,
