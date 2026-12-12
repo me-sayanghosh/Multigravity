@@ -67,6 +67,7 @@ test.describe('Welcome Sign-In Onboarding & Persistence E2E', () => {
       // 4. Removing the last account returns cleanly to the Welcome Sign-In screen
       await page2.getByRole('button', { name: 'Accounts' }).click();
       await page2.getByRole('button', { name: 'Remove' }).first().click();
+      await page2.getByRole('button', { name: 'Remove account' }).click();
       await expect(page2.getByTestId('welcome-signin-screen')).toBeVisible();
     } finally {
       await app2.close();
