@@ -12,6 +12,10 @@ All notable changes across the **MultiGravity** implementation are documented be
 - **Search bar** on Overview, Scheduled Tasks and Conversation History (also on Skills, Plugins and Accounts).
 - **Skills** section: paste a GitHub link to install; skills live once in the app data folder and every account profile is pointed at them, so all current and future accounts can use them.
 - **Plugins** section: install / enable / disable / uninstall `agy` plugins on all accounts at once with per-account error reporting.
+- **Plugins marketplace:** Marketplace and Installed tabs fed by the catalogs Antigravity caches (featured card, sections, details). Add installs a SHA-256 verified package on every account, even ones that cannot resolve the marketplace by name.
+- **Projects sidebar:** chats are grouped by project folder across all accounts (account chip on each chat) with a view menu for Group by Project/Account, Sort by, Running only and which account new chats use.
+- **Home screen:** greeting with the Antigravity mark, account and folder chips; the decorative gradient was removed.
+- **Automations** replace the demo-only Scheduled Tasks: hourly, daily or weekly prompts stored on disk and started by a scheduler while the app is open, with Run now, per-run chat link and error reporting.
 - **Accounts page redesign:** collapsible account cards, each with its own chat history grouped by project folder.
 
 - Several conversations of the same account now run in parallel (one engine process per task, like Antigravity). The account badge reflects the most urgent sibling task (approval needed > running > done), and stopping one task leaves the others untouched.

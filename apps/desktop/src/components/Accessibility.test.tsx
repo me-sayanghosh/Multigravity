@@ -29,7 +29,7 @@ import { ModelAndEffortPicker } from './ModelAndEffortPicker';
 import { OverviewScreen } from './OverviewScreen';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
 import { QrPairingModal } from './QrPairingModal';
-import { ScheduledTasksScreen } from './ScheduledTasksScreen';
+import { AutomationsScreen } from './AutomationsScreen';
 import { ShortcutHelpModal } from './ShortcutHelpModal';
 import { StatusBadge } from './StatusBadge';
 import { TaskQueuePanel } from './TaskQueuePanel';
@@ -458,9 +458,20 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
     expect(historyHtml).toContain('aria-label="Conversation History"');
     expect(historyHtml).toContain('aria-label="Search conversations"');
 
-    const schedHtml = renderToStaticMarkup(<ScheduledTasksScreen />);
-    expect(schedHtml).toContain('aria-label="Scheduled Tasks"');
-    expect(schedHtml).toContain('role="switch"');
+    const schedHtml = renderToStaticMarkup(
+      <AutomationsScreen
+        accounts={[]}
+        folders={[]}
+        loadAutomations={async () => []}
+        onCreate={async () => ({}) as never}
+        onSetEnabled={async () => ({}) as never}
+        onDelete={async () => {}}
+        onRunNow={async () => ({ taskId: 't' })}
+        pollMs={0}
+      />
+    );
+    expect(schedHtml).toContain('aria-label="Automations"');
+    expect(schedHtml).toContain('Create with Prompt');
 
     const welcomeHtml = renderToStaticMarkup(
       <WelcomeSignInScreen

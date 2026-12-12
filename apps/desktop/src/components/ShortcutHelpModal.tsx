@@ -12,7 +12,7 @@ export const KEYBOARD_SHORTCUTS: readonly ShortcutRow[] = [
   { keys: '⌘/Ctrl + N', description: 'Start a New Conversation' },
   { keys: 'Alt + ← / →', description: 'Go Back or Forward between views' },
   { keys: '⌘/Ctrl + Shift + Y', description: 'Open Conversation History' },
-  { keys: '⌘/Ctrl + Shift + T', description: 'Open Scheduled Tasks' },
+  { keys: '⌘/Ctrl + Shift + T', description: 'Open Automations' },
   { keys: '⌘/Ctrl + Shift + O', description: 'Open Multi-Account Overview' },
   { keys: '⌘/Ctrl + ,', description: 'Open Accounts & Settings' },
   { keys: '⌘/Ctrl + D', description: 'Review Diff for active task' },

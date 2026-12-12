@@ -10,7 +10,7 @@ export interface ScreenSearchBarProps {
   children?: React.ReactNode;
 }
 
-/** Shared search strip used under the header of Overview, Scheduled Tasks and Conversation History. */
+/** Shared search strip used under the header of Overview, Automations and Conversation History. */
 export function ScreenSearchBar({
   value,
   onChange,

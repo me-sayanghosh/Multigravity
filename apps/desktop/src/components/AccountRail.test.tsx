@@ -222,7 +222,7 @@ describe('AccountRail', () => {
 
     expect(html).toContain('New Conversation');
     expect(html).toContain('Conversation History');
-    expect(html).toContain('Scheduled Tasks');
+    expect(html).toContain('Automations');
     expect(html).toContain('Overview');
     expect(html).toContain('No accounts connected yet.');
     expect(html).toContain('Settings');

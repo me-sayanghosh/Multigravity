@@ -285,7 +285,7 @@ export function AccountRail({
           onClick={() => onNavigate('scheduled')}
         >
           <Clock size={14} aria-hidden="true" />
-          <span>Scheduled Tasks</span>
+          <span>Automations</span>
         </button>
         <button
           type="button"

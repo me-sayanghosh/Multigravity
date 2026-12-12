@@ -55,12 +55,17 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
       await page.getByRole('menuitemradio', { name: 'Local' }).click();
       await expect(page.getByRole('button', { name: /Execution target: Local/i })).toBeVisible();
 
-      // 4. Navigate to Conversation History and Scheduled Tasks, and verify Back/Forward arrows
+      // 4. Navigate to Conversation History and Automations, and verify Back/Forward arrows
       await page.getByRole('button', { name: 'Conversation History' }).click();
       await expect(page.getByRole('heading', { name: 'Conversation History' })).toBeVisible();
 
-      await page.getByRole('button', { name: 'Scheduled Tasks' }).click();
-      await expect(page.getByRole('heading', { name: 'Scheduled Tasks' })).toBeVisible();
+      await page.getByRole('button', { name: 'Automations' }).click();
+      await expect(page.getByRole('heading', { name: 'Automations' })).toBeVisible();
+      await expect(page.getByText('No automations yet')).toBeVisible();
+      await page.getByRole('button', { name: 'Create with Prompt' }).click();
+      await page.getByLabel('Automation prompt').fill('Summarize yesterday’s commits');
+      await page.getByRole('button', { name: 'Create automation' }).click();
+      await expect(page.getByText('Summarize yesterday’s commits').first()).toBeVisible();
       const firstSwitch = page.getByRole('switch').first();
       const initialChecked = await firstSwitch.getAttribute('aria-checked');
       await firstSwitch.click();
@@ -72,7 +77,7 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
       await page.getByRole('button', { name: 'Go back' }).click();
       await expect(page.getByRole('heading', { name: 'Conversation History' })).toBeVisible();
       await page.getByRole('button', { name: 'Go forward' }).click();
-      await expect(page.getByRole('heading', { name: 'Scheduled Tasks' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Automations' })).toBeVisible();
 
       // 5. Add a second account via Accounts Settings and verify centered stage
       await page.getByRole('button', { name: 'Accounts' }).click();

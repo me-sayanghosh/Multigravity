@@ -19,7 +19,7 @@ import { ConversationHistoryScreen } from './components/ConversationHistoryScree
 import { DiffReview } from './components/DiffReview';
 import { EngineCompatibilityModal } from './components/EngineCompatibilityModal';
 import { OverviewScreen } from './components/OverviewScreen';
-import { ScheduledTasksScreen } from './components/ScheduledTasksScreen';
+import { AutomationsScreen } from './components/AutomationsScreen';
 import { PluginsScreen } from './components/PluginsScreen';
 import { SkillsScreen } from './components/SkillsScreen';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
@@ -482,7 +482,7 @@ export function App() {
             {activeScreen === 'history' ? (
               <strong>Conversation History</strong>
             ) : activeScreen === 'scheduled' ? (
-              <strong>Scheduled Tasks</strong>
+              <strong>Automations</strong>
             ) : activeScreen === 'skills' ? (
               <strong>Skills</strong>
             ) : activeScreen === 'plugins' ? (
@@ -588,14 +588,43 @@ export function App() {
           }}
         />
       ) : activeScreen === 'scheduled' ? (
-        <ScheduledTasksScreen
-          onRunTaskNow={(prompt) => {
-            if (!activeAccount) {
-              setActiveScreen('accounts');
-              return;
-            }
+        <AutomationsScreen
+          accounts={accounts.map((a) => ({ id: a.id, label: a.label }))}
+          folders={[
+            ...new Map(
+              allProjects.map((p) => [
+                p.folderPath,
+                p.displayName || getFolderDisplayName(p.folderPath),
+              ])
+            ),
+          ].map(([path, label]) => ({ path, label }))}
+          loadAutomations={() => window.multigravity?.listAutomations() ?? Promise.resolve([])}
+          onCreate={async (input) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.createAutomation(input);
+          }}
+          onSetEnabled={async (id, enabled) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.updateAutomation(id, { enabled });
+          }}
+          onDelete={async (id) => {
+            await window.multigravity?.deleteAutomation(id);
+          }}
+          onRunNow={async (id) => {
+            const bridge = window.multigravity;
+            if (!bridge) throw new Error('Desktop bridge unavailable');
+            return bridge.runAutomationNow(id);
+          }}
+          onOpenTask={(taskId) => {
+            const owner = accounts.find((acc) =>
+              (tasksByAccount[acc.id] ?? []).some((t) => t.id === taskId)
+            );
+            if (!owner) return;
+            selectAccount(owner.id);
+            selectTask(owner.id, taskId);
             setActiveScreen('task');
-            void handleCreateAndSend(prompt, DEFAULT_MODEL_ID, 'medium');
           }}
         />
       ) : activeScreen === 'plugins' ? (
