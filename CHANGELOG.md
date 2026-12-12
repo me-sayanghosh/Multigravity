@@ -6,6 +6,14 @@ All notable changes across the **MultiGravity** implementation are documented be
 
 ### Added
 
+- **No account limit:** the 6-account cap is gone; add 10, 20 or more Antigravity accounts.
+- **Top bar** now reads `folder / chat name`; the green engine badge, `agy` version, corner Shortcuts button and the account pill above the composer were removed (shortcuts live in Settings, Cmd+/ still opens the cheat sheet).
+- **Chat names** are a readable summary of the first prompt instead of a raw 48-character slice.
+- **Search bar** on Overview, Scheduled Tasks and Conversation History (also on Skills, Plugins and Accounts).
+- **Skills** section: paste a GitHub link to install; skills live once in the app data folder and every account profile is pointed at them, so all current and future accounts can use them.
+- **Plugins** section: install / enable / disable / uninstall `agy` plugins on all accounts at once with per-account error reporting.
+- **Accounts page redesign:** collapsible account cards, each with its own chat history grouped by project folder.
+
 - Several conversations of the same account now run in parallel (one engine process per task, like Antigravity). The account badge reflects the most urgent sibling task (approval needed > running > done), and stopping one task leaves the others untouched.
 
 ### Fixed

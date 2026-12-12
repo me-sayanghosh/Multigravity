@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Pencil, RefreshCw, Terminal, Trash2, UserPlus } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { RefreshCw, Terminal, UserPlus } from 'lucide-react';
 import {
   DEFAULT_APP_SETTINGS,
   type Account,
@@ -8,14 +8,18 @@ import {
   type EngineHealthStatus,
   type PairedDevice,
   type RemoteBridgeStatus,
+  type Task,
   type RemotePairingPayload,
   type UpdateStatePayload,
 } from '@multigravity/shared';
 import { PairedDevicesSettings } from './PairedDevicesSettings';
-import { StatusBadge } from './StatusBadge';
+import { AccountCard } from './AccountCard';
+import { matchesSearch, ScreenSearchBar } from './ScreenSearchBar';
 
 interface AccountsSettingsProps {
   accounts: Account[];
+  tasksByAccount?: Record<string, Task[]>;
+  onOpenTask?: (accountId: string, taskId: string) => void;
   engineHealth: EngineHealthStatus | null;
   settings?: AppSettings;
   updateState?: UpdateStatePayload | null;
@@ -42,6 +46,8 @@ interface AccountsSettingsProps {
 
 export function AccountsSettings({
   accounts,
+  tasksByAccount = {},
+  onOpenTask,
   engineHealth,
   settings = DEFAULT_APP_SETTINGS,
   updateState = null,
@@ -75,6 +81,31 @@ export function AccountsSettings({
   const [error, setError] = useState<string | null>(null);
 
   const cliMissing = engineHealth !== null && !engineHealth.installed;
+
+  const [query, setQuery] = useState('');
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () => new Set(accounts.slice(0, 1).map((a) => a.id))
+  );
+  const hasChatMatch = (acc: Account) =>
+    (tasksByAccount[acc.id] ?? []).some((t) => matchesSearch(query, t.title));
+  const visibleAccounts = useMemo(
+    () =>
+      accounts.filter(
+        (acc) =>
+          matchesSearch(query, acc.label) ||
+          (tasksByAccount[acc.id] ?? []).some((t) => matchesSearch(query, t.title, acc.label))
+      ),
+    [accounts, tasksByAccount, query]
+  );
+  const allExpanded =
+    visibleAccounts.length > 0 && visibleAccounts.every((a) => expandedIds.has(a.id));
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
@@ -188,89 +219,57 @@ export function AccountsSettings({
         </button>
       </form>
 
+      {accounts.length > 0 && (
+        <ScreenSearchBar
+          value={query}
+          onChange={setQuery}
+          label="Search accounts"
+          placeholder="Search accounts or their chats..."
+          resultCount={visibleAccounts.length}
+        >
+          <button
+            type="button"
+            className="mg-btn mg-btn--ghost mg-btn--compact"
+            onClick={() =>
+              setExpandedIds(allExpanded ? new Set() : new Set(visibleAccounts.map((a) => a.id)))
+            }
+          >
+            {allExpanded ? 'Collapse all' : 'Expand all'}
+          </button>
+        </ScreenSearchBar>
+      )}
+
       <div className="mg-account-cards">
         {accounts.length === 0 ? (
           <div className="mg-rail-empty">
             No accounts configured. Add as many Google AI Pro accounts as you need above.
           </div>
+        ) : visibleAccounts.length === 0 ? (
+          <div className="mg-rail-empty">No accounts or chats match “{query.trim()}”.</div>
         ) : (
-          accounts.map((acc) => {
-            const isEditing = editingId === acc.id;
-            const isBusy = busyId === acc.id;
-            return (
-              <article key={acc.id} className="mg-card">
-                <div className="mg-card-row">
-                  <div className="mg-card-info">
-                    {isEditing ? (
-                      <div className="mg-inline-edit">
-                        <input
-                          type="text"
-                          className="mg-input"
-                          aria-label={`Rename ${acc.label}`}
-                          value={editingLabel}
-                          onChange={(e) => setEditingLabel(e.target.value)}
-                        />
-                        <button
-                          type="button"
-                          className="mg-btn mg-btn--primary"
-                          disabled={isBusy}
-                          onClick={() => void handleSaveRename(acc.id)}
-                        >
-                          Save
-                        </button>
-                        <button type="button" className="mg-btn" onClick={() => setEditingId(null)}>
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <strong>{acc.label}</strong>
-                        <span className="mg-pill">
-                          {acc.authMethod === 'oauth-business' ? 'Business' : 'Google'}
-                        </span>
-                        <StatusBadge status={acc.status} />
-                      </>
-                    )}
-                  </div>
-                  <div className="mg-card-actions">
-                    <button
-                      type="button"
-                      className="mg-btn"
-                      disabled={isBusy}
-                      onClick={() => {
-                        setEditingId(acc.id);
-                        setEditingLabel(acc.label);
-                      }}
-                    >
-                      <Pencil size={13} aria-hidden="true" />
-                      <span>Rename</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="mg-btn"
-                      disabled={isBusy || cliMissing}
-                      onClick={() => void handleAction(acc.id, () => onReauthAccount(acc.id))}
-                    >
-                      <RefreshCw size={13} aria-hidden="true" />
-                      <span>Re-authenticate</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="mg-btn mg-btn--danger"
-                      disabled={isBusy}
-                      onClick={() => void handleAction(acc.id, () => onRemoveAccount(acc.id))}
-                    >
-                      <Trash2 size={13} aria-hidden="true" />
-                      <span>Remove</span>
-                    </button>
-                  </div>
-                </div>
-                <div className="mg-muted mg-text-sm">
-                  Profile: <code>{acc.profileFolder}</code>
-                </div>
-              </article>
-            );
-          })
+          visibleAccounts.map((acc) => (
+            <AccountCard
+              key={acc.id}
+              account={acc}
+              tasks={tasksByAccount[acc.id] ?? []}
+              expanded={expandedIds.has(acc.id) || (query.trim().length > 0 && hasChatMatch(acc))}
+              busy={busyId === acc.id}
+              cliMissing={cliMissing}
+              editing={editingId === acc.id}
+              editingLabel={editingLabel}
+              onToggle={() => toggleExpanded(acc.id)}
+              onOpenTask={(accountId, taskId) => onOpenTask?.(accountId, taskId)}
+              onStartRename={() => {
+                setEditingId(acc.id);
+                setEditingLabel(acc.label);
+              }}
+              onChangeRename={setEditingLabel}
+              onSaveRename={() => void handleSaveRename(acc.id)}
+              onCancelRename={() => setEditingId(null)}
+              onReauth={() => void handleAction(acc.id, () => onReauthAccount(acc.id))}
+              onRemove={() => void handleAction(acc.id, () => onRemoveAccount(acc.id))}
+            />
+          ))
         )}
       </div>
 

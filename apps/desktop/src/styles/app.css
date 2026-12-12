@@ -2849,3 +2849,132 @@ a:focus-visible,
   flex-direction: row;
   align-items: flex-start;
 }
+
+/* ---- Accounts page: collapsible account cards with per-account history ---- */
+.mg-account-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mg-account-card {
+  padding: 0;
+  overflow: hidden;
+}
+.mg-account-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.mg-account-card-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mg-account-card-toggle:focus-visible {
+  outline: 2px solid var(--mg-focus, #6ea8fe);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.mg-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(110, 168, 254, 0.16);
+  color: #9cc2ff;
+}
+.mg-account-card-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: 6px;
+}
+.mg-account-card-sub {
+  font-size: 11.5px;
+}
+.mg-account-card-edit {
+  flex: 1;
+}
+.mg-account-history {
+  padding: 4px 14px 14px 54px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mg-account-history-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+}
+.mg-account-history-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+}
+.mg-account-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mg-account-history-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mg-account-history-row:hover,
+.mg-account-history-row:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+}
+.mg-account-history-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-account-history-time {
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.mg-account-history-empty {
+  margin: 8px 0 0;
+}
+.mg-account-history-more {
+  align-self: flex-start;
+  font-size: 12px;
+}
+.mg-account-profile {
+  word-break: break-all;
+}

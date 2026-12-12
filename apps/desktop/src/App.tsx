@@ -635,6 +635,11 @@ export function App() {
       ) : activeScreen === 'accounts' ? (
         <AccountsSettings
           accounts={accounts}
+          tasksByAccount={tasksByAccount}
+          onOpenTask={(accountId, taskId) => {
+            selectTask(accountId, taskId);
+            setActiveScreen('task');
+          }}
           engineHealth={engineHealth}
           settings={settings}
           updateState={updateState}
