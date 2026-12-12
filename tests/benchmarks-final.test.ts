@@ -6,7 +6,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import WsWebSocket from 'ws';
-import { MAX_ACCOUNTS, type AppEvent, type Message } from '@multigravity/shared';
+import { type AppEvent, type Message } from '@multigravity/shared';
 import { AppCore } from '../apps/desktop/electron/core/app-core.js';
 import { RemoteBridge } from '../apps/desktop/electron/core/remote-bridge.js';
 import { computeVariancePercent } from '../apps/desktop/electron/core/token-meter.js';
@@ -21,6 +21,8 @@ import {
 import { PwaRelayClient, type WebSocketLike } from '../apps/pwa/src/lib/relayClient.js';
 import { createRelayServer, type RelayServer } from '../apps/relay/src/index.js';
 import { useRemoteStore, type RemoteSnapshotPayload } from '../apps/pwa/src/store/remoteStore.js';
+
+const ACCOUNT_COUNT = 6;
 
 async function waitFor(predicate: () => boolean, timeoutMs = 4500): Promise<void> {
   const started = Date.now();
@@ -61,7 +63,7 @@ describe('Final PRD Performance & Accuracy Benchmark Suite', () => {
     // 2. 6-account concurrent execution isolation
     const accounts = [];
     const tasks = [];
-    for (let i = 0; i < MAX_ACCOUNTS; i++) {
+    for (let i = 0; i < ACCOUNT_COUNT; i++) {
       const acc = await core.addAccount(`Bench Account ${i + 1}`);
       accounts.push(acc);
       const task = await core.createTask({
@@ -80,7 +82,7 @@ describe('Final PRD Performance & Accuracy Benchmark Suite', () => {
     const sixAgentsStart = performance.now();
     await Promise.all(tasks.map((t, idx) => core.sendPrompt(t.id, `Benchmark prompt ${idx + 1}`)));
     const sixAgentsMs = performance.now() - sixAgentsStart;
-    expect(core.supervisor.activeCount()).toBe(MAX_ACCOUNTS);
+    expect(core.supervisor.activeCount()).toBe(ACCOUNT_COUNT);
     for (const acc of accounts) {
       expect(core.accounts.getById(acc.id)?.status).toBe('done');
     }
@@ -88,7 +90,7 @@ describe('Final PRD Performance & Accuracy Benchmark Suite', () => {
     // 3. UI responsiveness under 6 simultaneous active agents (< 100ms batch + virtualized render)
     useAppStore.getState().reset();
     const batchEvents: AppEvent[] = [];
-    for (let a = 0; a < MAX_ACCOUNTS; a++) {
+    for (let a = 0; a < ACCOUNT_COUNT; a++) {
       for (let e = 0; e < 100; e++) {
         batchEvents.push({
           type: 'message:delta',

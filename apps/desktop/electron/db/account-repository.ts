@@ -3,7 +3,6 @@ import type { DatabaseSync } from 'node:sqlite';
 import {
   getFolderDisplayName,
   isAccountAuthMethod,
-  MAX_ACCOUNTS,
   type Account,
   type AccountAuthMethod,
   type AccountProject,
@@ -58,13 +57,6 @@ export class AccountRepository {
     profileFolder: string;
     authMethod?: AccountAuthMethod;
   }): Account {
-    const countRow = this.db.prepare('SELECT COUNT(*) AS count FROM accounts').get() as {
-      count: number;
-    };
-    if (countRow.count >= MAX_ACCOUNTS) {
-      throw new Error(`Maximum of ${MAX_ACCOUNTS} accounts reached.`);
-    }
-
     const trimmedLabel = input.label.trim();
     if (!trimmedLabel) {
       throw new Error('Account label cannot be empty.');

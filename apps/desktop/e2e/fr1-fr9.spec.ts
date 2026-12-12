@@ -42,7 +42,7 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
         .getByRole('button', { name: 'Continue with Google' })
         .click();
       await expect(page.getByTestId('ipc-status')).toContainText('agy 1.5.19');
-      await expect(page.locator('.mg-rail-summary')).toContainText('1/6 accounts');
+      await expect(page.locator('.mg-rail-summary')).toContainText('1 account');
 
       await page.getByRole('button', { name: 'Accounts' }).click();
       await page.getByRole('button', { name: 'Rename' }).first().click();
@@ -52,7 +52,7 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
 
       await page.getByLabel('New account label').fill('Client A');
       await page.getByRole('button', { name: 'Add & Sign In' }).click();
-      await expect(page.locator('.mg-rail-summary')).toContainText('2/6 accounts');
+      await expect(page.locator('.mg-rail-summary')).toContainText('2 accounts');
 
       // Switch to Work Pro from rail
       await page.locator('.mg-account-item', { hasText: 'Work Pro' }).click();

@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Pencil, RefreshCw, Terminal, Trash2, UserPlus } from 'lucide-react';
 import {
   DEFAULT_APP_SETTINGS,
-  MAX_ACCOUNTS,
   type Account,
   type AccountAuthMethod,
   type AppSettings,
@@ -75,13 +74,12 @@ export function AccountsSettings({
   const [diagMessage, setDiagMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const atLimit = accounts.length >= MAX_ACCOUNTS;
   const cliMissing = engineHealth !== null && !engineHealth.installed;
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
     const label = newLabel.trim();
-    if (!label || atLimit || busyId) return;
+    if (!label || busyId) return;
     setError(null);
     setBusyId('__add__');
     try {
@@ -125,9 +123,7 @@ export function AccountsSettings({
     <section className="mg-panel" aria-label="Accounts settings">
       <div className="mg-panel-header">
         <div>
-          <h1 className="mg-task-title">
-            Accounts ({accounts.length}/{MAX_ACCOUNTS})
-          </h1>
+          <h1 className="mg-task-title">Accounts ({accounts.length})</h1>
           <p className="mg-muted">
             Each account signs in through Google&apos;s own flow inside an isolated profile folder.
             No passwords or tokens are stored by MultiGravity.
@@ -167,20 +163,16 @@ export function AccountsSettings({
           type="text"
           className="mg-input"
           aria-label="New account label"
-          placeholder={
-            atLimit
-              ? `Limit of ${MAX_ACCOUNTS} accounts reached`
-              : 'Account label (e.g. Work Pro, Client A)'
-          }
+          placeholder="Account label (e.g. Work Pro, Client A)"
           value={newLabel}
-          disabled={atLimit || cliMissing || busyId !== null}
+          disabled={cliMissing || busyId !== null}
           onChange={(e) => setNewLabel(e.target.value)}
         />
         <select
           className="mg-select"
           aria-label="Account sign-in type"
           value={newAuthMethod}
-          disabled={atLimit || cliMissing || busyId !== null}
+          disabled={cliMissing || busyId !== null}
           onChange={(e) => setNewAuthMethod(e.target.value as AccountAuthMethod)}
         >
           <option value="oauth-personal">Google (Personal)</option>
@@ -189,7 +181,7 @@ export function AccountsSettings({
         <button
           type="submit"
           className="mg-btn mg-btn--primary"
-          disabled={!newLabel.trim() || atLimit || cliMissing || busyId !== null}
+          disabled={!newLabel.trim() || cliMissing || busyId !== null}
         >
           <UserPlus size={14} aria-hidden="true" />
           <span>{busyId === '__add__' ? 'Signing in via browser...' : 'Add & Sign In'}</span>
@@ -199,7 +191,7 @@ export function AccountsSettings({
       <div className="mg-account-cards">
         {accounts.length === 0 ? (
           <div className="mg-rail-empty">
-            No accounts configured. Add up to {MAX_ACCOUNTS} Google AI Pro accounts above.
+            No accounts configured. Add as many Google AI Pro accounts as you need above.
           </div>
         ) : (
           accounts.map((acc) => {

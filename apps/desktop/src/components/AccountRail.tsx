@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  MAX_ACCOUNTS,
   getFolderDisplayName,
   type Account,
   type AccountProject,
@@ -241,7 +240,7 @@ export function AccountRail({
       <div className="mg-rail-summary" aria-live="polite">
         <span className="mg-rail-summary-label">
           <span>
-            {accounts.length}/{MAX_ACCOUNTS} accounts
+            {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
           </span>
           {totalRunning > 0 && (
             <span className="mg-rail-running-count">· {totalRunning} running</span>

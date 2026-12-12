@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { MAX_ACCOUNTS, type Account } from '@multigravity/shared';
+import { type Account } from '@multigravity/shared';
 import { AccountsSettings } from './AccountsSettings';
+
+const ACCOUNT_COUNT = 6;
 
 describe('AccountsSettings', () => {
   it('shows guided agy install wizard when CLI is missing', () => {
@@ -26,8 +28,8 @@ describe('AccountsSettings', () => {
     expect(html).toContain('https://antigravity.google/cli/install.sh');
   });
 
-  it('renders account cards and disables adding when 6 accounts are reached', () => {
-    const accounts: Account[] = Array.from({ length: MAX_ACCOUNTS }, (_, i) => ({
+  it('renders account cards with no add limit', () => {
+    const accounts: Account[] = Array.from({ length: ACCOUNT_COUNT }, (_, i) => ({
       id: `acc-${i + 1}`,
       label: `Account ${i + 1}`,
       profileFolder: `/tmp/p-${i + 1}`,
@@ -54,8 +56,8 @@ describe('AccountsSettings', () => {
       />
     );
 
-    expect(html).toContain('Accounts (6/6)');
-    expect(html).toContain('Limit of 6 accounts reached');
+    expect(html).toContain('Accounts (6)');
+    expect(html).not.toContain('Limit of');
     expect(html).toContain('Account sign-in type');
     expect(html).toContain('Business');
     expect(html).toContain('Re-authenticate');

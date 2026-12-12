@@ -35,7 +35,7 @@ test.describe('Welcome Sign-In Onboarding & Persistence E2E', () => {
       // 2. Sign in with "Use Business Account"
       await welcome.getByRole('button', { name: 'Use Business Account' }).click();
       await expect(page1.locator('.mg-task-view--centered')).toBeVisible();
-      await expect(page1.locator('.mg-rail-summary')).toContainText('1/6 accounts');
+      await expect(page1.locator('.mg-rail-summary')).toContainText('1 account');
       await expect(page1.locator('.mg-account-item', { hasText: 'Enterprise User' })).toBeVisible();
 
       // Verify Business badge in Accounts Settings

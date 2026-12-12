@@ -47,7 +47,7 @@ describe('AccountRail', () => {
       />
     );
 
-    expect(html).toContain('6/6 accounts');
+    expect(html).toContain('6 accounts');
     expect(html).toContain('1 running');
     expect(html).toContain('aria-current="page"');
 

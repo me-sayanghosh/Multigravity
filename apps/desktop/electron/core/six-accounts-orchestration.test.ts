@@ -3,9 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { simpleGit } from 'simple-git';
 import { describe, expect, it } from 'vitest';
-import { MAX_ACCOUNTS, type Account, type Task } from '@multigravity/shared';
+import { type Account, type Task } from '@multigravity/shared';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
+
+const ACCOUNT_COUNT = 6;
 
 describe('6-account concurrent task orchestration and resume (FR3)', () => {
   it('runs 6 concurrent account engines on isolated worktrees and supports stop + resume across restart', async () => {
@@ -27,7 +29,7 @@ describe('6-account concurrent task orchestration and resume (FR3)', () => {
       const accounts: Account[] = [];
       const tasks: Task[] = [];
 
-      for (let i = 0; i < MAX_ACCOUNTS; i++) {
+      for (let i = 0; i < ACCOUNT_COUNT; i++) {
         const acc = await core1.addAccount(`Account ${i + 1}`);
         accounts.push(acc);
         const task = await core1.createTask({

@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MAX_ACCOUNTS } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from './migrations.js';
 import {
   AccountProjectRepository,
@@ -14,13 +13,15 @@ import {
 } from './repositories.js';
 import { openSqliteDatabase } from './sqlite.js';
 
+const ACCOUNT_COUNT = 6;
+
 describe('SQLite repositories', () => {
-  it('enforces 6-account cap, unique labels, and cascade cleanup', () => {
+  it('enforces unique labels with no account cap, and cascade cleanup', () => {
     const conn = openSqliteDatabase(':memory:');
     conn.runMigrations(ALL_MIGRATIONS);
     const accounts = new AccountRepository(conn.db);
 
-    for (let i = 1; i <= MAX_ACCOUNTS; i++) {
+    for (let i = 1; i <= ACCOUNT_COUNT; i++) {
       accounts.create({
         id: `acc-${i}`,
         label: `Account ${i}`,
@@ -30,22 +31,22 @@ describe('SQLite repositories', () => {
     }
 
     const list = accounts.list();
-    expect(list).toHaveLength(MAX_ACCOUNTS);
+    expect(list).toHaveLength(ACCOUNT_COUNT);
     expect(list[0]?.authMethod).toBe('oauth-personal');
     expect(list[1]?.authMethod).toBe('oauth-business');
-    expect(() =>
-      accounts.create({
-        id: 'acc-7',
-        label: 'Account 7',
-        profileFolder: '/tmp/profiles/acc-7',
-      })
-    ).toThrow(/Maximum of 6/);
+    // No hard account cap: a 7th (and 20th) account is accepted
+    accounts.create({
+      id: 'acc-7',
+      label: 'Account 7',
+      profileFolder: '/tmp/profiles/acc-7',
+    });
+    expect(accounts.list()).toHaveLength(ACCOUNT_COUNT + 1);
 
     const renamed = accounts.rename('acc-1', 'Work Primary');
     expect(renamed.label).toBe('Work Primary');
 
     accounts.remove('acc-6');
-    expect(accounts.list()).toHaveLength(5);
+    expect(accounts.list()).toHaveLength(ACCOUNT_COUNT);
     conn.close();
   });
 

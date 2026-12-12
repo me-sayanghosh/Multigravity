@@ -27,7 +27,6 @@ import {
   getErrorMessage,
   isAccountAuthMethod,
   isGenericAccountLabel,
-  MAX_ACCOUNTS,
 } from '@multigravity/shared';
 import { ALL_MIGRATIONS } from '../db/migrations.js';
 import {
@@ -368,10 +367,6 @@ export class AppCore {
 
   async addAccount(label?: string, options?: AddAccountOptions): Promise<Account> {
     const existingAccounts = this.accounts.list();
-    if (existingAccounts.length >= MAX_ACCOUNTS) {
-      throw new Error(`Maximum of ${MAX_ACCOUNTS} accounts reached.`);
-    }
-
     const authMethod: AccountAuthMethod =
       options?.authMethod && isAccountAuthMethod(options.authMethod)
         ? options.authMethod

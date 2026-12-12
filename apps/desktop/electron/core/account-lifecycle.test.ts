@@ -2,9 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MAX_ACCOUNTS, type Account } from '@multigravity/shared';
+import { type Account } from '@multigravity/shared';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
+
+const ACCOUNT_COUNT = 6;
 
 describe('Account lifecycle rules (FR1, FR2)', () => {
   it('enforces 6-account cap, case-insensitive unique labels, reauth, and full cleanup on remove', async () => {
@@ -13,11 +15,16 @@ describe('Account lifecycle rules (FR1, FR2)', () => {
 
     try {
       const created: Account[] = [];
-      for (let i = 1; i <= MAX_ACCOUNTS; i++) {
+      for (let i = 1; i <= ACCOUNT_COUNT; i++) {
         created.push(await core.addAccount(`Account ${i}`));
       }
 
-      await expect(core.addAccount('Account 7')).rejects.toThrow(/Maximum of 6/);
+      // There is no account cap: users with 20+ Antigravity accounts can add them all
+      for (let i = ACCOUNT_COUNT + 1; i <= 20; i++) {
+        created.push(await core.addAccount(`Account ${i}`));
+      }
+      expect(core.accounts.list()).toHaveLength(20);
+      for (const extra of created.splice(ACCOUNT_COUNT)) await core.removeAccount(extra.id);
 
       // Remove one to test duplicate label & rename & reauth
       await core.removeAccount(created[5]!.id);

@@ -2,9 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MAX_ACCOUNTS, type Account, type Task } from '@multigravity/shared';
+import { type Account, type Task } from '@multigravity/shared';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
+
+const ACCOUNT_COUNT = 6;
 
 const tempDirs: string[] = [];
 
@@ -29,7 +31,7 @@ describe('6-Account Concurrency & Fault-Isolation Stress Test', () => {
     try {
       const accounts: Account[] = [];
       const tasks: Task[] = [];
-      for (let i = 0; i < MAX_ACCOUNTS; i++) {
+      for (let i = 0; i < ACCOUNT_COUNT; i++) {
         const acc = await core.addAccount(`Account ${i + 1}`);
         accounts.push(acc);
         const task = await core.createTask({
@@ -65,7 +67,7 @@ describe('6-Account Concurrency & Fault-Isolation Stress Test', () => {
       );
 
       // Healthy accounts 3..5 completed cleanly with zero cross-account message leakage
-      for (let i = 3; i < MAX_ACCOUNTS; i++) {
+      for (let i = 3; i < ACCOUNT_COUNT; i++) {
         const accId = accounts[i]!.id;
         const tId = tasks[i]!.id;
         expect(core.accounts.getById(accId)?.status).toBe('done');
@@ -73,7 +75,7 @@ describe('6-Account Concurrency & Fault-Isolation Stress Test', () => {
         const msgs = core.listMessages(tId);
         expect(msgs.some((m) => m.content.includes(`[${accId}]`))).toBe(true);
         expect(msgs.some((m) => m.content.includes(`Stress prompt ${i + 1}`))).toBe(true);
-        for (let other = 0; other < MAX_ACCOUNTS; other++) {
+        for (let other = 0; other < ACCOUNT_COUNT; other++) {
           if (other !== i) {
             expect(msgs.some((m) => m.content.includes(`[${accounts[other]!.id}]`))).toBe(false);
           }

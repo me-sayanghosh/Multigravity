@@ -4,9 +4,11 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { simpleGit } from 'simple-git';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MAX_ACCOUNTS, type Account, type Task } from '@multigravity/shared';
+import { type Account, type Task } from '@multigravity/shared';
 import { MockEngineAdapter } from '../engine/mock-adapter.js';
 import { AppCore } from './app-core.js';
+
+const ACCOUNT_COUNT = 6;
 
 const tempDirs: string[] = [];
 
@@ -43,12 +45,12 @@ describe('Gate 3 Readiness Checklist', () => {
     try {
       const onboardStart = performance.now();
       const accounts: Account[] = [];
-      for (let i = 0; i < MAX_ACCOUNTS; i++) {
+      for (let i = 0; i < ACCOUNT_COUNT; i++) {
         accounts.push(await core.addAccount(`Gate3-Acc-${i + 1}`));
       }
       const onboardMs = performance.now() - onboardStart;
       expect(onboardMs).toBeLessThan(120_000);
-      expect(new Set(accounts.map((a) => a.profileFolder)).size).toBe(MAX_ACCOUNTS);
+      expect(new Set(accounts.map((a) => a.profileFolder)).size).toBe(ACCOUNT_COUNT);
 
       const tasks: Task[] = [];
       for (const acc of accounts) {
