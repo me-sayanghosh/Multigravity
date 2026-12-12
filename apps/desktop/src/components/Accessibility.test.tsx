@@ -163,6 +163,7 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
 
     const railHtml = renderToStaticMarkup(
       <AccountRail
+        defaultGroupBy="account"
         accounts={[account]}
         tasksByAccount={{ 'acc-1': [task] }}
         activeAccountId="acc-1"
@@ -350,6 +351,7 @@ describe('Accessibility & Non-Color-Only Status Enforcement', () => {
 
     const treeRailHtml = renderToStaticMarkup(
       <AccountRail
+        defaultGroupBy="account"
         accounts={[
           {
             id: 'acc-1',

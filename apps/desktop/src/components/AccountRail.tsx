@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -9,7 +9,7 @@ import {
   FolderPlus,
   History,
   LayoutGrid,
-  ListFilter,
+  SlidersHorizontal,
   MessageSquare,
   Plus,
   Search,
@@ -26,6 +26,18 @@ import {
 import { formatRelativeTime } from '../lib/formatRelativeTime';
 import type { ActiveScreen } from '../store/appStore';
 import { StatusBadge } from './StatusBadge';
+import { groupTasksAcrossAccounts, RailProjects, type RailSortBy } from './RailProjects';
+
+export type RailGroupBy = 'project' | 'account';
+
+function readPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const v = window.localStorage.getItem(key);
+    return allowed.includes(v as T) ? (v as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 interface AccountRailProps {
   accounts: Account[];
@@ -45,6 +57,8 @@ interface AccountRailProps {
   onNavigate: (screen: ActiveScreen) => void;
   onOpenSettings?: () => void;
   settingsOpen?: boolean;
+  /** Layout used when the user has no saved preference. */
+  defaultGroupBy?: RailGroupBy;
 }
 
 export function computeRailFocusIndex(
@@ -158,7 +172,40 @@ export function AccountRail({
   onNavigate,
   onOpenSettings,
   settingsOpen = false,
+  defaultGroupBy = 'project',
 }: AccountRailProps) {
+  const [groupBy, setGroupBy] = useState<RailGroupBy>(() =>
+    readPref<RailGroupBy>('mg.rail.groupBy', ['project', 'account'], defaultGroupBy)
+  );
+  const [sortBy, setSortBy] = useState<RailSortBy>(() =>
+    readPref<RailSortBy>('mg.rail.sortBy', ['recent', 'name'], 'recent')
+  );
+  const [runningOnly, setRunningOnly] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('mg.rail.groupBy', groupBy);
+      window.localStorage.setItem('mg.rail.sortBy', sortBy);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [groupBy, sortBy]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menuOpen]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [taskFilter, setTaskFilter] = useState('');
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
@@ -191,6 +238,17 @@ export function AccountRail({
   };
 
   const normalizedFilter = taskFilter.trim().toLowerCase();
+  const projectGroups = useMemo(
+    () =>
+      groupTasksAcrossAccounts(accounts, projectsByAccount, tasksByAccount, {
+        filter: taskFilter,
+        sortBy,
+        runningOnly,
+      }),
+    [accounts, projectsByAccount, tasksByAccount, taskFilter, sortBy, runningOnly]
+  );
+  const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? accounts[0] ?? null;
+  const activeFolder = activeAccountId ? (activeProjectByAccount[activeAccountId] ?? null) : null;
 
   return (
     <div className="mg-rail-body">
@@ -257,9 +315,13 @@ export function AccountRail({
 
       <div className="mg-rail-summary" aria-live="polite">
         <span className="mg-rail-summary-label">
-          <span>
-            {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
-          </span>
+          {groupBy === 'project' ? (
+            <span>Projects</span>
+          ) : (
+            <span>
+              {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
+            </span>
+          )}
           {totalRunning > 0 && (
             <span className="mg-rail-running-count">· {totalRunning} running</span>
           )}
@@ -277,22 +339,110 @@ export function AccountRail({
                 if (searchOpen) setTaskFilter('');
               }}
             >
-              {searchOpen ? (
-                <Search size={12} aria-hidden="true" />
-              ) : (
-                <ListFilter size={12} aria-hidden="true" />
-              )}
+              <Search size={12} aria-hidden="true" />
             </button>
           )}
-          <button
-            type="button"
-            className="mg-rail-mini-btn"
-            aria-label="Add account"
-            title="Manage accounts"
-            onClick={() => onNavigate('accounts')}
-          >
-            <FolderPlus size={12} aria-hidden="true" />
-          </button>
+          {groupBy === 'project' && activeAccount && onConnectFolder ? (
+            <button
+              type="button"
+              className="mg-rail-mini-btn"
+              aria-label="Connect project folder"
+              title={`Connect a project folder to ${activeAccount.label}`}
+              onClick={() => onConnectFolder(activeAccount.id)}
+            >
+              <FolderPlus size={12} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="mg-rail-mini-btn"
+              aria-label="Add account"
+              title="Manage accounts"
+              onClick={() => onNavigate('accounts')}
+            >
+              <FolderPlus size={12} aria-hidden="true" />
+            </button>
+          )}
+          <span className="mg-rail-menu-wrap" ref={menuRef}>
+            <button
+              type="button"
+              className={`mg-rail-mini-btn ${menuOpen ? 'mg-rail-mini-btn--active' : ''}`}
+              aria-label="Sidebar view options"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              title="View options"
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <SlidersHorizontal size={12} aria-hidden="true" />
+            </button>
+            {menuOpen && (
+              <div className="mg-rail-menu" role="menu" aria-label="Sidebar view options">
+                <div className="mg-rail-menu-row">
+                  <span>Group by</span>
+                  <span className="mg-rail-menu-seg" role="group" aria-label="Group by">
+                    {(['project', 'account'] as const).map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={groupBy === g}
+                        className={groupBy === g ? 'is-on' : ''}
+                        onClick={() => setGroupBy(g)}
+                      >
+                        {g === 'project' ? 'Project' : 'Account'}
+                      </button>
+                    ))}
+                  </span>
+                </div>
+                <div className="mg-rail-menu-row">
+                  <span>Sort by</span>
+                  <span className="mg-rail-menu-seg" role="group" aria-label="Sort by">
+                    {(['recent', 'name'] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={sortBy === k}
+                        className={sortBy === k ? 'is-on' : ''}
+                        onClick={() => setSortBy(k)}
+                      >
+                        {k === 'recent' ? 'Recent' : 'Name'}
+                      </button>
+                    ))}
+                  </span>
+                </div>
+                <label className="mg-rail-menu-row mg-rail-menu-check">
+                  <span>Running only</span>
+                  <input
+                    type="checkbox"
+                    checked={runningOnly}
+                    onChange={(e) => setRunningOnly(e.target.checked)}
+                  />
+                </label>
+                {accounts.length > 1 && (
+                  <div className="mg-rail-menu-accounts">
+                    <span className="mg-rail-menu-heading">New chats use</span>
+                    {accounts.map((acc) => (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={activeAccount?.id === acc.id}
+                        className={activeAccount?.id === acc.id ? 'is-on' : ''}
+                        onClick={() => {
+                          onSelectAccount(acc.id);
+                          setMenuOpen(false);
+                        }}
+                      >
+                        <span>{acc.label}</span>
+                        <StatusBadge status={acc.status} compact />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </span>
         </span>
       </div>
 
@@ -310,10 +460,38 @@ export function AccountRail({
       <nav
         ref={listRef}
         className="mg-rail-list"
-        aria-label="Accounts"
+        aria-label={groupBy === 'project' ? 'Projects' : 'Accounts'}
         onKeyDown={handleListKeyDown}
       >
-        {accounts.length === 0 ? (
+        {accounts.length > 0 && groupBy === 'project' ? (
+          <RailProjects
+            groups={projectGroups}
+            accounts={accounts}
+            activeAccountId={activeAccountId}
+            activeTaskId={activeTaskId}
+            activeFolderPath={activeFolder}
+            taskScreenActive={activeScreen === 'task'}
+            forceExpand={Boolean(normalizedFilter) || runningOnly}
+            onOpenTask={(accountId, taskId) => {
+              onSelectAccount(accountId);
+              onSelectTask?.(accountId, taskId);
+              onNavigate('task');
+            }}
+            onOpenFolder={(accountId, folderPath) => {
+              if (onSelectFolder) onSelectFolder(accountId, folderPath);
+              else onSelectAccount(accountId);
+              onNavigate('task');
+            }}
+            onNewInFolder={(accountId, folderPath) => {
+              if (onNewTaskInFolder) onNewTaskInFolder(accountId, folderPath);
+              else onNewTask?.(accountId);
+              onNavigate('task');
+            }}
+            onConnectFolder={
+              activeAccount && onConnectFolder ? () => onConnectFolder(activeAccount.id) : undefined
+            }
+          />
+        ) : accounts.length === 0 ? (
           <div className="mg-rail-empty">
             <p style={{ margin: 0 }}>No accounts connected yet.</p>
             <button

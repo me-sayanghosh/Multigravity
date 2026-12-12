@@ -8,6 +8,7 @@ import {
   type Task,
 } from '@multigravity/shared';
 import { AccountRail, groupAccountTasksByFolder } from './AccountRail';
+import { groupTasksAcrossAccounts, pickAccountForGroup } from './RailProjects';
 
 describe('AccountRail', () => {
   it('renders every account with label, icon+text status badge, active state, and task counts', () => {
@@ -38,6 +39,7 @@ describe('AccountRail', () => {
 
     const html = renderToStaticMarkup(
       <AccountRail
+        defaultGroupBy="account"
         accounts={accounts}
         tasksByAccount={tasksByAccount}
         activeAccountId="acc-2"
@@ -79,6 +81,7 @@ describe('AccountRail', () => {
 
     const html = renderToStaticMarkup(
       <AccountRail
+        defaultGroupBy="account"
         accounts={[account]}
         tasksByAccount={{ 'acc-1': tasks }}
         activeAccountId="acc-1"
@@ -163,6 +166,7 @@ describe('AccountRail', () => {
 
     const html = renderToStaticMarkup(
       <AccountRail
+        defaultGroupBy="account"
         accounts={accounts}
         projectsByAccount={projectsByAccount}
         tasksByAccount={tasksByAccount}
@@ -205,6 +209,7 @@ describe('AccountRail', () => {
   it('always displays Antigravity App sidebar actions even with zero accounts', () => {
     const html = renderToStaticMarkup(
       <AccountRail
+        defaultGroupBy="account"
         accounts={[]}
         tasksByAccount={{}}
         activeAccountId={null}
@@ -222,5 +227,86 @@ describe('AccountRail', () => {
     expect(html).toContain('No accounts connected yet.');
     expect(html).toContain('Settings');
     expect(html).toContain('Accounts');
+  });
+});
+
+describe('AccountRail projects view', () => {
+  const mkTask = (
+    id: string,
+    title: string,
+    createdAt: number,
+    projectFolder: string | null,
+    state = 'done'
+  ) => ({ id, title, createdAt, updatedAt: createdAt, projectFolder, state }) as unknown as Task;
+  const acct = (id: string, label: string) =>
+    ({ id, label, status: 'idle', profileFolder: `/p/${id}` }) as unknown as Account;
+  const accounts = [acct('a', 'Work Pro'), acct('b', 'Side Hustle')];
+  const tasksByAccount = {
+    a: [mkTask('1', 'Fix login', 30, '/dev/api'), mkTask('2', 'Loose idea', 5, null)],
+    b: [
+      mkTask('3', 'Add billing', 40, '/dev/api', 'running'),
+      mkTask('4', 'Landing page', 20, '/dev/web'),
+    ],
+  };
+
+  it('merges folders across accounts and orders by most recent chat', () => {
+    const groups = groupTasksAcrossAccounts(accounts, {}, tasksByAccount);
+    expect(groups.map((g) => g.displayName)).toEqual(['api', 'web', 'General']);
+    expect(groups[0]?.entries.map((e) => e.task.title)).toEqual(['Add billing', 'Fix login']);
+    expect(groups[0]?.entries.map((e) => e.accountId)).toEqual(['b', 'a']);
+  });
+
+  it('filters by chat title or folder, sorts by name and supports running-only', () => {
+    expect(
+      groupTasksAcrossAccounts(accounts, {}, tasksByAccount, { filter: 'billing' }).map(
+        (g) => g.displayName
+      )
+    ).toEqual(['api']);
+    expect(
+      groupTasksAcrossAccounts(accounts, {}, tasksByAccount, { filter: 'web' })[0]?.entries
+    ).toHaveLength(1);
+    expect(
+      groupTasksAcrossAccounts(accounts, {}, tasksByAccount, { sortBy: 'name' })[0]?.entries.map(
+        (e) => e.task.title
+      )
+    ).toEqual(['Add billing', 'Fix login']);
+    const running = groupTasksAcrossAccounts(accounts, {}, tasksByAccount, { runningOnly: true });
+    expect(running.map((g) => g.entries.map((e) => e.task.title))).toEqual([['Add billing']]);
+  });
+
+  it('keeps connected folders visible even with no chats', () => {
+    const groups = groupTasksAcrossAccounts(
+      accounts,
+      { a: [{ folderPath: '/dev/empty', displayName: 'empty' } as unknown as AccountProject] },
+      {}
+    );
+    expect(groups.map((g) => g.displayName)).toEqual(['empty']);
+  });
+
+  it('renders the Projects header, chat rows with account chips and no account list by default', () => {
+    const html = renderToStaticMarkup(
+      <AccountRail
+        accounts={accounts}
+        tasksByAccount={tasksByAccount}
+        activeAccountId="a"
+        activeScreen="task"
+        onSelectAccount={() => {}}
+        onNavigate={() => {}}
+      />
+    );
+    expect(html).toContain('>Projects<');
+    expect(html).toContain('Add billing');
+    expect(html).toContain('aria-label="Account Side Hustle"');
+    expect(html).not.toContain('mg-account-item');
+    expect(html).toContain('aria-label="Sidebar view options"');
+  });
+
+  it('picks the active account for a folder it belongs to, else the folder owner', () => {
+    const [group] = groupTasksAcrossAccounts(accounts, {}, tasksByAccount);
+    expect(pickAccountForGroup(group!, 'a', 'a')).toBe('a');
+    const web = groupTasksAcrossAccounts(accounts, {}, tasksByAccount).find(
+      (g) => g.displayName === 'web'
+    )!;
+    expect(pickAccountForGroup(web, 'a', 'a')).toBe('b');
   });
 });

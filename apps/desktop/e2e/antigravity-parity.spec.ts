@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { _electron as electron, expect, test } from '@playwright/test';
+import { firstWindowAccountView } from './helpers';
 
 function createTempGitRepo(baseDir: string, name: string, files: Record<string, string>): string {
   const repoDir = path.join(baseDir, name);
@@ -46,7 +47,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
     });
 
     try {
-      const page = await app.firstWindow();
+      const page = await firstWindowAccountView(app);
       await page
         .getByTestId('welcome-signin-screen')
         .getByRole('button', { name: 'Continue with Google' })
@@ -176,7 +177,7 @@ test.describe('Antigravity Parity E2E Workflows', () => {
     });
 
     try {
-      const page = await app.firstWindow();
+      const page = await firstWindowAccountView(app);
       await page
         .getByTestId('welcome-signin-screen')
         .getByRole('button', { name: 'Continue with Google' })

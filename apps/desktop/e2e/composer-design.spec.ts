@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
+import { firstWindowAccountView } from './helpers';
 
 const PNG_1X1_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -24,7 +25,7 @@ test.describe('Antigravity Composer Design & Capabilities E2E', () => {
     });
 
     try {
-      const page = await app.firstWindow();
+      const page = await firstWindowAccountView(app);
       await page
         .getByTestId('welcome-signin-screen')
         .getByRole('button', { name: 'Continue with Google' })

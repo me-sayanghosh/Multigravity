@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { _electron as electron, expect, test } from '@playwright/test';
+import { firstWindowAccountView } from './helpers';
 
 test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
   test('onboards 2 accounts, attaches git folder, handles approval & diff review end-to-end', async () => {
@@ -34,7 +35,7 @@ test.describe('MultiGravity Desktop E2E (FR1–FR9)', () => {
     });
 
     try {
-      const page = await app.firstWindow();
+      const page = await firstWindowAccountView(app);
 
       // FR1: Complete first-run Welcome sign-in via browser OAuth mock, then add a 2nd account
       await page

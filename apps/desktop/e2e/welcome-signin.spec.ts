@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
+import { firstWindowAccountView } from './helpers';
 
 test.describe('Welcome Sign-In Onboarding & Persistence E2E', () => {
   test('supports troubleshooting drawer, Business Account sign-in, session persistence on restart, and sign-out back to Welcome', async () => {
@@ -20,7 +21,7 @@ test.describe('Welcome Sign-In Onboarding & Persistence E2E', () => {
     });
 
     try {
-      const page1 = await app1.firstWindow();
+      const page1 = await firstWindowAccountView(app1);
       const welcome = page1.getByTestId('welcome-signin-screen');
       await expect(welcome).toBeVisible();
 
@@ -59,7 +60,7 @@ test.describe('Welcome Sign-In Onboarding & Persistence E2E', () => {
     });
 
     try {
-      const page2 = await app2.firstWindow();
+      const page2 = await firstWindowAccountView(app2);
       await expect(page2.getByTestId('welcome-signin-screen')).toHaveCount(0);
       await expect(page2.locator('.mg-account-item', { hasText: 'Enterprise User' })).toBeVisible();
 

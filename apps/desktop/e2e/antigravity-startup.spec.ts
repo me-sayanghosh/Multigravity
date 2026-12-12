@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
+import { firstWindowAccountView } from './helpers';
 
 test.describe('Antigravity Desktop App Startup E2E', () => {
   test('opens full-screen Welcome Sign-In on fresh launch, signs in via Google, and enters centered workspace', async () => {
@@ -19,7 +20,7 @@ test.describe('Antigravity Desktop App Startup E2E', () => {
     });
 
     try {
-      const page = await app.firstWindow();
+      const page = await firstWindowAccountView(app);
       expect(page.url()).toMatch(/^file:\/\//);
       expect(page.url()).not.toContain('localhost');
 

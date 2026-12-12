@@ -192,6 +192,7 @@ describe('useKeyboardNavigation & AccountRail keyboard navigation', () => {
     };
     const html = renderToStaticMarkup(
       <AccountRail
+        defaultGroupBy="account"
         accounts={accounts}
         tasksByAccount={tasksByAccount}
         activeAccountId="acc-1"

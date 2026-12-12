@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
+import { firstWindowAccountView } from './helpers';
 
 test.describe('Settings Modal Navigation, Controls & Persistence E2E', () => {
   test('opens Settings from bottom-left rail, configures all sections, and persists across restart', async () => {
@@ -20,7 +21,7 @@ test.describe('Settings Modal Navigation, Controls & Persistence E2E', () => {
     });
 
     try {
-      const page = await app1.firstWindow();
+      const page = await firstWindowAccountView(app1);
       await page
         .getByTestId('welcome-signin-screen')
         .getByRole('button', { name: 'Continue with Google' })
@@ -92,7 +93,7 @@ test.describe('Settings Modal Navigation, Controls & Persistence E2E', () => {
     });
 
     try {
-      const page2 = await app2.firstWindow();
+      const page2 = await firstWindowAccountView(app2);
       await expect(page2.locator('html')).toHaveAttribute('data-theme', 'light');
 
       await page2.getByTestId('rail-settings-btn').click();
