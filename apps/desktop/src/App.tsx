@@ -469,6 +469,13 @@ export function App() {
           onConnectFolder={(accId) => void handleConnectFolderForAccount(accId)}
           onDisconnectFolder={(accId, fp) => void handleDisconnectAccountFolder(accId, fp)}
           onSelectTask={selectTask}
+          taskActions={{
+            rename: (taskId, title) => window.multigravity?.renameTask(taskId, title),
+            setPinned: (taskId, pinned) => window.multigravity?.setTaskPinned(taskId, pinned),
+            setArchived: (taskId, archived) =>
+              window.multigravity?.setTaskArchived(taskId, archived),
+            remove: (taskId) => window.multigravity?.deleteTask(taskId),
+          }}
           onNewTask={selectNewTask}
           onNewTaskInFolder={selectNewTaskInFolder}
           onNavigate={setActiveScreen}

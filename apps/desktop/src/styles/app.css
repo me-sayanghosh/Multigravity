@@ -3337,3 +3337,143 @@ a:focus-visible,
   font-size: 12px;
   color: #ff8a8a;
 }
+
+/* ---- Chat rows: actions menu, rename, pin ---- */
+.mg-rail-task-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.mg-rail-task-row .mg-rail-subtask {
+  flex: 1;
+  min-width: 0;
+}
+.mg-rail-task-more {
+  position: absolute;
+  right: 4px;
+  opacity: 0;
+  background: var(--bg-rail, #161616);
+}
+.mg-rail-task-row:hover .mg-rail-task-more,
+.mg-rail-task-row:focus-within .mg-rail-task-more,
+.mg-rail-task-row--menu .mg-rail-task-more {
+  opacity: 1;
+}
+.mg-rail-task-row:hover .mg-task-count,
+.mg-rail-task-row:hover .mg-task-live-dot,
+.mg-rail-task-row:hover .mg-rail-acct-chip {
+  opacity: 0;
+}
+.mg-rail-task-menu {
+  top: calc(100% - 2px);
+  right: 4px;
+  width: 190px;
+}
+.mg-rail-task-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mg-rail-task-menu > button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.mg-rail-menu-danger {
+  color: #ff8a8a !important;
+}
+.mg-rail-confirm {
+  padding: 8px;
+}
+.mg-rail-confirm p {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.mg-rail-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.mg-rail-row-error {
+  padding: 4px 8px;
+  font-size: 11.5px;
+  color: #ff8a8a;
+}
+.mg-rail-rename-input {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.mg-rail-pin-icon {
+  flex-shrink: 0;
+  opacity: 0.6;
+  margin-right: 4px;
+}
+.mg-rail-subtask {
+  display: flex;
+  align-items: center;
+}
+
+/* ---- Resizable sidebar ---- */
+.mg-rail {
+  position: relative;
+}
+.mg-rail-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+  z-index: 30;
+  touch-action: none;
+}
+.mg-rail-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: transparent;
+  transition: background 120ms;
+}
+.mg-rail-resizer:hover::after,
+.mg-rail-resizer:focus-visible::after,
+.mg-shell--resizing .mg-rail-resizer::after {
+  background: rgba(110, 168, 254, 0.7);
+  width: 2px;
+}
+.mg-rail-resizer:focus-visible {
+  outline: none;
+}
+.mg-shell--resizing {
+  transition: none;
+  user-select: none;
+  cursor: col-resize;
+}
+.mg-rail {
+  overflow-x: hidden;
+}
+.mg-rail-resizer {
+  right: 0;
+  width: 6px;
+}
+.mg-rail-resizer::after {
+  left: auto;
+  right: 0;
+}
+.mg-rail-subtask-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

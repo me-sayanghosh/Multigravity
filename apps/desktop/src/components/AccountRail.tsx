@@ -23,9 +23,9 @@ import {
   type AccountProject,
   type Task,
 } from '@multigravity/shared';
-import { formatRelativeTime } from '../lib/formatRelativeTime';
 import type { ActiveScreen } from '../store/appStore';
 import { StatusBadge } from './StatusBadge';
+import { RailTaskRow, type RailTaskActions } from './RailTaskRow';
 import { groupTasksAcrossAccounts, RailProjects, type RailSortBy } from './RailProjects';
 
 export type RailGroupBy = 'project' | 'account';
@@ -57,6 +57,7 @@ interface AccountRailProps {
   onNavigate: (screen: ActiveScreen) => void;
   onOpenSettings?: () => void;
   settingsOpen?: boolean;
+  taskActions?: RailTaskActions;
   /** Layout used when the user has no saved preference. */
   defaultGroupBy?: RailGroupBy;
 }
@@ -172,6 +173,7 @@ export function AccountRail({
   onNavigate,
   onOpenSettings,
   settingsOpen = false,
+  taskActions,
   defaultGroupBy = 'project',
 }: AccountRailProps) {
   const [groupBy, setGroupBy] = useState<RailGroupBy>(() =>
@@ -181,6 +183,7 @@ export function AccountRail({
     readPref<RailSortBy>('mg.rail.sortBy', ['recent', 'name'], 'recent')
   );
   const [runningOnly, setRunningOnly] = useState(false);
+  const [archivedOnly, setArchivedOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -244,8 +247,9 @@ export function AccountRail({
         filter: taskFilter,
         sortBy,
         runningOnly,
+        archived: archivedOnly ? 'only' : 'hide',
       }),
-    [accounts, projectsByAccount, tasksByAccount, taskFilter, sortBy, runningOnly]
+    [accounts, projectsByAccount, tasksByAccount, taskFilter, sortBy, runningOnly, archivedOnly]
   );
   const activeAccount = accounts.find((a) => a.id === activeAccountId) ?? accounts[0] ?? null;
   const activeFolder = activeAccountId ? (activeProjectByAccount[activeAccountId] ?? null) : null;
@@ -419,6 +423,14 @@ export function AccountRail({
                     onChange={(e) => setRunningOnly(e.target.checked)}
                   />
                 </label>
+                <label className="mg-rail-menu-row mg-rail-menu-check">
+                  <span>Archived only</span>
+                  <input
+                    type="checkbox"
+                    checked={archivedOnly}
+                    onChange={(e) => setArchivedOnly(e.target.checked)}
+                  />
+                </label>
                 {accounts.length > 1 && (
                   <div className="mg-rail-menu-accounts">
                     <span className="mg-rail-menu-heading">New chats use</span>
@@ -471,7 +483,9 @@ export function AccountRail({
             activeTaskId={activeTaskId}
             activeFolderPath={activeFolder}
             taskScreenActive={activeScreen === 'task'}
-            forceExpand={Boolean(normalizedFilter) || runningOnly}
+            forceExpand={Boolean(normalizedFilter) || runningOnly || archivedOnly}
+            actions={taskActions}
+            archivedView={archivedOnly}
             onOpenTask={(accountId, taskId) => {
               onSelectAccount(accountId);
               onSelectTask?.(accountId, taskId);
@@ -507,7 +521,9 @@ export function AccountRail({
           accounts.map((account, idx) => {
             const isAccountCurrent = account.id === activeAccountId && activeScreen === 'task';
             const accountProjects = projectsByAccount[account.id] ?? [];
-            const allAccountTasks = tasksByAccount[account.id] ?? [];
+            const allAccountTasks = (tasksByAccount[account.id] ?? [])
+              .filter((t) => Boolean(t.archivedAt) === archivedOnly)
+              .sort((a, b) => Number(Boolean(b.pinnedAt)) - Number(Boolean(a.pinnedAt)));
             const accountMatchesFilter =
               Boolean(normalizedFilter) && account.label.toLowerCase().includes(normalizedFilter);
             const groups = groupAccountTasksByFolder(
@@ -694,37 +710,19 @@ export function AccountRail({
 
                           {!folderCollapsed && visibleGroupTasks.length > 0 && onSelectTask && (
                             <div className="mg-rail-subtasks">
-                              {visibleGroupTasks.map((task) => {
-                                const taskSelected = isAccountCurrent && task.id === activeTaskId;
-                                const taskLive =
-                                  task.state === 'running' || task.state === 'waiting_approval';
-                                return (
-                                  <button
-                                    key={task.id}
-                                    type="button"
-                                    className={`mg-rail-subtask ${taskSelected ? 'mg-rail-subtask--active' : ''}`}
-                                    onClick={() => {
-                                      onSelectAccount(account.id);
-                                      onSelectTask(account.id, task.id);
-                                      onNavigate('task');
-                                    }}
-                                  >
-                                    <span className="mg-rail-subtask-title">{task.title}</span>
-                                    {taskLive ? (
-                                      <span
-                                        className="mg-task-live-dot"
-                                        aria-label={
-                                          task.state === 'waiting_approval' ? 'Waiting' : 'Running'
-                                        }
-                                      />
-                                    ) : (
-                                      <span className="mg-task-count">
-                                        {formatRelativeTime(task.createdAt, true)}
-                                      </span>
-                                    )}
-                                  </button>
-                                );
-                              })}
+                              {visibleGroupTasks.map((task) => (
+                                <RailTaskRow
+                                  key={task.id}
+                                  task={task}
+                                  selected={isAccountCurrent && task.id === activeTaskId}
+                                  actions={taskActions}
+                                  onOpen={() => {
+                                    onSelectAccount(account.id);
+                                    onSelectTask(account.id, task.id);
+                                    onNavigate('task');
+                                  }}
+                                />
+                              ))}
                               {!normalizedFilter && group.tasks.length > DEFAULT_VISIBLE_TASKS && (
                                 <button
                                   type="button"

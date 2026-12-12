@@ -16,6 +16,7 @@ All notable changes across the **MultiGravity** implementation are documented be
 - **Projects sidebar:** chats are grouped by project folder across all accounts (account chip on each chat) with a view menu for Group by Project/Account, Sort by, Running only and which account new chats use.
 - **Home screen:** greeting with the Antigravity mark, account and folder chips; the decorative gradient was removed.
 - **Automations** replace the demo-only Scheduled Tasks: hourly, daily or weekly prompts stored on disk and started by a scheduler while the app is open, with Run now, per-run chat link and error reporting.
+- **Flexible sidebar:** rename, pin, archive/restore and delete chats from a hover menu or right-click, a Pinned section, an Archived-only view, and a sidebar you can drag (or arrow-key) to any width between 220 and 520 px.
 - **Accounts page redesign:** collapsible account cards, each with its own chat history grouped by project folder.
 
 - Several conversations of the same account now run in parallel (one engine process per task, like Antigravity). The account badge reflects the most urgent sibling task (approval needed > running > done), and stopping one task leaves the others untouched.

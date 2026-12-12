@@ -8,7 +8,7 @@ import {
   type Task,
 } from '@multigravity/shared';
 import { AccountRail, groupAccountTasksByFolder } from './AccountRail';
-import { groupTasksAcrossAccounts, pickAccountForGroup } from './RailProjects';
+import { extractPinned, groupTasksAcrossAccounts, pickAccountForGroup } from './RailProjects';
 
 describe('AccountRail', () => {
   it('renders every account with label, icon+text status badge, active state, and task counts', () => {
@@ -308,5 +308,56 @@ describe('AccountRail projects view', () => {
       (g) => g.displayName === 'web'
     )!;
     expect(pickAccountForGroup(web, 'a', 'a')).toBe('b');
+  });
+});
+
+describe('chat management in the sidebar', () => {
+  const t = (id: string, extra: Record<string, unknown> = {}) =>
+    ({
+      id,
+      title: `Chat ${id}`,
+      createdAt: 10,
+      state: 'done',
+      projectFolder: '/dev/api',
+      ...extra,
+    }) as unknown as Task;
+  const acc = [{ id: 'a', label: 'Work', status: 'idle' }] as unknown as Account[];
+
+  it('hides archived chats by default and shows only them in the archived view', () => {
+    const tasks = { a: [t('1'), t('2', { archivedAt: 5 })] };
+    const normal = groupTasksAcrossAccounts(acc, {}, tasks);
+    expect(normal[0]?.entries.map((e) => e.task.id)).toEqual(['1']);
+    const archived = groupTasksAcrossAccounts(acc, {}, tasks, { archived: 'only' });
+    expect(archived[0]?.entries.map((e) => e.task.id)).toEqual(['2']);
+  });
+
+  it('moves pinned chats into their own list, newest pin first', () => {
+    const tasks = { a: [t('1'), t('2', { pinnedAt: 100 }), t('3', { pinnedAt: 200 })] };
+    const { pinned, rest } = extractPinned(groupTasksAcrossAccounts(acc, {}, tasks));
+    expect(pinned.map((e) => e.task.id)).toEqual(['3', '2']);
+    expect(rest[0]?.entries.map((e) => e.task.id)).toEqual(['1']);
+  });
+
+  it('renders row actions only when handlers are provided, and a Pinned section', () => {
+    const tasks = { a: [t('1', { pinnedAt: 100 }), t('2')] };
+    const base = {
+      accounts: acc,
+      tasksByAccount: tasks,
+      activeAccountId: 'a',
+      activeScreen: 'task' as const,
+      onSelectAccount: () => {},
+      onNavigate: () => {},
+    };
+    const without = renderToStaticMarkup(<AccountRail {...base} />);
+    expect(without).not.toContain('Actions for Chat 1');
+    const noop = async () => {};
+    const withActions = renderToStaticMarkup(
+      <AccountRail
+        {...base}
+        taskActions={{ rename: noop, setPinned: noop, setArchived: noop, remove: noop }}
+      />
+    );
+    expect(withActions).toContain('Actions for Chat 1');
+    expect(withActions).toContain('>Pinned<');
   });
 });

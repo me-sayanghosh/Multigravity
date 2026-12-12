@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, Folder, FolderPlus, MessageSquare, Plus } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderPlus,
+  MessageSquare,
+  Pin,
+  Plus,
+} from 'lucide-react';
 import {
   getFolderDisplayName,
   type Account,
   type AccountProject,
   type Task,
 } from '@multigravity/shared';
-import { formatRelativeTime } from '../lib/formatRelativeTime';
+import { RailTaskRow, type RailTaskActions } from './RailTaskRow';
 
 export type RailSortBy = 'recent' | 'name';
 
@@ -31,7 +39,13 @@ export function groupTasksAcrossAccounts(
   accounts: readonly Account[],
   projectsByAccount: Record<string, AccountProject[]>,
   tasksByAccount: Record<string, Task[]>,
-  options: { filter?: string; sortBy?: RailSortBy; runningOnly?: boolean } = {}
+  options: {
+    filter?: string;
+    sortBy?: RailSortBy;
+    runningOnly?: boolean;
+    /** 'hide' (default) drops archived chats; 'only' shows nothing else. */
+    archived?: 'hide' | 'only';
+  } = {}
 ): RailProjectGroup[] {
   const filter = (options.filter ?? '').trim().toLowerCase();
   const groups = new Map<string, RailProjectGroup>();
@@ -58,6 +72,7 @@ export function groupTasksAcrossAccounts(
     }
     for (const task of tasksByAccount[account.id] ?? []) {
       if (options.runningOnly && !isLive(task)) continue;
+      if (Boolean(task.archivedAt) !== (options.archived === 'only')) continue;
       ensure(task.projectFolder ?? null).entries.push({ task, accountId: account.id });
     }
   }
@@ -89,6 +104,23 @@ export function groupTasksAcrossAccounts(
   });
 }
 
+/** Splits pinned chats out so they can be shown in their own section above the folders. */
+export function extractPinned(groups: RailProjectGroup[]): {
+  pinned: RailTaskEntry[];
+  rest: RailProjectGroup[];
+} {
+  const pinned: RailTaskEntry[] = [];
+  const rest: RailProjectGroup[] = [];
+  for (const g of groups) {
+    const keep: RailTaskEntry[] = [];
+    for (const e of g.entries) (e.task.pinnedAt ? pinned : keep).push(e);
+    // A group that only existed for its pinned chats disappears from the folder list.
+    if (keep.length > 0 || g.folderPath !== null) rest.push({ ...g, entries: keep });
+  }
+  pinned.sort((a, b) => (b.task.pinnedAt ?? 0) - (a.task.pinnedAt ?? 0));
+  return { pinned, rest };
+}
+
 const VISIBLE = 5;
 
 export interface RailProjectsProps {
@@ -103,6 +135,9 @@ export interface RailProjectsProps {
   onOpenFolder: (accountId: string, folderPath: string | null) => void;
   onNewInFolder: (accountId: string, folderPath: string | null) => void;
   onConnectFolder?: () => void;
+  actions?: RailTaskActions;
+  /** Show the "Archived" empty state wording instead of "No chats yet". */
+  archivedView?: boolean;
 }
 
 /** Account that should own an action on a folder: the active one if it has it, else the first. */
@@ -130,17 +165,20 @@ export function RailProjects({
   onOpenFolder,
   onNewInFolder,
   onConnectFolder,
+  actions,
+  archivedView = false,
 }: RailProjectsProps) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const accountById = new Map(accounts.map((a) => [a.id, a]));
   const multi = accounts.length > 1;
   const fallback = activeAccountId ?? accounts[0]?.id ?? null;
+  const { pinned, rest } = archivedView ? { pinned: [], rest: groups } : extractPinned(groups);
 
   if (groups.length === 0) {
     return (
       <div className="mg-rail-empty">
-        <p style={{ margin: 0 }}>No chats yet.</p>
+        <p style={{ margin: 0 }}>{archivedView ? 'No archived chats.' : 'No chats yet.'}</p>
         {onConnectFolder && (
           <button type="button" className="mg-rail-connect-inline" onClick={onConnectFolder}>
             <FolderPlus size={12} aria-hidden="true" />
@@ -153,7 +191,35 @@ export function RailProjects({
 
   return (
     <>
-      {groups.map((group) => {
+      {pinned.length > 0 && (
+        <div className="mg-rail-project-group">
+          <div className="mg-rail-project-row">
+            <span className="mg-rail-project-btn mg-rail-pinned-head">
+              <Pin size={13} aria-hidden="true" className="mg-rail-project-icon" />
+              <span className="mg-rail-project-name">Pinned</span>
+            </span>
+          </div>
+          <div className="mg-rail-subtasks">
+            {pinned.map(({ task, accountId }) => {
+              const account = accountById.get(accountId);
+              return (
+                <RailTaskRow
+                  key={task.id}
+                  task={task}
+                  selected={taskScreenActive && task.id === activeTaskId}
+                  accountChip={
+                    multi && account ? account.label.slice(0, 2).toUpperCase() : undefined
+                  }
+                  accountLabel={account?.label}
+                  actions={actions}
+                  onOpen={() => onOpenTask(accountId, task.id)}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {rest.map((group) => {
         const isCollapsed = Boolean(collapsed[group.key]) && !forceExpand;
         const expandedAll = Boolean(showAll[group.key]) || forceExpand;
         const shown = expandedAll ? group.entries : group.entries.slice(0, VISIBLE);
@@ -216,33 +282,19 @@ export function RailProjects({
             {!isCollapsed && shown.length > 0 && (
               <div className="mg-rail-subtasks">
                 {shown.map(({ task, accountId }) => {
-                  const selected = taskScreenActive && task.id === activeTaskId;
                   const account = accountById.get(accountId);
                   return (
-                    <button
+                    <RailTaskRow
                       key={task.id}
-                      type="button"
-                      className={`mg-rail-subtask ${selected ? 'mg-rail-subtask--active' : ''}`}
-                      title={multi && account ? `${task.title} — ${account.label}` : task.title}
-                      onClick={() => onOpenTask(accountId, task.id)}
-                    >
-                      <span className="mg-rail-subtask-title">{task.title}</span>
-                      {multi && account && (
-                        <span className="mg-rail-acct-chip" aria-label={`Account ${account.label}`}>
-                          {account.label.slice(0, 2).toUpperCase()}
-                        </span>
-                      )}
-                      {isLive(task) ? (
-                        <span
-                          className="mg-task-live-dot"
-                          aria-label={task.state === 'waiting_approval' ? 'Waiting' : 'Running'}
-                        />
-                      ) : (
-                        <span className="mg-task-count">
-                          {formatRelativeTime(task.createdAt, true)}
-                        </span>
-                      )}
-                    </button>
+                      task={task}
+                      selected={taskScreenActive && task.id === activeTaskId}
+                      accountChip={
+                        multi && account ? account.label.slice(0, 2).toUpperCase() : undefined
+                      }
+                      accountLabel={account?.label}
+                      actions={actions}
+                      onOpen={() => onOpenTask(accountId, task.id)}
+                    />
                   );
                 })}
                 {!forceExpand && group.entries.length > VISIBLE && (
