@@ -398,3 +398,11 @@
     animation: none !important;
   }
 }
+
+.mg-welcome-wait-hint {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-muted, rgba(255, 255, 255, 0.6));
+}

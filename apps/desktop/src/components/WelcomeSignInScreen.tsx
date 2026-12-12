@@ -324,6 +324,13 @@ export function WelcomeSignInScreen({
           </button>
 
           {pendingMethod && (
+            <p className="mg-welcome-wait-hint">
+              Finish signing in with Google in your browser. MultiGravity continues on its own once
+              you&apos;re done, so you can close the browser tab.
+            </p>
+          )}
+
+          {pendingMethod && (
             <span className="mg-sr-only" role="status" aria-live="polite">
               {pendingMethod === 'oauth-business'
                 ? 'Finish Business Account sign-in in your browser.'

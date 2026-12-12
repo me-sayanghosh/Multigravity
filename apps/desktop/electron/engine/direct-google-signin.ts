@@ -161,12 +161,32 @@ export function createBrowserInterceptor(
  * Starts Google sign-in the same way the onboarding page's "Continue with Google" button does:
  * read the page's CSRF token, then call the engine's local Login RPC. The engine opens the Google
  * consent screen itself. That call stays open until sign-in finishes, so it is not awaited: it
- * only reports an immediate rejection through `onRejected`.
+ * reports its outcome through `handlers`.
  */
+export interface GoogleLoginHandlers {
+  /** The engine refused the Login call outright (before opening Google). */
+  onRejected?: (status: number) => void;
+  /** The engine finished the sign-in, successfully or not. */
+  onResult?: (result: { ok: boolean; message?: string }) => void;
+}
+
+export function parseLoginResult(body: string): { ok: boolean; message?: string } | null {
+  try {
+    const authResult = (JSON.parse(body) as { authResult?: Record<string, unknown> }).authResult;
+    if (!authResult) return null;
+    if (authResult['hasValidAuth'] === true) return { ok: true };
+    const message =
+      typeof authResult['uiMessage'] === 'string' ? authResult['uiMessage'] : undefined;
+    return { ok: false, ...(message ? { message } : {}) };
+  } catch {
+    return null;
+  }
+}
+
 export async function startGoogleLogin(
   onboardingUrl: string,
   signal?: AbortSignal,
-  onRejected?: (status: number) => void
+  handlers: GoogleLoginHandlers = {}
 ): Promise<void> {
   if (!isLocalOnboardingUrl(onboardingUrl)) {
     throw new Error('Refusing to talk to a non-local sign-in page.');
@@ -190,8 +210,13 @@ export async function startGoogleLogin(
     },
     body: '{}',
   })
-    .then((res) => {
-      if (!res.ok) onRejected?.(res.status);
+    .then(async (res) => {
+      if (!res.ok) {
+        handlers.onRejected?.(res.status);
+        return;
+      }
+      const result = parseLoginResult(await res.text());
+      if (result) handlers.onResult?.(result);
     })
     .catch(() => undefined);
 }

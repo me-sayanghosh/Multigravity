@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createBrowserInterceptor,
   isLocalOnboardingUrl,
+  parseLoginResult,
   startGoogleLogin,
 } from './direct-google-signin.js';
 
@@ -126,7 +127,7 @@ describe('startGoogleLogin', () => {
       } else res.end('<script>window.__APP_CONFIG__ = {"csrfToken":"t"};</script>');
     });
     try {
-      await startGoogleLogin(srv.url, undefined, (s) => rejected.push(s));
+      await startGoogleLogin(srv.url, undefined, { onRejected: (s) => rejected.push(s) });
       await new Promise((r) => setTimeout(r, 50));
       expect(rejected).toEqual([403]);
     } finally {
@@ -170,5 +171,17 @@ describe('startGoogleLogin', () => {
     await expect(startGoogleLogin('https://accounts.google.com/onboarding')).rejects.toThrow(
       /non-local/
     );
+  });
+});
+
+describe('parseLoginResult', () => {
+  it('reads success and failure from the Login response', () => {
+    expect(parseLoginResult('{"authResult":{"hasValidAuth":true}}')).toEqual({ ok: true });
+    expect(parseLoginResult('{"authResult":{"uiMessage":"Malformed auth code."}}')).toEqual({
+      ok: false,
+      message: 'Malformed auth code.',
+    });
+    expect(parseLoginResult('{}')).toBeNull();
+    expect(parseLoginResult('not json')).toBeNull();
   });
 });

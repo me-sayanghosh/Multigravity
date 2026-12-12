@@ -603,18 +603,76 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
         }
       });
 
+      // Finish as soon as the engine says the account is signed in, however it tells us: the
+      // `authenticate` reply, the Login call's result, or the profile's sign-in status.
+      const completeSignIn = async (known?: { email?: string; displayName?: string }) => {
+        if (settled) return;
+        let email = known?.email?.trim() || undefined;
+        let displayName = known?.displayName?.trim() || undefined;
+        if (!email) {
+          const profile = await this.getAccountProfile(profileFolder).catch(
+            () => ({}) as AccountProfileInfo
+          );
+          email = profile.email;
+          displayName = displayName ?? profile.displayName;
+        }
+        if (email && !displayName) {
+          const candidate = await resolveCandidateDisplayNameForEmail(email);
+          displayName = formatDisplayNameFromEmail(email, candidate);
+        }
+        finish({
+          authenticated: true,
+          ...(email ? { email } : {}),
+          ...(displayName ? { displayName } : {}),
+        });
+      };
+
       if (interceptor) {
         void interceptor
           .nextOnboardingUrl()
           .then((url) =>
-            startGoogleLogin(url, loginAbort.signal, () => interceptor.openInBrowser(url)).catch(
-              () => {
-                if (!settled) interceptor.openInBrowser(url);
-              }
-            )
+            startGoogleLogin(url, loginAbort.signal, {
+              onRejected: () => interceptor.openInBrowser(url),
+              onResult: (result) => {
+                if (result.ok) void completeSignIn();
+                else
+                  finish({
+                    authenticated: false,
+                    error: redactSecrets(result.message ?? 'Google sign-in did not complete.'),
+                  });
+              },
+            }).catch(() => {
+              if (!settled) interceptor.openInBrowser(url);
+            })
           )
           .catch(() => undefined);
       }
+
+      // A profile that is already signed in (re-authentication) cannot be watched this way.
+      const statusArgs = ['login', '--status'];
+      const statusEnv = buildIsolatedProfileEnv(profileFolder);
+      const isSignedIn = () =>
+        runAgyCliCommand(bin, statusArgs, statusEnv).then(
+          () => true,
+          () => false
+        );
+      void isSignedIn().then((alreadySignedIn) => {
+        if (alreadySignedIn || settled) return;
+        const watcher = setInterval(() => {
+          if (settled) {
+            clearInterval(watcher);
+            return;
+          }
+          void isSignedIn().then((signedIn) => {
+            if (signedIn && !settled) {
+              clearInterval(watcher);
+              void completeSignIn();
+            }
+          });
+        }, 2000);
+        watcher.unref?.();
+        loginAbort.signal.addEventListener('abort', () => clearInterval(watcher), { once: true });
+      });
 
       void (async () => {
         try {
@@ -651,27 +709,7 @@ export class AgyCliAdapter implements IAgentEngineAdapter {
                     ? authResult.account.name
                     : undefined;
 
-          let email = rawEmail?.trim() || undefined;
-          let displayName = rawDisplayName?.trim() || undefined;
-
-          if (!email) {
-            const profile = await this.getAccountProfile(profileFolder).catch(
-              () => ({}) as AccountProfileInfo
-            );
-            email = profile.email;
-            displayName = displayName ?? profile.displayName;
-          }
-
-          if (email && !displayName) {
-            const candidate = await resolveCandidateDisplayNameForEmail(email);
-            displayName = formatDisplayNameFromEmail(email, candidate);
-          }
-
-          finish({
-            authenticated: true,
-            ...(email ? { email } : {}),
-            ...(displayName ? { displayName } : {}),
-          });
+          await completeSignIn({ email: rawEmail, displayName: rawDisplayName });
         } catch (err) {
           if (signal?.aborted) {
             finish({ authenticated: false, error: 'Sign-in was cancelled.' });
