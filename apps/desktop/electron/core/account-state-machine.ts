@@ -133,6 +133,7 @@ export class AccountStateMachine {
           taskId,
           messageId: buf.messageId,
           delta: event.delta,
+          contentLength: buf.content.length,
           timestamp: Date.now(),
         });
         break;

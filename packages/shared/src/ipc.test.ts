@@ -48,3 +48,15 @@ describe('IPC contracts and Event Bus payloads', () => {
     expect(DEFAULT_APP_SETTINGS.voiceMode?.voice).toBe('Fola');
   });
 });
+
+describe('applyMessageDelta', () => {
+  it('appends normally and dedupes deltas already contained in a snapshot', async () => {
+    const { applyMessageDelta } = await import('./ipc.js');
+    expect(applyMessageDelta('ab', 'cd')).toBe('abcd');
+    expect(applyMessageDelta('ab', 'cd', 4)).toBe('abcd');
+    // snapshot already holds the full text: replayed deltas are no-ops
+    expect(applyMessageDelta('abcd', 'cd', 4)).toBe('abcd');
+    // snapshot holds part of the delta: only the missing tail is appended
+    expect(applyMessageDelta('abc', 'cd', 4)).toBe('abcd');
+  });
+});

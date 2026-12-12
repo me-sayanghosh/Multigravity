@@ -315,6 +315,8 @@ export type AppEvent =
       taskId: string;
       messageId: string;
       delta: string;
+      /** Total length of the message content right after this delta (lets clients dedupe). */
+      contentLength?: number;
       timestamp: number;
     }
   | { type: 'approval:requested'; approval: ApprovalRequestPayload }
@@ -473,4 +475,17 @@ export interface MultiGravityBridge {
   openExternalUrl?: (url: string) => Promise<{ ok: boolean }>;
   openNotificationPreferences?: () => Promise<{ ok: boolean }>;
   onEvent(listener: (event: AppEvent) => void): () => void;
+}
+
+/**
+ * Applies a streamed delta to message content idempotently. A client may already hold content that
+ * includes this delta (e.g. a `listMessages` snapshot taken after the delta was emitted but before
+ * the batched event was delivered); `contentLength` lets it skip or trim instead of duplicating.
+ */
+export function applyMessageDelta(current: string, delta: string, contentLength?: number): string {
+  if (contentLength === undefined) return current + delta;
+  if (current.length >= contentLength) return current;
+  const start = contentLength - delta.length;
+  if (current.length > start) return current + delta.slice(current.length - start);
+  return current + delta;
 }

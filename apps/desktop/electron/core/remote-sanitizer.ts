@@ -28,8 +28,12 @@ export function sanitizeRemoteAppEvent(event: AppEvent): AppEvent {
         ...event,
         message: { ...event.message, content: redactSecrets(event.message.content) },
       };
-    case 'message:delta':
-      return { ...event, delta: redactSecrets(event.delta) };
+    case 'message:delta': {
+      // Redaction can change the delta length, so the desktop-only dedupe length is not forwarded
+      const rest: Record<string, unknown> = { ...event };
+      delete rest['contentLength'];
+      return { ...(rest as typeof event), delta: redactSecrets(event.delta) };
+    }
     case 'messages:replaced':
       return {
         ...event,

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  applyMessageDelta,
   DEFAULT_APP_SETTINGS,
   type Account,
   type AccountProject,
@@ -223,7 +224,7 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
                 id: event.messageId,
                 taskId: event.taskId,
                 role: 'assistant',
-                content: event.delta,
+                content: applyMessageDelta('', event.delta, event.contentLength),
                 timestamp: event.timestamp,
               },
             ],
@@ -231,7 +232,9 @@ function reduceEvent(state: MultiGravityState, event: AppEvent): Partial<MultiGr
         };
       }
       const nextList = list.map((m, i) =>
-        i === idx ? { ...m, content: m.content + event.delta } : m
+        i === idx
+          ? { ...m, content: applyMessageDelta(m.content, event.delta, event.contentLength) }
+          : m
       );
       return {
         messagesByTask: { ...state.messagesByTask, [event.taskId]: nextList },
@@ -515,9 +518,19 @@ export const useAppStore = create<MultiGravityState>((set) => ({
     }),
 
   setMessagesForTask: (taskId, messages) =>
-    set((state) => ({
-      messagesByTask: { ...state.messagesByTask, [taskId]: messages },
-    })),
+    set((state) => {
+      // A snapshot fetched over IPC can be older or newer than live events already applied:
+      // keep live-only messages and never shrink a message that streamed further.
+      const live = state.messagesByTask[taskId] ?? [];
+      const liveById = new Map(live.map((m) => [m.id, m]));
+      const merged = messages.map((m) => {
+        const seen = liveById.get(m.id);
+        return seen && seen.content.length > m.content.length ? seen : m;
+      });
+      const snapshotIds = new Set(messages.map((m) => m.id));
+      for (const m of live) if (!snapshotIds.has(m.id)) merged.push(m);
+      return { messagesByTask: { ...state.messagesByTask, [taskId]: merged } };
+    }),
 
   setModelsForAccount: (accountId, models) =>
     set((state) => ({
