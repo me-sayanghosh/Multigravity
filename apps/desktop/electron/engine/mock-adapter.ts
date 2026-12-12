@@ -16,6 +16,12 @@ import type {
   IAgentEngineAdapter,
 } from './adapter.js';
 
+/** Unique-per-profile fake email so multi-account tests don't look like duplicate sign-ins. */
+function mockEmailForProfile(profileFolder: string): string {
+  const id = profileFolder.split(/[\\/]/).filter(Boolean).pop() ?? 'profile';
+  return `mock-${id.slice(0, 8)}@example.com`;
+}
+
 export class MockEngineAdapter implements IAgentEngineAdapter {
   readonly name = 'mock-engine';
   public failNextPromptWith: 'quota_hit' | 'auth_required' | 'crash' | null = null;
@@ -73,14 +79,17 @@ export class MockEngineAdapter implements IAgentEngineAdapter {
 
     return {
       authenticated: true,
-      email: methodId === 'oauth-business' ? 'enterprise@company.com' : 'mock@example.com',
+      email:
+        methodId === 'oauth-business'
+          ? 'enterprise@company.com'
+          : mockEmailForProfile(_profileFolder),
       displayName: methodId === 'oauth-business' ? 'Enterprise User' : 'Mock User',
     };
   }
 
   async getAccountProfile(_profileFolder: string): Promise<AccountProfileInfo> {
     return {
-      email: 'mock@example.com',
+      email: mockEmailForProfile(_profileFolder),
       displayName: 'Mock User',
     };
   }

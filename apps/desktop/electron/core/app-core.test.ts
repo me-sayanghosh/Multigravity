@@ -107,6 +107,29 @@ describe('AppCore isolated sign-in and persistence', () => {
     }
   });
 
+  it('rejects signing in the same Google account twice', async () => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-dup-'));
+    const adapter = new MockEngineAdapter();
+    const core = new AppCore({ dataDir, adapter });
+    try {
+      const first = await core.addAccount('Primary');
+      const second = await core.addAccount('Secondary');
+      expect(second.id).not.toBe(first.id);
+
+      // Force the next sign-in to resolve to the first account's identity
+      const original = adapter.authenticateInteractive.bind(adapter);
+      adapter.authenticateInteractive = async (folder, opts) => ({
+        ...(await original(folder, opts)),
+        email: (await adapter.getAccountProfile(first.profileFolder)).email,
+      });
+      await expect(core.addAccount('Again')).rejects.toThrow(/already added as "Primary"/);
+      expect(core.accounts.list()).toHaveLength(2);
+    } finally {
+      await core.shutdown();
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it('records edited commands when approving risky actions', async () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-appcore-edit-'));
     const adapter = new MockEngineAdapter();

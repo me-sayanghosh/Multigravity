@@ -410,6 +410,16 @@ export class AppCore {
         );
       }
 
+      if (auth.email) {
+        const duplicate = await this.findAccountByEmail(auth.email, existingAccounts);
+        if (duplicate) {
+          throw new Error(
+            `${auth.email} is already added as "${duplicate.label}". ` +
+              'Sign in with a different Google account to add another one.'
+          );
+        }
+      }
+
       const resolvedLabel =
         explicitLabel ||
         deriveDefaultAccountLabel(
@@ -444,6 +454,26 @@ export class AppCore {
         this.activeAuthController = null;
       }
     }
+  }
+
+  /** Looks up which already-added account (if any) is signed in as `email` in its own profile. */
+  private async findAccountByEmail(
+    email: string,
+    candidates: readonly Account[]
+  ): Promise<Account | undefined> {
+    const wanted = email.trim().toLowerCase();
+    if (!this.adapter.getAccountProfile) return undefined;
+    const lookups = await Promise.all(
+      candidates.map(async (acc) => {
+        try {
+          const info = await this.adapter.getAccountProfile!(acc.profileFolder);
+          return info.email?.trim().toLowerCase() === wanted ? acc : undefined;
+        } catch {
+          return undefined;
+        }
+      })
+    );
+    return lookups.find((acc): acc is Account => acc !== undefined);
   }
 
   renameAccount(accountId: string, label: string): Account {
